@@ -91,7 +91,7 @@ if ($action === "edituser") {
     $updateset[] = "info = " . sqlesc($info);
 
     if (!empty($_POST['resetkey'])) {
-        $passkey = md5($CURUSER['username'] . get_date_time() . $CURUSER['passhash']);
+        $passkey = bin2hex(random_bytes(16));
         $updateset[] = "passkey = " . sqlesc($passkey);
     }
 

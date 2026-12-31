@@ -292,7 +292,7 @@ function myErrorHandler($errno, $msg, $file, $line) {
     global $CURUSER, $lang;
 
     // Пропускаем подавленные ошибки
-    if (error_reporting() === 0) return true;
+    if (!(error_reporting() & $errno)) return true;
 
     // Инициализируем переменную ошибки
     $_error_string = "";

@@ -17,7 +17,7 @@ if (get_user_class() < UC_USER)
 
 
 if (strlen($CURUSER['passkey']) != 32) {
-$CURUSER['passkey'] = md5($CURUSER['username'].get_date_time().$CURUSER['passhash']);
+$CURUSER['passkey'] = bin2hex(random_bytes(16));
 sql_query("UPDATE users SET passkey='$CURUSER[passkey]' WHERE id=$CURUSER[id]");
 }
 ?>

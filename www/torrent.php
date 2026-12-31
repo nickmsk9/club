@@ -1,7 +1,10 @@
 <?php
 require_once("include/bittorrent.php");
 
+require_once __DIR__.'/include/tracker_protocol.php';
 dbconn();
+loggedinorreturn();
+parked();
 global $mysqli, $mcache;
 
 // Установка заголовка контента
@@ -139,10 +142,9 @@ function getagent($httpagent, $peer_id = "") {
                 if ($e["username"])
                   $s .= "<td><a href=\"".$DEFAULTBASEURL."/user/id$e[userid]\"><b>".get_user_class_color($e["class"], $e["username"])."</b></a>".($mod ? "&nbsp;[<span title=\"{$e["ip"]}:{$e["port"]}\" style=\"cursor: pointer\">IP</span>]" : "")."</td>\n";
                 else
-                  $s .= "<td>" . ($mod ? $e["ip"] : preg_replace('/\.\d+$/', ".xxx", $e["ip"])) . "</td>\n";
+                  $s .= "<td>" . ($mod ? $e["ip"] : '—') . "</td>\n";
                 $secs = max(10, ($e["la"]) - $e["pa"]);
-                $revived = $e["revived"] == "yes";
-        		$s .= "<td align=\"center\">" . ($e[connectable] == "yes" ? "<span style=\"color: green; cursor: help;\" title=\"Порт открыт. Этот пир может подключатся к любому пиру.\">".$lang['yes']."</span>" : "<span style=\"color: red; cursor: help;\" title=\"Порт закрыт. Рекомендовано проверить настройки Firwewall'а.\">".$lang['no']."</span>") . "</td>\n";
+                $s .= '<td align="center" title="Проверка порта отключена">—</td>';
                 $s .= "<td align=\"right\"><nobr>" . mksize($e["uploaded"]) . "</nobr></td>\n";
                 $s .= "<td align=\"right\"><nobr>" . mksize($e["uploadoffset"] / $secs) . "/s</nobr></td>\n";
                 $s .= "<td align=\"right\"><nobr>" . mksize($e["downloaded"]) . "</nobr></td>\n";
@@ -158,7 +160,7 @@ function getagent($httpagent, $peer_id = "") {
 	                  	$s .= "<td align=\"right\">Inf.</td>\n";
 					else
 	                  	$s .= "<td align=\"right\">---</td>\n";
-                $s .= "<td align=\"right\">" . sprintf("%.2f%%", 100 * (1 - ($e["to_go"] / $torrent["size"]))) . "</td>\n";
+                $s .= "<td align=\"right\">" . sprintf("%.2f%%", 100 * (1 - ($e["to_go"] / max(1,$torrent["size"])))) . "</td>\n";
                 $s .= "<td align=\"right\">" . mkprettytime($now - $e["st"]) . "</td>\n";
                 $s .= "<td align=\"right\">" . mkprettytime($now - $e["la"]) . "</td>\n";
                 $s .= "<td align=\"right\">" . htmlspecialchars(getagent($e["agent"], $e["peer_id"])) . "</td>\n";
@@ -167,21 +169,12 @@ function getagent($httpagent, $peer_id = "") {
         $s .= "</table>\n";
         return $s;
 }
-    // Кеширование информации о торренте через Redis
-    $torrent_cache_key = "torrent_info_$id";
-    $torrent = $mcache->get_value($torrent_cache_key);
-    if ($torrent === false) {
-        // Получаем данные о торренте из БД
-        $res = sql_query("SELECT torrents.* , " . time() . " - torrents.last_action AS lastseed, categories.name AS cat_name
-        FROM torrents LEFT JOIN categories ON torrents.category = categories.id WHERE torrents.id = $id")
-            or sqlerr(__FILE__, __LINE__);
-        // Используем mysqli_fetch_array вместо устаревшей mysql_fetch_array
-        $torrent = mysqli_fetch_array($res, MYSQLI_ASSOC);
-        if (!$torrent) die("Неверный идентификатор");
-        // Сохраняем результат в Redis на 5 минут
-        $mcache->cache_value($torrent_cache_key, $torrent, 300);
+    $torrent = $mysqli->query("SELECT t.*, UNIX_TIMESTAMP()-t.last_action AS lastseed, c.name AS cat_name
+        FROM torrents t LEFT JOIN categories c ON t.category=c.id WHERE t.id=$id")->fetch_assoc();
+    if (!$torrent || $CURUSER['enabled'] !== 'yes' || $CURUSER['status'] !== 'confirmed'
+        || !trackerAllowed($CURUSER,$torrent)) {
+        httperr();
     }
-
     print("<style>\n");
     print("table.main td {border:1px solid #cecece;margin:0;}\n");
     print("table.main a {color:#266C8A;font-family:tahoma;}\n");
@@ -258,7 +251,8 @@ function getagent($httpagent, $peer_id = "") {
         // Вывод информации о сидерах и личерах
         $downloaders = array();
         $seeders = array();
-        $subres = sql_query("SELECT seeder, finishedat, downloadoffset, uploadoffset, peers.ip, port, peers.uploaded, peers.downloaded, to_go, started AS st, connectable, agent, peer_id, last_action AS la, prev_action AS pa, userid, users.username, users.class FROM peers INNER JOIN users ON peers.userid = users.id WHERE torrent = $id") or sqlerr(__FILE__, __LINE__);
+        $subres = sql_query("SELECT seeder, finishedat, downloadoffset, uploadoffset, IF(seen6>seen4,CONCAT('[',ipv6,']'),peers.ip) AS ip,
+            IF(seen6>seen4,port6,port) AS port, peers.uploaded, peers.downloaded, to_go, started AS st, connectable, agent, peer_id, last_action AS la, prev_action AS pa, userid, users.username, users.class FROM peers INNER JOIN users ON peers.userid = users.id WHERE torrent = $id AND last_action >= ".deadtime()) or sqlerr(__FILE__, __LINE__);
         while ($subrow = mysqli_fetch_array($subres, MYSQLI_ASSOC)) {
             if (isset($subrow["seeder"]) && $subrow["seeder"] == "yes")
                 $seeders[] = $subrow;

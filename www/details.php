@@ -131,7 +131,8 @@ if ($CURUSER){
 				$info = "<br /><b>".$lang['info_hash']."</b> - ". $row['info_hash']."
 				<br /><b>".$lang['size']."</b> - ". mksize($row["size"]) . " (" . number_format($row["size"]) . " ".$lang['bytes'].")
 				<br /><b>".$lang['added']."</b> - ".$datum." <br> <b>Категория</b> - <a href='".$DEFAULTBASEURL."/browse/cat{$row["category"]}' title='".cat_name($row["category"],true)."'>".cat_name($row["category"],true)."</a><br />".$p." ".$unp."";
-                $s = "<p class=\"download\"> -> <a class=\"h3\" href=\"download.php?id=$id&amp;name=" . rawurlencode($row["filename"]) . "\">" . $row["name"] . "</a> <- </p>";
+                $s = "<p class=\"download\"><a class=\"h3\" href=\"$DEFAULTBASEURL/download.php?id=$id\">" . $row["name"] . "</a></p>";
+                $s .= "<a href=\"$DEFAULTBASEURL/torrent_info.php?id=$id\">Моя статистика и данные торрента</a>";
 				if ($owned)
                 $s .= " $spacer ".$editlink."[".$lang['edit']."]</a></p>";
 				$s .= " ".$info."<br />";

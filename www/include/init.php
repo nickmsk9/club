@@ -1,4 +1,4 @@
-<?
+<?php
 # IMPORTANT: Do not edit below unless you know what you are doing! уаываываы
 if(!defined('IN_TRACKER') && !defined('IN_ANNOUNCE'))
   die("Hacking attempt!");

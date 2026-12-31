@@ -1,43 +1,12 @@
 <?php
 if ($_SERVER['REQUEST_METHOD'] != 'POST') die("Direct access to this file not allowed."); 
 
-require_once("include/benc.php");
+require_once("include/tracker_files.php");
 require_once("include/bittorrent.php");
 global $mcache, $mysqli, $max_torrent_size, $DEFAULTBASEURL, $SITENAME, $CURUSER;
 
 function bark($msg) {
     stderr("Ошибка", $msg);
-}
-
-function dict_check($d, $s) {
-    if ($d["type"] != "dictionary") bark("not a dictionary");
-    $a = explode(":", $s);
-    $dd = $d["value"];
-    $ret = array();
-    foreach ($a as $k) {
-        unset($t);
-        if (preg_match('/^(.*)\((.*)\)$/', $k, $m)) {
-            $k = $m[1];
-            $t = $m[2];
-        }
-        if (!isset($dd[$k])) bark("dictionary is missing key(s)");
-        if (isset($t)) {
-            if ($dd[$k]["type"] != $t) bark("invalid entry in dictionary");
-            $ret[] = $dd[$k]["value"];
-        } else {
-            $ret[] = $dd[$k];
-        }
-    }
-    return $ret;
-}
-
-function dict_get($d, $k, $t) {
-    if ($d["type"] != "dictionary") bark("not a dictionary");
-    $dd = $d["value"];
-    if (!isset($dd[$k])) return;
-    $v = $dd[$k];
-    if ($v["type"] != $t) bark("invalid dictionary entry type");
-    return $v["value"];
 }
 
 if (!mkglobal("id:name:descr:type"))
@@ -49,6 +18,7 @@ if (!$id) die();
 
 dbconn();
 loggedinorreturn();
+parked();
 
 // Используем mysqli
 $res = $mysqli->query("SELECT owner, filename, save_as, image1, screen1, screen2, screen3, category FROM torrents WHERE id = " . (int)$id);
@@ -66,6 +36,7 @@ $shortfname = $matches[1] ?? '';
 $dname = $row["save_as"];
 
 if (isset($_FILES["tfile"]) && !empty($_FILES["tfile"]["name"])) {
+    if ($CURUSER['upload'] !== 'yes') bark('Загрузка запрещена');
     $f = $_FILES["tfile"];
     $fname = $_FILES['tfile']['name'];
 $ru = array("а","б","в","г","д","е","ё","ж","з","и","й","к","л","м","н","о","п","р","с","т","у","ф","х","ц","ч","ш","щ","ъ","ы","ь","э","ю","я","А","Б","В","Г","Д","Е","Ё","Ж","З","И","К","Л","М","Н","О","П","Р","С","Т","У","Ф","Х","Ц","Ч","Ш","Щ","Ъ","Ы","Ь","Э","Ю","Я"," ");
@@ -81,81 +52,24 @@ $en = array("a","b","v","g","d","e","e","g","z","i","i","k","l","m","n","o","p",
     if (!is_uploaded_file($tmpname)) bark("Не загружен!");
     if (!filesize($tmpname)) bark("Пустой файл!");
 
-    $dict = bdec_file($tmpname, $max_torrent_size);
-    if (!isset($dict)) bark("Файл не бинарный!");
-
-    list($info) = dict_check($dict, "info");
-    list($dname, $plen, $pieces) = dict_check($info, "name(string):piece length(integer):pieces(string)");
-    if (strlen($pieces) % 20 != 0) bark("Неверные pieces");
-
-    $filelist = array();
-    $totallen = dict_get($info, "length", "integer");
-    if (isset($totallen)) {
-        $filelist[] = array($dname, $totallen);
-    } else {
-        $flist = dict_get($info, "files", "list");
-        if (!isset($flist)) bark("missing files");
-        if (!count($flist)) bark("no files");
-
-        $totallen = 0;
-        foreach ($flist as $fn) {
-            list($ll, $ff) = dict_check($fn, "length(integer):path(list)");
-            $totallen += $ll;
-            $ffa = array();
-            foreach ($ff as $ffe) {
-                if ($ffe["type"] != "string") bark("ошибка имени файла");
-                $ffa[] = $ffe["value"];
-            }
-            $ffe = implode("/", $ffa);
-            if ($ffe === 'Thumbs.db') bark("Файл Thumbs.db запрещён!");
-            $filelist[] = array($ffe, $ll);
+    try {
+        [$dname,$totallen,$filelist,$kind,$infohash,$bytes] = trackerUpload(bdec_file($tmpname,$max_torrent_size));
+        if (strlen($bytes) > $max_torrent_size) {
+            bark('Слишком большой torrent');
         }
+    } catch (DomainException $e) {
+        bark($e->getMessage());
     }
-
-    $dict['value']['announce'] = bdec(benc_str($announce_urls[0]));
-    $dict['value']['info']['value']['source'] = bdec(benc_str("[$DEFAULTBASEURL] $SITENAME"));
-    unset($dict['value']['announce-list'], $dict['value']['nodes']);
-    unset($dict['value']['info']['value']['crc32'], $dict['value']['info']['value']['ed2k']);
-    unset($dict['value']['info']['value']['md5sum'], $dict['value']['info']['value']['sha1']);
-    unset($dict['value']['info']['value']['tiger'], $dict['value']['azureus_properties']);
-    unset($dict['value']['info']['value']['private']);
-
-    $dict = bdec(benc($dict));
-    $dict['value']['comment'] = bdec(benc_str("Торрент создан для '$SITENAME'"));
-    $dict['value']['created by'] = bdec(benc_str($CURUSER['username']));
-    $dict['value']['publisher'] = bdec(benc_str($CURUSER['username']));
-    $dict['value']['publisher.utf-8'] = bdec(benc_str($CURUSER['username']));
-    $dict['value']['publisher-url'] = bdec(benc_str("$DEFAULTBASEURL/user/id$CURUSER[id]"));
-    $dict['value']['publisher-url.utf-8'] = bdec(benc_str("$DEFAULTBASEURL/user/id$CURUSER[id]"));
-
-    list($info) = dict_check($dict, "info");
-    $infohash = sha1($info["string"]);
-
-    move_uploaded_file($tmpname, "$torrent_dir/$id.torrent");
-
-    if ($fp = fopen("$torrent_dir/$id.torrent", "w")) {
-        fwrite($fp, benc($dict));
-        fclose($fp);
-    }
-
     $updateset[] = "info_hash = " . sqlesc($infohash);
     $updateset[] = "filename = " . sqlesc($fname);
     $updateset[] = "save_as = " . sqlesc($dname);
-    $updateset[] = "size = " . sqlesc($totallen);
-
-    $mysqli->query("DELETE FROM files WHERE torrent = " . (int)$id) or bark("Ошибка БД: " . $mysqli->error);
-    $mysqli->query("UPDATE torrents SET added = " . time() . " WHERE id = " . (int)$id) or bark("Ошибка БД: " . $mysqli->error);
-
-    foreach ($filelist as $file) {
-        $file0_esc = $mysqli->real_escape_string($file[0]);
-        $mysqli->query("INSERT INTO files (torrent, filename, size) VALUES (" . (int)$id . ", '" . $file0_esc . "', " . (int)$file[1] . ")") or bark("Ошибка БД: " . $mysqli->error);
-    }
+    $updateset[] = "size = $totallen, numfiles = " . count($filelist) . ", type = '$kind', added = " . time();
 }
 
 // Теги
 $name = htmlspecialchars($name);
 $replace = array(", ", " , ", " ,");
-$tags = trim(str_replace($replace, ",", mb_convert_case(unesc($_POST["tags"]), MB_CASE_LOWER, $mysql_charset)));
+$tags = trim(str_replace($replace, ",", mb_convert_case(unesc($_POST["tags"]), MB_CASE_LOWER, 'UTF-8')));
 $oldtags = unesc($_POST["oldtags"]);
 
 $un = array_diff(explode(",", $tags), explode(",", $oldtags));
@@ -198,14 +112,38 @@ $updateset[] = "descr = " . sqlesc($descr);
 $updateset[] = "ori_descr = " . sqlesc($descr);
 $updateset[] = "category = $type";
 
-if (get_user_class() >= UC_ADMINISTRATOR && $_POST["update"]) {
+if (get_user_class() >= UC_ADMINISTRATOR && !empty($_POST["update"])) {
     $updateset[] = "added = " . sqlesc(time());
 }
-$updateset[] = "banned = '" . (isset($_POST['banned']) && $_POST['banned'] ? 'yes' : 'no') . "'";
-$updateset[] = "visible = '" . ($_POST["visible"] ? "yes" : "no") . "'";
+if (get_user_class() >= UC_ADMINISTRATOR)
+    $updateset[] = "banned = '" . (isset($_POST['banned']) && $_POST['banned'] ? 'yes' : 'no') . "'";
+$updateset[] = "visible = '" . (!empty($_POST["visible"]) ? "yes" : "no") . "'";
 
-// Финальный запрос
-$mysqli->query("UPDATE torrents SET " . join(",", $updateset) . " WHERE id = " . (int)$id) or bark("Ошибка БД: " . $mysqli->error);
+mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT);
+try {
+    $mysqli->begin_transaction();
+    $current = $mysqli->query("SELECT info_hash FROM torrents WHERE id=$id FOR UPDATE")->fetch_assoc();
+    if (!$current) {
+        throw new RuntimeException('Torrent removed');
+    }
+    if (isset($bytes) && $current['info_hash'] !== $infohash) {
+        $mysqli->query("DELETE FROM peers WHERE torrent=$id");
+        $mysqli->query("UPDATE snatched SET seeder='no',connectable='no' WHERE torrent=$id");
+        $updateset[] = "seeders=0, leechers=0, times_completed=0";
+        if (get_user_class() < UC_MODERATOR) {
+            $updateset[] = "modded='no'";
+        }
+    }
+    $mysqli->query("UPDATE torrents SET " . join(",", $updateset) . " WHERE id=$id");
+    if (isset($bytes)) {
+        trackerPublish($mysqli,$torrent_dir,$id,$bytes,$filelist);
+    } else {
+        $mysqli->commit();
+    }
+} catch (Throwable $e) {
+    $mysqli->rollback();
+    bark($e->getCode() === 1062 ? 'Такая раздача уже существует' : 'Не удалось обновить раздачу');
+}
 
 $mcache->delete_value('torrent_' . $id);
 $mcache->delete_value('torrent_desc' . $id);

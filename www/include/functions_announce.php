@@ -1,184 +1,191 @@
 <?php
+declare(strict_types=1);
 
-# IMPORTANT: Do not edit below unless you know what you are doing! выаыаа
-if(!defined('IN_ANNOUNCE'))
-  die('Hacking attempt!');
-error_reporting(E_ALL);
-ini_set('display_errors', '1');
-ini_set('display_startup_errors', '1');
-@ini_set('ignore_repeated_errors', '1');
-@ignore_user_abort(1);
-@set_time_limit(0);
-include_once($rootpath . 'include/benc.php');
-include_once($rootpath . 'include/init.php');
-require_once($rootpath . 'include/config.php');
-require_once($rootpath . 'include/secrets.php');
+require_once __DIR__ . '/tracker_protocol.php';
+require_once __DIR__ . '/class/class.mcache.php';
 
-function err($msg) {
-	benc_resp(array("failure reason" => array(type => "string", value => $msg)));
-	die();
-	exit();
-}
-
-function benc_resp($d) {
-	benc_resp_raw(benc(array(type => "dictionary", value => $d)));
-}
-
-function benc_resp_raw($x) {
-	header("Content-Type: text/plain");
-	header("Pragma: no-cache");
-	echo $x;
-}
-
-function get_date_time($timestamp = 0) {
-	if ($timestamp)
-		return date("Y-m-d H:i:s", $timestamp);
-	else
-		return date("Y-m-d H:i:s");
-}
-
-function gmtime() {
-    return strtotime(get_date_time());
-}
-
-function strip_magic_quotes($arr) {
-	foreach ($arr as $k => $v)
-	{
-	 if (is_array($v))
-	  { $arr[$k] = strip_magic_quotes($v); }
-	 else
-	  { $arr[$k] = stripslashes($v); }
-	}
-
-	return $arr;
-}
-
-function mksize($bytes) {
-	if ($bytes < 1000 * 1024)
-		return number_format($bytes / 1024, 2) . " kB";
-	elseif ($bytes < 1000 * 1048576)
-		return number_format($bytes / 1048576, 2) . " MB";
-	elseif ($bytes < 1000 * 1073741824)
-		return number_format($bytes / 1073741824, 2) . " GB";
-	else
-		return number_format($bytes / 1099511627776, 2) . " TB";
-}
-
-function emu_getallheaders() {
-   foreach($_SERVER as $name => $value)
-	   if(substr($name, 0, 5) == 'HTTP_')
-		   $headers[str_replace(' ', '-', ucwords(strtolower(str_replace('_', ' ', substr($name, 5)))))] = $value;
-   return $headers;
-}
-
-function portblacklisted($port) {
-	if ($port >= 411 && $port <= 413)
-		return true;
-	if ($port >= 6881 && $port <= 6889)
-		return true;
-	if ($port == 1214)
-		return true;
-	if ($port >= 6346 && $port <= 6347)
-		return true;
-	if ($port == 4662)
-		return true;
-	if ($port == 6699)
-		return true;
-	return false;
-}
-
-function validip($ip) {
-	if (!empty($ip) && $ip == long2ip(ip2long($ip)))
-	{
-				$reserved_ips = array (
-				array('0.0.0.0','2.255.255.255'),
-				array('10.0.0.0','10.255.255.255'),
-				array('127.0.0.0','127.255.255.255'),
-				array('169.254.0.0','169.254.255.255'),
-				array('172.16.0.0','172.31.255.255'),
-				array('192.0.2.0','192.0.2.255'),
-				array('192.168.0.0','192.168.255.255'),
-				array('255.255.255.0','255.255.255.255')
-		);
-
-		foreach ($reserved_ips as $r)
-		{
-				$min = ip2long($r[0]);
-				$max = ip2long($r[1]);
-				if ((ip2long($ip) >= $min) && (ip2long($ip) <= $max)) return false;
-		}
-		return true;
-	}
-	else return false;
-}
-
-function getip() {
-		if(!empty($_SERVER['HTTP_CLIENT_IP'])) {
-			$ip_address = $_SERVER['HTTP_CLIENT_IP'];
-		} else if(!empty($_SERVER['HTTP_X_FORWARDED_FOR'])) {
-			$ip_address = $_SERVER['HTTP_X_FORWARDED_FOR'];
-		} else if(!empty($_SERVER['REMOTE_ADDR'])) {
-			$ip_address = $_SERVER['REMOTE_ADDR'];
-		} else {
-			$ip_address = '';
-		}
-		if(strpos($ip_address, ',') !== false) {
-			$ip_address = explode(',', $ip_address);
-			$ip_address = $ip_address[0];
-		}
-   return $ip_address;
- }
- 
- 
-function dbconn() {
-	global $mysql_host, $mysql_user, $mysql_pass, $mysql_db, $mysql_charset, $mysqli;
-
-	$mysqli = new mysqli($mysql_host, $mysql_user, $mysql_pass, $mysql_db);
-	if ($mysqli->connect_error) {
-		die("dbconn: connect_error: " . $mysqli->connect_error);
-	}
-	$mysqli->set_charset($mysql_charset);
-}
-	 
-	 
-function sqlesc($value) {
-   global $mysqli;
-   if (!is_numeric($value)) {
-       $value = "'" . $mysqli->real_escape_string($value) . "'";
-   }
-   return $value;
-}
-
-function hash_pad($hash) {
-    return str_pad($hash, 20);
-}
-
-function hash_where($name, $hash) {
-    $shhash = preg_replace('/ *$/s', "", $hash);
-    return "($name = " . sqlesc($hash) . " OR $name = " . sqlesc($shhash) . ")";
-}
-
-function unesc($x) {
-	return $x;
-}
-
-function gzip() {
-    global $use_gzip;
-    static $already_loaded;
-    if (extension_loaded('zlib') && ini_get('zlib.output_compression') != '1' && ini_get('output_handler') != 'ob_gzhandler' && $use_gzip && !$already_loaded) {
-        @ob_start('ob_gzhandler');
-    } else
-        @ob_start();
-    $already_loaded = true;
-}  
-function auto_enter_cheater($userid, $rate, $upthis, $diff, $torrentid, $client, $ip, $last_up)
+function trackerQuery(mysqli $db, string $sql, array $params = []): ?mysqli_result
 {
-	global $mysqli;
-	$mysqli->query(
-		"INSERT INTO cheaters (added, userid, client, rate, beforeup, upthis, timediff, userip, torrentid) VALUES(" .
-		sqlesc(time()) . ", " . sqlesc($userid) . ", " . sqlesc($client) . ", " . sqlesc($rate) . ", " .
-		sqlesc($last_up) . ", " . sqlesc($upthis) . ", " . sqlesc($diff) . ", " . sqlesc($ip) . ", " . sqlesc($torrentid) . ")"
-	) or die($mysqli->error);
+    $stmt = $db->prepare($sql);
+    if ($params) {
+        $stmt->bind_param(implode('', array_map(fn($v) => is_int($v) ? 'i' : 's', $params)), ...$params);
+    }
+    $stmt->execute();
+    return $stmt->get_result() ?: null;
 }
 
-?>
+function trackerUser(mysqli $db, string $key, string $ip, bool $lock): array
+{
+    $rows = trackerQuery($db, "SELECT id, LEAST(class,override_class) AS class, uploaded, downloaded, enabled, parked, status, passkey_ip
+        FROM users WHERE passkey=? AND BINARY passkey=? LIMIT 2".($lock ? ' FOR UPDATE' : ''), [$key,$key]);
+    $user = $rows->fetch_assoc();
+    if ($rows->num_rows !== 1 || $user['enabled'] !== 'yes' || $user['parked'] !== 'no'
+        || $user['status'] !== 'confirmed'
+        || ($user['passkey_ip'] !== '' && trackerAddress($user['passkey_ip']) !== $ip)) {
+        throw new DomainException('Access denied');
+    }
+    return $user;
+}
+
+function trackerScrape(mysqli $db, array $user, array $hashes, int $cutoff): string
+{
+    $marks = implode(',', array_fill(0, count($hashes), '?'));
+    $rows = trackerQuery($db, "SELECT info_hash,owner,banned,modded,category,times_completed,
+        (SELECT COUNT(*) FROM peers WHERE torrent=t.id AND last_action>=? AND seeder='yes') seeds,
+        (SELECT COUNT(*) FROM peers WHERE torrent=t.id AND last_action>=? AND seeder='no') leeches
+        FROM torrents t WHERE info_hash IN ($marks) ORDER BY info_hash", [$cutoff,$cutoff,...$hashes]);
+    $out = 'd5:filesd';
+    foreach ($rows as $t) {
+        if (trackerAllowed($user, $t)) {
+            $out .= benc_str(hex2bin($t['info_hash'])).'d8:complete'.benc_int($t['seeds'])
+                .'10:downloaded'.benc_int($t['times_completed']).'10:incomplete'.benc_int($t['leeches']).'e';
+        }
+    }
+    return $out.'ee';
+}
+
+function trackerLimit(array $user): int
+{
+    $gb = $user['uploaded'] / 1073741824;
+    $ratio = $user['downloaded'] ? $user['uploaded'] / $user['downloaded'] : 1;
+    return match (true) {
+        $user['class'] >= UC_VIP_P => PHP_INT_MAX,
+        $ratio < 0.25 => 0,
+        $ratio < 0.5 || $gb < 5 => 2,
+        $ratio < 0.65 || $gb < 6.5 => 3,
+        $ratio < 0.8 || $gb < 8 => 4,
+        $ratio < 0.95 || $gb < 9.5 => 5,
+        $ratio <= 1 || $gb < 12 => 6,
+        $ratio > 1.3 || $gb > 100 => 100,
+        default => 25,
+    };
+}
+
+// Both address families share a single high-water mark per client.
+function trackerAnnounce(mysqli $db, CACHE $cache, string $key, string $ip, array $q, int $interval): string
+{
+    $db->begin_transaction();
+    try {
+        $user = trackerUser($db, $key, $ip, true);
+        $uid = $user['id'];
+        $t = trackerQuery($db, 'SELECT id,owner,category,banned,modded,free FROM torrents WHERE info_hash=? FOR UPDATE',
+            [bin2hex($q['info_hash'])])->fetch_assoc();
+        if (!$t || !trackerAllowed($user, $t)) {
+            throw new DomainException('Torrent unavailable');
+        }
+        $id = $t['id'];
+        $now = time();
+        $cutoff = $now - (int)($interval * 1.3);
+        $session = [$id,$uid,bin2hex($q['peer_id'])];
+        $peer = trackerQuery($db, 'SELECT * FROM peers WHERE torrent=? AND userid=? AND peer_id=UNHEX(?) FOR UPDATE',
+            $session)->fetch_assoc();
+        if ($peer && $peer['last_action'] < $cutoff) {
+            trackerQuery($db, 'DELETE FROM peers WHERE id=?', [$peer['id']]);
+            $peer = null;
+        }
+        $stop = $q['event'] === 'stopped';
+        $v6 = str_contains($ip, ':');
+        $seen = $v6 ? 'seen6' : 'seen4';
+        if ($peer && $q['event'] === '' && $peer[$seen] > $now - 10) {
+            throw new DomainException('Announce too soon');
+        }
+        $seed = $q['left'] === 0 ? 'yes' : 'no';
+        if (!$stop && $seed === 'no' && (!$peer || $peer['seeder'] === 'yes') && $user['class'] < UC_VIP_P) {
+            $active = trackerQuery($db, "SELECT COUNT(*) FROM peers WHERE userid=? AND seeder='no' AND last_action>=?",
+                [$uid,$cutoff])->fetch_row()[0];
+            if ($active >= trackerLimit($user)) {
+                throw new DomainException('Download limit reached');
+            }
+        }
+
+        $up = $down = $seconds = 0;
+        $completed = $peer && !$peer['finishedat'] && $peer['seeder'] === 'no' && $seed === 'yes';
+        $agent = substr(preg_replace('/[^ -~]/', '', $_SERVER['HTTP_USER_AGENT'] ?? ''), 0, 60);
+        if ($peer) {
+            $up = max(0, $q['uploaded'] - $peer['uploaded']);
+            $down = max(0, $q['downloaded'] - $peer['downloaded']);
+            $elapsed = max(0, $now - $peer['last_action']);
+            $seconds = $peer['seeder'] === 'yes' ? $elapsed : 0;
+            if ($q['event'] !== 'started' || $elapsed < 10) {
+                $q['uploaded'] = max($peer['uploaded'], $q['uploaded']);
+                $q['downloaded'] = max($peer['downloaded'], $q['downloaded']);
+            }
+            $rate = intdiv($up, $elapsed + 1);
+            if ($rate > (int)(getenv('TRACKER_ALERT_BYTES_PER_SECOND') ?: 2097152)) {
+                trackerQuery($db, 'INSERT INTO cheaters (added,userid,client,rate,beforeup,upthis,timediff,userip,torrentid)
+                    VALUES (?,?,?,?,?,?,?,?,?)', [$now,$uid,$agent,$rate,$user['uploaded'],$up,$elapsed,$ip,$id]);
+            }
+        }
+        if ($stop && $peer) {
+            trackerQuery($db, 'DELETE FROM peers WHERE id=?', [$peer['id']]);
+        } elseif (!$stop) {
+            $address = $v6 ? 'ipv6=?, port6=?, seen6=?' : 'ip=?, port=?, seen4=?';
+            $values = [$ip,$q['port'],$now,$q['uploaded'],$q['downloaded'],$up,$down,$q['left'],$seed,
+                $agent,$now,$peer['last_action'] ?? 0,$completed ? $now : ($peer['finishedat'] ?? 0)];
+            $set = "$address, uploaded=?, downloaded=?, uploadoffset=?, downloadoffset=?, to_go=?,
+                seeder=?, agent=?, last_action=?, prev_action=?, finishedat=?";
+            if ($peer) {
+                trackerQuery($db, "UPDATE peers SET $set WHERE id=?", [...$values,$peer['id']]);
+            } else {
+                $other = $v6 ? "ip='', port=?" : "ipv6='', port6=?";
+                trackerQuery($db, "INSERT INTO peers SET $set, $other, torrent=?, userid=?, peer_id=UNHEX(?),
+                    started=?, connectable='no'", [...$values,$v6 ? $q['port'] : 0,...$session,$now]);
+            }
+        }
+
+        if ($peer || !$stop) {
+            $percent = (int)$user['class'] === UC_VIP_P ? 0 : 100 - min(100, $t['free']);
+            $charged = intdiv($down, 100)*$percent + intdiv(($down % 100)*$percent, 100);
+            if ($up || $charged) {
+                trackerQuery($db, 'UPDATE users SET uploaded=uploaded+?, downloaded=downloaded+? WHERE id=?',
+                    [$up,$charged,$uid]);
+            }
+            $seeding = trackerQuery($db, "SELECT 1 FROM peers WHERE torrent=? AND userid=? AND seeder='yes'
+                AND last_action>=? LIMIT 1", [$id,$uid,$cutoff])->num_rows ? 'yes' : 'no';
+            trackerQuery($db, "INSERT INTO snatched (torrent,userid,port,uploaded,downloaded,seeder,finished,connectable)
+                VALUES (?,?,?,?,?,?,?,'no') ON DUPLICATE KEY UPDATE uploaded=uploaded+?,downloaded=downloaded+?,
+                port=?,seeder=?,finished=IF(?,'yes',finished),connectable='no'",
+                [$id,$uid,$q['port'],$up,$down,$seeding,$completed ? 'yes' : 'no',$up,$down,$q['port'],$seeding,(int)$completed]);
+            if ($up || $down || $seconds || $completed) {
+                $delta = [$up,$down,$charged,$seconds,(int)$completed];
+                trackerQuery($db, 'INSERT INTO tracker_daily (day_utc,userid,torrent,uploaded,downloaded,charged,seed_seconds,completions)
+                    VALUES (?,?,?,?,?,?,?,?) ON DUPLICATE KEY UPDATE uploaded=uploaded+?,downloaded=downloaded+?,
+                    charged=charged+?,seed_seconds=seed_seconds+?,completions=completions+?',
+                    [gmdate('Y-m-d',$now),$uid,$id,...$delta,...$delta]);
+            }
+        }
+        [$seeds,$leeches] = trackerQuery($db, "SELECT COUNT(IF(seeder='yes',1,NULL)), COUNT(IF(seeder='no',1,NULL))
+            FROM peers WHERE torrent=? AND last_action>=?", [$id,$cutoff])->fetch_row();
+        trackerQuery($db, "UPDATE torrents SET seeders=?,leechers=?,times_completed=times_completed+?,
+            last_action=IF(?, ?, last_action),visible=IF(?,'yes',visible) WHERE id=?",
+            [$seeds,$leeches,(int)$completed,(int)($seed === 'yes' && !$stop),$now,$seeds,$id]);
+        $db->commit();
+    } catch (Throwable $e) {
+        $db->rollback();
+        throw $e;
+    }
+
+    $rows = [];
+    $cacheKey = "tracker:peers:$id:".bin2hex($q['info_hash']);
+    if (!$peer || $stop || $seed !== $peer['seeder'] || $peer[$v6 ? 'ipv6' : 'ip'] !== $ip
+        || $peer[$v6 ? 'port6' : 'port'] !== $q['port']) {
+        $cache->delete_value($cacheKey);
+        $cache->delete_value($cacheKey.':leech');
+    }
+    if ($q['numwant']) {
+        $filter = '';
+        if ($seed === 'yes') {
+            $filter = " AND seeder='no'";
+            $cacheKey .= ':leech';
+        }
+        $rows = $cache->get_value($cacheKey);
+        if (!is_array($rows)) {
+            $rows = trackerQuery($db, 'SELECT userid,peer_id,ip,ipv6,port,port6,seen4,seen6,seeder
+                FROM peers WHERE torrent=? AND last_action>=?'.$filter.' ORDER BY last_action DESC LIMIT 500',
+                [$id,$cutoff])->fetch_all(MYSQLI_ASSOC);
+            $cache->cache_value($cacheKey, $rows, 15);
+        }
+        shuffle($rows);
+    }
+    return trackerResponse($q,$rows,$uid,$cutoff,$interval,$seeds,$leeches);
+}

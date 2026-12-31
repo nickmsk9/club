@@ -241,7 +241,7 @@ print("<tr><td colspan=\"2\" align=left><b>Примечание:</b> Если в
 tr("Сменить пасскей","<input type=checkbox name=resetpasskey value=1 /> (Вы должны перекачать все активные торренты после смены пасскея)", 1);
 
 if (strlen($CURUSER['passkey']) != 32) {
-    $CURUSER['passkey'] = md5($CURUSER['username'].get_date_time().$CURUSER['passhash']);
+    $CURUSER['passkey'] = bin2hex(random_bytes(16));
     sql_query("UPDATE users SET passkey='$CURUSER[passkey]' WHERE id=$CURUSER[id]");
 }
 tr("Мой пасскей","<b>$CURUSER[passkey]</b>", 1);

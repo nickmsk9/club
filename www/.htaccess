@@ -1,5 +1,8 @@
 Options -MultiViews
 RewriteEngine On
+RewriteRule ^torrents/.*\.torrent [F,NC]
+RewriteRule ^([a-fA-F0-9]{32})/(announce|scrape)$ $2.php?passkey=$1 [END,QSA]
+RewriteRule ^(announce|scrape)$ $1.php [END,QSA]
 
 # Old links use &page=... directly in the path.
 RewriteRule ^index/page([0-9]+)/?$ index.php?page=$1 [END,QSA]

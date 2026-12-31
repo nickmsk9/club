@@ -111,15 +111,10 @@ $updateset[] = "birthday = " . sqlesc($birthday);
 ///////////////// BIRTHDAY MOD /////////////////////
 
 if (!empty($_POST['resetpasskey'])) {
-    // Clear cache for passkey
-    if (isset($cache)) {
-        $cache->delete('users_p_'.$CURUSER['passkey']);
-        $cache->delete('users_'.$CURUSER['passkey']);
-    }
-    $updateset[] = "passkey=''";
+    $updateset[] = "passkey='" . bin2hex(random_bytes(16)) . "'";
 }
 
-$updateset[] = "passkey_ip = " . (!empty($_POST["passkey_ip"]) ? sqlesc(getip()) : "''");
+$updateset[] = "passkey_ip = " . (!empty($_POST["passkey_ip"]) ? sqlesc($_SERVER['REMOTE_ADDR']) : "''");
 
 $info = $_POST["info"] ?? '';
 $country = $_POST["country"] ?? '';

@@ -5,10 +5,13 @@ services:
       context: .
       dockerfile: Dockerfile
     container_name: animeclub-app
+    environment:
+      TRACKER_ANNOUNCE_URLS: ${TRACKER_ANNOUNCE_URLS:-http://localhost:8080/announce.php}
+      TRACKER_SOURCE: ${TRACKER_SOURCE:-AnimeClub}
     volumes:
       - ./www:/var/www/html
     ports:
-      - "9000:9000"
+      - "127.0.0.1:9000:9000"
     depends_on:
       - redis
       - db

@@ -12,25 +12,17 @@ function docleanup()
     @set_time_limit(0);
     @ignore_user_abort(1);
 
-    $deadtime = deadtime();
-    $mysqli->query("DELETE FROM peers WHERE last_action < $deadtime");
-
-    $deadtime -= $max_dead_torrent_time;
+    require_once __DIR__.'/tracker_cleanup.php';
+    trackerCleanup($mysqli, (int)deadtime());
 
     $torrents = array();
-    $res = $mysqli->query("SELECT torrent, seeder, COUNT(*) AS c FROM peers GROUP BY torrent, seeder");
-    while ($row = $res->fetch_assoc()) {
-        $key = ($row["seeder"] == "yes") ? "seeders" : "leechers";
-        $torrents[$row["torrent"]][$key] = $row["c"];
-    }
-
     $res = $mysqli->query("SELECT torrent, COUNT(*) AS c FROM comments GROUP BY torrent");
     while ($row = $res->fetch_assoc()) {
         $torrents[$row["torrent"]]["comments"] = $row["c"];
     }
 
-    $fields = explode(":", "comments:leechers:seeders");
-    $res = $mysqli->query("SELECT id, seeders, leechers, comments FROM torrents");
+    $fields = ['comments'];
+    $res = $mysqli->query("SELECT id, comments FROM torrents");
     while ($row = $res->fetch_assoc()) {
         $id = $row["id"];
         $torr = isset($torrents[$id]) ? $torrents[$id] : array();
