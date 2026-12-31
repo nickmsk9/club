@@ -149,7 +149,7 @@ if($_SERVER['HTTP_X_REQUESTED_WITH'] == 'XMLHttpRequest')
 */
 		case 'add_comment' :
 		
-global $memcache_obj;
+global $mcache;
 
 		
 		  // Получаем текст комментария и преобразеум в нужную кодировку
@@ -174,7 +174,7 @@ global $memcache_obj;
 			 	$subject = sqlesc("Новый комментарий");
 	$msg = sqlesc("Для записи в Вашем блоге - [url=blog.php?bid=$blogid]".$name."[/url] добавился новый комментарий от пользователя ".$CURUSER["username"]."");
 	sql_query("INSERT INTO messages (sender, receiver, added, msg, poster, subject) SELECT 0, uid, ".sqlesc(date('Y-m-d H:i:s'))." , $msg, 0, $subject FROM blogs WHERE bid = $blogid AND uid != $CURUSER[id]") or sqlerr(__FILE__,__LINE__);
-		$memcache_obj->delete('messages_'.$uid,1);
+		$mcache->delete_value('messages_'.$uid);
 
 			 	
 			 /*

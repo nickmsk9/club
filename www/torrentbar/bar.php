@@ -138,12 +138,14 @@ $img = @imagecreatefrompng($template_file) or die ("Cannot Initialize new GD ima
 $userid = getParam();
 if (isset($userid)) {
     include($config_path);
+    require_once __DIR__ . '/../include/class/class.mcache.php';
+    $mcache = new CACHE();
 
     if (!isset($mysqli) || !($mysqli instanceof mysqli)) {
         die("Ошибка: не удалось подключиться к базе данных.");
     }
 
-    if (false === ($userdata = $memcached->get('userss'.$userid))) {
+    if (false === ($userdata = $mcache->get_value('userss'.$userid))) {
         $query = "SELECT uploaded, downloaded FROM users WHERE id = ?";
         $stmt = $mysqli->prepare($query);
         $stmt->bind_param("i", $userid);
@@ -154,7 +156,7 @@ if (isset($userid)) {
             $userdata[] = $data;
         }
         $stmt->close();
-        $memcached->set('userss'.$userid, $userdata, 3600);
+        $mcache->cache_value('userss'.$userid, $userdata, 3600);
     }
     foreach ($userdata as $data)
     {

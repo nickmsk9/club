@@ -24,7 +24,7 @@ if (false === ($count = $mcache->get_value('release'))) {
     $row1 = mysqli_fetch_array($res1); // Используем mysqli вместо устаревшего mysql
     $count = $row1[0];
     // Кэшируем результат
-    $mcache->cache_value('release', $count, 0, rand(1000, 3000));
+    $mcache->cache_value('release', $count, rand(1000, 3000));
 }
 
 // Количество элементов на странице

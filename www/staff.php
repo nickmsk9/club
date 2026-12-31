@@ -5,38 +5,25 @@ loggedinorreturn();
 stdhead("Персонал");
 begin_main_frame();
 
-global $lang, $DEFAULTBASEURL, $memcached;
+global $lang, $DEFAULTBASEURL, $mcache;
 
 // Инициализация массивов
 $staff_table = [];
 $col = [];
 
 // Кеш staff — 600 сек
-if ($memcached instanceof Memcached) {
-    $res = $memcached->get('staff');
-    if ($res === false) {
-        $res = [];
-        $sql = "SELECT id, username, last_access, avatar, class, donor, warned, enabled, gender, birthday
-                FROM users 
-                WHERE class IN (".UC_MODERATOR.", ".UC_ADMINISTRATOR.", ".UC_SYSOP.") 
-                ORDER BY username";
-        $q = sql_query($sql) or sqlerr(__FILE__, __LINE__);
-        while ($row = mysqli_fetch_assoc($q)) {
-            $res[] = $row;
-        }
-        $memcached->set('staff', $res, 600);
-    }
-} else {
-    // Fallback если memcached не работает
+$res = $mcache->get_value('staff');
+if ($res === false) {
     $res = [];
     $sql = "SELECT id, username, last_access, avatar, class, donor, warned, enabled, gender, birthday
-            FROM users 
-            WHERE class IN (".UC_MODERATOR.", ".UC_ADMINISTRATOR.", ".UC_SYSOP.") 
+            FROM users
+            WHERE class IN (".UC_MODERATOR.", ".UC_ADMINISTRATOR.", ".UC_SYSOP.")
             ORDER BY username";
     $q = sql_query($sql) or sqlerr(__FILE__, __LINE__);
     while ($row = mysqli_fetch_assoc($q)) {
         $res[] = $row;
     }
+    $mcache->cache_value('staff', $res, 600);
 }
 
 // Формируем таблицу

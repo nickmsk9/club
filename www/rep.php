@@ -1,6 +1,6 @@
 <?php
 require_once("include/bittorrent.php");
-global $memcache_obj, $mysqli;
+global $mcache, $mysqli;
 
 dbconn();
 header("Content-Type: text/html; charset=" . $lang['language_charset']);
@@ -41,9 +41,7 @@ if ($_SERVER['HTTP_X_REQUESTED_WITH'] == 'XMLHttpRequest' && $_SERVER["REQUEST_M
 
   sql_query("INSERT INTO messages (sender, receiver, added, msg, poster, subject, spam) VALUES (0, " . sqlesc($userid) . ", NOW(), " . sqlesc($msg_pm) . ", 0, " . sqlesc($subj_pm) . ", 0)") or sqlerr(__FILE__, __LINE__);
 
-        if ($memcache_obj instanceof Memcached) {
-            $memcache_obj->delete('users_' . $userid);
-        }
+        $mcache->delete_value('users_' . $userid);
         ?>
 
         <div id="set_rep" style="padding:10px;font-size:15px;font-weight:bold;">

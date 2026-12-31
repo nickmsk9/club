@@ -4,11 +4,6 @@ if ($_SERVER['REQUEST_METHOD'] != 'POST') die("Direct access to this file not al
 require_once("include/benc.php");
 require_once("include/bittorrent.php");
 global $mcache, $mysqli, $max_torrent_size, $DEFAULTBASEURL, $SITENAME, $CURUSER;
-// Инициализация Memcached
-if (!isset($mcache) || !($mcache instanceof Memcached)) {
-    $mcache = new Memcached();
-    $mcache->addServer('localhost', 11211);
-}
 
 function bark($msg) {
     stderr("Ошибка", $msg);
@@ -212,8 +207,8 @@ $updateset[] = "visible = '" . ($_POST["visible"] ? "yes" : "no") . "'";
 // Финальный запрос
 $mysqli->query("UPDATE torrents SET " . join(",", $updateset) . " WHERE id = " . (int)$id) or bark("Ошибка БД: " . $mysqli->error);
 
-$mcache->delete('torrent_' . $id);
-$mcache->delete('torrent_desc' . $id);
+$mcache->delete_value('torrent_' . $id);
+$mcache->delete_value('torrent_desc' . $id);
 
 write_log("Торрент '" . htmlspecialchars($name) . "' был отредактирован пользователем " . htmlspecialchars($CURUSER['username']), "f99c57", "torrent");
 

@@ -4,7 +4,7 @@ dbconn(false);
 loggedinorreturn();
 
 function bark($msg) {
-    global $tracker_lang, $memcached_obj;
+    global $tracker_lang;
     stdhead($tracker_lang['error']);
     stdmsg($tracker_lang['error'], $msg);
     stdfoot();

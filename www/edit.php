@@ -4,11 +4,6 @@ dbconn();
 loggedinorreturn();
 
 global $mcache, $mysqli, $lang, $CURUSER;
-// Инициализация Memcached
-if (!isset($mcache) || !($mcache instanceof Memcached)) {
-    $mcache = new Memcached();
-    $mcache->addServer('localhost', 11211);
-}
 
 
 

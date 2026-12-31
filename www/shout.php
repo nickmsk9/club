@@ -1,7 +1,7 @@
 <?php
 require_once("include/bittorrent.php");
 include("include/class/jsend.class.php");
-global $gzip,$memcache_obj,$CURUSER,$dbconn;;
+global $gzip,$mcache,$CURUSER,$dbconn;;
 dbconn();
 gzip();
 $jSEND = new jSEND(); 
@@ -97,10 +97,10 @@ $datum = gmdate("H:i:s",$arr["date"] + ($CURUSER["timezone"] + $CURUSER['dst']) 
 		$id = $arr["date"];
 		$uid = $arr["userid"];
 		
-		if(false === ($atext = $memcache_obj->get('shout'.$id.$uid)));
+		if(false === ($atext = $mcache->get_value('shout'.$id.$uid)))
 		{
 		$atext = format_comment($arr["text"]);
-		$memcache_obj->set('shout'.$id.$uid, $atext, 0, 600); 
+		$mcache->cache_value('shout'.$id.$uid, $atext, 600);
 		}
 		$arr['text'] = $atext;
 		

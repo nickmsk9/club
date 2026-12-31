@@ -2,16 +2,10 @@
 if(!defined('IN_TRACKER'))
   die('Hacking attempt!');
 
-// Ensure Memcached client from secrets.php is available
-global $memcached;
-if (empty($memcached) || !($memcached instanceof Memcached)) {
-    $memcached = new Memcached();
-    $memcached->addServer('animeclub-memcache', 11211);
-}
 
   function torrenttable($res, $variant = "index") {
 		global $pic_base_url, $CURUSER, $use_ttl, $ttl_days, $lang, $addtags, $category,
-             $DEFAULTBASEURL, $cat_name, $seourl, $mysqli, $memcached;
+             $DEFAULTBASEURL, $cat_name, $seourl, $mysqli, $mcache;
         // Prevent undefined index warnings for GET parameters
         $_GET['sort'] = $_GET['sort'] ?? '';
         $_GET['type'] = $_GET['type'] ?? '';
@@ -49,13 +43,13 @@ if (isset($_COOKIE['browsemode']) && $_COOKIE['browsemode'] === 'thumbs')
  	if(is_array($res))
 	foreach($res as $row)
   {
-		global $memcached;
+		global $mcache;
 		$id = $row['id'];
 		$cacheKey = 'torrent_desc' . $id;
-		$descr = $memcached->get($cacheKey);
-		if ($memcached->getResultCode() !== Memcached::RES_SUCCESS || $descr === false) {
+		$descr = $mcache->get_value($cacheKey);
+		if ($descr === false) {
 			$descr = format_comment($row['descr'] ?? '');
-			$memcached->set($cacheKey, $descr, 3600);
+			$mcache->cache_value($cacheKey, $descr, 3600);
 		}
 		$descr = explode("<u><b>Техданные:</b></u>", $descr);
 		$descr = $descr[0];

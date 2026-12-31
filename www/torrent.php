@@ -1,14 +1,8 @@
 <?php
 require_once("include/bittorrent.php");
 
-// Подключаемся к базе данных и инициализируем Memcached
 dbconn();
-global $mysqli, $memcached;
-// Проверяем и инициализируем Memcached, если требуется
-if (!isset($memcached) || !$memcached instanceof Memcached) {
-    $memcached = new Memcached();
-    $memcached->addServer('localhost', 11211);
-}
+global $mysqli, $mcache;
 
 // Установка заголовка контента
 header ("Content-Type: text/html; charset=" . (isset($lang['language_charset']) ? $lang['language_charset'] : 'utf-8'));
@@ -173,9 +167,9 @@ function getagent($httpagent, $peer_id = "") {
         $s .= "</table>\n";
         return $s;
 }
-    // Кеширование информации о торренте через Memcached
+    // Кеширование информации о торренте через Redis
     $torrent_cache_key = "torrent_info_$id";
-    $torrent = $memcached->get($torrent_cache_key);
+    $torrent = $mcache->get_value($torrent_cache_key);
     if ($torrent === false) {
         // Получаем данные о торренте из БД
         $res = sql_query("SELECT torrents.* , " . time() . " - torrents.last_action AS lastseed, categories.name AS cat_name
@@ -184,8 +178,8 @@ function getagent($httpagent, $peer_id = "") {
         // Используем mysqli_fetch_array вместо устаревшей mysql_fetch_array
         $torrent = mysqli_fetch_array($res, MYSQLI_ASSOC);
         if (!$torrent) die("Неверный идентификатор");
-        // Сохраняем результат в Memcached на 5 минут
-        $memcached->set($torrent_cache_key, $torrent, 300);
+        // Сохраняем результат в Redis на 5 минут
+        $mcache->cache_value($torrent_cache_key, $torrent, 300);
     }
 
     print("<style>\n");

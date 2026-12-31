@@ -1,14 +1,6 @@
 <?php
 require_once("include/bittorrent.php");
 
-// Инициализация Memcached для кеша закладок (при необходимости)
-global $memcache_obj;
-if (!isset($memcache_obj) || !$memcache_obj instanceof Memcached) {
-    $memcache_obj = new Memcached();
-    if (empty($memcache_obj->getServerList())) {
-        $memcache_obj->addServer('127.0.0.1', 11211);
-    }
-}
 
 dbconn(false);
 getlang();

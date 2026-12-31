@@ -18,10 +18,8 @@ define('PM_INBOX', 1);      // Входящие
 define('PM_SENTBOX', -1);   // Исходящие
 
 // Очистка кеша сообщений
-global $memcached;
-if ($memcached instanceof Memcached) {
-    $memcached->delete('messages_' . $CURUSER['id']);
-}
+global $mcache;
+$mcache->delete_value('messages_' . $CURUSER['id']);
 
 // Определение действия
 $action = $_GET['action'] ?? $_POST['action'] ?? 'viewmailbox';
@@ -377,10 +375,8 @@ if ($action == 'takemessage') {
         sql_query("INSERT INTO messages (poster, sender, receiver, added, msg, subject, saved, location, spam) VALUES(0, 0, $receiver, '" . get_date_time() . "', " . sqlesc($body_notify) . ", " . sqlesc($subject_notify) . ", 'no', 1, " . sqlesc(time()) . ")") or sqlerr(__FILE__, __LINE__);
     }
 
-    global $memcached;
-    if ($memcached instanceof Memcached) {
-        $memcached->delete('messages_' . $receiver);
-    }
+    global $mcache;
+    $mcache->delete_value('messages_' . $receiver);
 
     $delete = $_POST["delete"] ?? null;
     if ($origmsg)

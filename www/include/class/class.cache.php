@@ -1,6 +1,5 @@
 <?php
 
-require_once(__DIR__ . '/class.memcached_stub.php');
 
 if (!defined('IN_TRACKER')) {
     // Защита от прямого доступа к файлу

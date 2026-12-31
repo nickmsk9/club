@@ -11,17 +11,7 @@ function bark($msg) {
     exit;
 }
 
-global $BASEURL, $tracker_lang;
-
-// Инициализация Memcached
-$memcache_obj = false;
-if (class_exists('Memcached')) {
-    $memcache_obj = new Memcached();
-    $memcache_obj->addServer('localhost', 11211) or die ("Could not connect to Memcached");
-} elseif (class_exists('Memcache')) {
-    $memcache_obj = new Memcache();
-    $memcache_obj->connect('localhost', 11211) or die ("Could not connect to Memcached");
-}
+global $BASEURL, $tracker_lang, $mcache;
 
 #### ДАННЫЕ --> ####
 $id = (int)$_GET["id"];
@@ -30,19 +20,16 @@ if (!is_valid_id($id))
     bark($tracker_lang['invalid_id']);
 
 // Try to get user data from cache
-$user = false;
-if ($memcache_obj) {
-    $user = $memcache_obj->get('user_details_'.$id);
-}
+$user = $mcache->get_value('user_details_'.$id);
 
 if ($user === false) {
-    // Cache miss or Memcached not available, fetch from database
+    // Cache miss or Redis not available, fetch from database
     $res = sql_query("SELECT * FROM users WHERE id = ".sqlesc($id)) or sqlerr(__FILE__, __LINE__);
     $user = mysqli_fetch_assoc($res);
     
-    if ($user && $memcache_obj) {
+    if ($user) {
         // Cache user data with random expiration between 5-10 minutes
-        $memcache_obj->set('user_details_'.$id, $user, rand(300, 600));
+        $mcache->cache_value('user_details_'.$id, $user, rand(300, 600));
     }
 }
 
@@ -138,14 +125,14 @@ if ($user['birthday'] != "0000-00-00") {
     }
 }
 
-   // Try to get country data from Memcached
-$countryarr = $memcache_obj->get('country_'.$user['country']);
+   // Try to get country data from Redis
+$countryarr = $mcache->get_value('country_'.$user['country']);
 if ($countryarr === false) {
     $country_res = sql_query("SELECT name, flagpic FROM countries WHERE id = ".sqlesc($user['country'])." LIMIT 1") or sqlerr(__FILE__, __LINE__);
     $countryarr = mysqli_fetch_assoc($country_res);
     if ($countryarr) {
         // Cache country data indefinitely (until manually cleared)
-        $memcache_obj->set('country_'.$user['country'], $countryarr, 0);
+        $mcache->cache_value('country_'.$user['country'], $countryarr, 0);
     }
 }
     if (!empty($countryarr['flagpic']) && !empty($countryarr['name'])) {

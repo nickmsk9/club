@@ -2,9 +2,9 @@
 // include/class/class.mcache.php
 
 /**
- * Класс CACHE — расширяет Memcached и реализует кэширование страниц и данных
+ * Класс CACHE — реализует кэширование страниц и данных
  */
-class CACHE extends Memcached {
+class CACHE {
 
     // Включено ли кэширование
     var $isEnabled = 0;
@@ -24,7 +24,7 @@ class CACHE extends Memcached {
     // Номер части внутри строки
     var $Part = 0;
 
-    // Ключ, по которому сохраняется страница в Memcached
+    // Ключ, по которому сохраняется страница в Redis
     var $MemKey = "";
 
     // Время жизни кэша (секунды)
@@ -42,31 +42,40 @@ class CACHE extends Memcached {
     // Используется для мультиязычного контента
     var $languageFolderArray = [];
 
-    function __construct() {
-        require_once(__DIR__ . '/../secrets.php');
+    private ?Redis $redis = null;
 
-        parent::__construct();
-
-        // Хост и порт берём из общих настроек, чтобы не расходиться с docker-compose.
-        $host = $memcached_host ?? 'memcached';
-        $port = (int)($memcached_port ?? 11211);
-
-        // Настройки производительности Memcached
-        $this->setOption(self::OPT_COMPRESSION, true);
-        $this->setOption(self::OPT_DISTRIBUTION, self::DISTRIBUTION_CONSISTENT);
-        $this->setOption(self::OPT_CONNECT_TIMEOUT, 200);
-        $this->setOption(self::OPT_RETRY_TIMEOUT, 1);
-
-        // Не добавляем сервер повторно, если список уже инициализирован.
-        $serverList = $this->getServerList();
-        if (empty($serverList)) {
-            $this->addServer($host, $port);
-            $serverList = $this->getServerList();
+    public function __construct() {
+        if (!class_exists(Redis::class)) {
+            return;
         }
+        try {
+            $redis = new Redis();
+            $host = getenv('REDIS_HOST') ?: 'redis';
+            $port = (int)(getenv('REDIS_PORT') ?: 6379);
+            if (!@$redis->connect($host, $port, 0.25, null, 0, 0.5)) {
+                return;
+            }
+            $password = getenv('REDIS_PASSWORD');
+            if ($password !== false && $password !== '' && !$redis->auth($password)) {
+                return;
+            }
+            $redis->setOption(Redis::OPT_PREFIX, getenv('REDIS_PREFIX') ?: 'club:');
+            $redis->setOption(Redis::OPT_SERIALIZER, Redis::SERIALIZER_PHP);
+            $this->redis = $redis;
+            $this->isEnabled = 1;
+        } catch (RedisException $e) {
+            $this->disable();
+        }
+    }
 
-        // Активируем кэш только если сервер действительно зарегистрирован в клиенте.
-        $success = !empty($serverList);
-        $this->isEnabled = $success ? 1 : 0;
+    private function disable(): void {
+        $this->redis = null;
+        $this->isEnabled = 0;
+        error_log('Redis недоступен, кеш отключён до конца запроса.');
+    }
+
+    public function connection(): ?Redis {
+        return $this->redis;
     }
 
     // -------------------- Сеттеры и геттеры --------------------
@@ -185,7 +194,16 @@ class CACHE extends Memcached {
         if (!$this->isEnabled) return;
 
         $this->cacheWriteTimes++;
-        $this->set($Key, $Value, $Duration);
+        try {
+            if ($Duration > 0) {
+                $this->redis->setex($Key, (int)$Duration, $Value);
+            } else {
+                $this->redis->set($Key, $Value);
+            }
+        } catch (RedisException $e) {
+            $this->disable();
+            return;
+        }
         $this->keyHits['write'][$Key] = ($this->keyHits['write'][$Key] ?? 0) + 1;
     }
 
@@ -200,16 +218,25 @@ class CACHE extends Memcached {
             return false;
         }
 
-        $value = $this->get($Key);
+        try {
+            $value = $this->redis->get($Key);
+        } catch (RedisException $e) {
+            $this->disable();
+            return false;
+        }
         $this->cacheReadTimes++;
         $this->keyHits['read'][$Key] = ($this->keyHits['read'][$Key] ?? 0) + 1;
 
-        return $this->getResultCode() === self::RES_SUCCESS ? $value : false;
+        return $value;
     }
 
     function delete_value($Key) {
         if ($this->isEnabled) {
-            $this->delete($Key);
+            try {
+                $this->redis->del($Key);
+            } catch (RedisException $e) {
+                $this->disable();
+            }
         }
     }
 

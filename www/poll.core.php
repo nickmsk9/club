@@ -12,11 +12,6 @@ if (!isset($CURUSER) || !is_array($CURUSER)) {
 
 $userId = (int)$CURUSER["id"];
 
-// инициализируем Memcached
-if (!isset($memcache_obj) || !$memcache_obj instanceof Memcached) {
-    $memcache_obj = new Memcached();
-    $memcache_obj->addServer("127.0.0.1", 11211);
-}
 
 $do      = $_POST["action"] ?? "";
 $choice  = (int)($_POST["choice"] ?? 0);
@@ -34,11 +29,11 @@ if ($do === "load") {
     if (mysqli_num_rows($r_check) === 1) {
         $ar_check = mysqli_fetch_assoc($r_check);
 
-        $a_op = $memcache_obj->get('poll_' . $ar_check["id"]);
+        $a_op = $mcache->get_value('poll_' . $ar_check["id"]);
         if ($a_op === false) {
             $r_op = sql_query("SELECT * FROM polls WHERE id = " . (int)$ar_check["id"]) or sqlerr(__FILE__, __LINE__);
             $a_op = mysqli_fetch_assoc($r_op);
-            $memcache_obj->set('poll_' . $ar_check["id"], $a_op, 600);
+            $mcache->cache_value('poll_' . $ar_check["id"], $a_op, 600);
         }
 
         $options = [];
@@ -70,7 +65,7 @@ if ($do === "load") {
             </div>";
 
         } else {
-            $r = $memcache_obj->get('polls_' . $ar_check["id"]);
+            $r = $mcache->get_value('polls_' . $ar_check["id"]);
             if ($r === false) {
                 $a = sql_query("
                     SELECT count(*) as count, selection
@@ -83,7 +78,7 @@ if ($do === "load") {
                 while ($row = mysqli_fetch_assoc($a)) {
                     $cache[] = $row;
                 }
-                $memcache_obj->set('polls_' . $ar_check["id"], $cache, 600);
+                $mcache->cache_value('polls_' . $ar_check["id"], $cache, 600);
                 $r = $cache;
             }
 
@@ -153,7 +148,7 @@ if ($do === "load") {
             echo json_encode(["status" => 1]);
         }
 
-        $memcache_obj->delete('polls_' . $pollId);
+        $mcache->delete_value('polls_' . $pollId);
 
     } else {
         echo json_encode(["status" => 0, "msg" => "Двойной голос"]);

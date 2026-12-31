@@ -50,7 +50,7 @@
         <file name="takeedit.php" />
         <file name="main.php" />
         <file name="usersearch.php" />
-        <file name="memcache.php" />
+        <file name="redis.php" />
         <file name="suggest.php" />
         <file name="commentslast.php" />
         <file name="recover.php" />

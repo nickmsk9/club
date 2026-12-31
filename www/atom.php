@@ -2,7 +2,7 @@
 
 require_once("include/bittorrent.php");
 require_once("include/functions_global.php");
-require_once("include/class/class.memchat.php");
+require_once("include/class/class.redis_chat.php");
 // legacy jSEND больше не используем, чат работает через обычный UTF-8 POST
 $logFile = __DIR__ . '/logs/chat.log';  // <--- добавь сюда путь к логу
 // Подключение к БД и gzip
@@ -18,18 +18,17 @@ if ($CURUSER['enabled'] === 'no') {
     die('Ваш аккаунт отключён.');
 }
 
-// Имя сервиса в сети Docker Compose.
-$mc = new Memcached();
-$mc->addServer(getenv('MEMCACHED_HOST') ?: 'memcached', 11211);
-$mc->get('chat_html_cache');
-if (!in_array($mc->getResultCode(), [Memcached::RES_SUCCESS, Memcached::RES_NOTFOUND], true)) {
-    error_log('Chat Memcached: ' . $mc->getResultMessage());
+function chat_unavailable(): void
+{
     http_response_code(503);
     exit('Чат временно недоступен.');
 }
 
-$keep_messages = 25;
-$chat = new mc_chat($mc, '2', $keep_messages);
+$redis = $mcache->connection();
+if (!$redis) {
+    chat_unavailable();
+}
+$chat = new RedisChat($redis);
 
 header("Content-Type: text/html; charset=utf-8");
 
@@ -110,19 +109,6 @@ if ($action === 'add') {
     // Логируем окончательное сообщение, которое уйдёт в чат и базу
     chat_log("FINAL message for chat and DB: " . strip_tags($userData['message']));
 
-    // Добавление в memcached
-    $chat->add(
-        $userData['user'],
-        $userData['username'],
-        $userData['class'],
-        $userData['warned'],
-        $userData['donor'],
-        $userData['gender'],
-        $userData['parked'],
-        $userData['message'],
-        $userData['time']
-    );
-
     // Добавление в базу
     $values = array_map('sqlesc', $userData);
     $sql = "INSERT INTO shoutbox (userid, username, class, warned, donor, gender, parked, enabled, text, date)
@@ -131,18 +117,27 @@ if ($action === 'add') {
                     {$values['message']}, {$values['time']})";
     sql_query($sql) or sqlerr(__FILE__, __LINE__);
     chat_log("Message inserted into DB.");
-    $mc->delete("chat_html_cache");
+    $userData['id'] = $mysqli->insert_id;
+    try {
+        $chat->add($userData);
+    } catch (RedisException $e) {
+        chat_unavailable();
+    }
 }
 
 if ($action === 'delete') {
     if (get_user_class() >= UC_MODERATOR) {
         $id = (int)($_POST['id'] ?? 0);
-        $tid = sqlesc($_POST['tid'] ?? '');
-
-        $chat->purne($id);
-        sql_query("DELETE FROM shoutbox WHERE date = $tid") or sqlerr(__FILE__, __LINE__);
-        chat_log("Deleted message with date $tid and id $id.");
-        $mc->delete("chat_html_cache");
+        $tid = (int)($_POST['tid'] ?? 0);
+        try {
+            $removed = $chat->delete($id, $tid);
+        } catch (RedisException $e) {
+            chat_unavailable();
+        }
+        if ($removed) {
+            sql_query("DELETE FROM shoutbox WHERE id = $id AND date = $tid") or sqlerr(__FILE__, __LINE__);
+            chat_log("Deleted message with id $id.");
+        }
     } else {
         die("Нет прав на удаление сообщений.");
     }
@@ -158,14 +153,12 @@ if ($CURUSER['chat_ban'] === 'yes') {
     }
 }
 
-// Попробуем достать HTML из кеша
-$cached_html = $mc->get("chat_html_cache");
-if ($action === '' && $cached_html !== false && $cached_html !== null && $cached_html !== '') {
-    echo $cached_html;
-    exit;
+// Разметка зависит от прав, часового пояса и имени текущего пользователя.
+try {
+    $msg = $chat->messages();
+} catch (RedisException $e) {
+    chat_unavailable();
 }
-// Если кеш отсутствует, получаем сообщения
-$msg = $chat->messages();
 
 // Генерация HTML-вывода
 $html = "<table border='0' width='100%' id='chatbox' style='word-wrap: break-word;'>\n";
@@ -205,6 +198,4 @@ foreach ($msg as $arr) {
 }
 
 $html .= "</table>";
-$mc->set("chat_html_cache", $html, 3); // кешируем на 3 секунды
-
 echo $html;

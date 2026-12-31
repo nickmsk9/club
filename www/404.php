@@ -3,8 +3,8 @@
 $H=getenv("REQUEST_URI");
 if(strpos($_SERVER['REQUEST_URI'],"admin")!==false){
 	include("include/bittorrent.php");
-	global $memcache_obj;
-	$memcache_obj->delete('bans',0);
+	global $mcache;
+	$mcache->delete_value('bans');
 	dbconn();
 	hacker("404 {".$_SERVER['REQUEST_URI']."}");
 	

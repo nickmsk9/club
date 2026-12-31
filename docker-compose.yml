@@ -1,4 +1,3 @@
-version: '3.8'
 
 services:
   app:
@@ -11,7 +10,7 @@ services:
     ports:
       - "9000:9000"
     depends_on:
-      - memcached
+      - redis
       - db
 
   nginx:
@@ -51,11 +50,10 @@ services:
     ports:
       - "8081:80"  # добавьте, чтобы открыть интерфейс
 
-  memcached:
-    image: memcached:latest
-    container_name: memcached-animeclub
-    ports:
-      - "11211:11211"
+  redis:
+    image: redis:7.4-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--maxmemory", "64mb", "--maxmemory-policy", "allkeys-lru", "--save", "", "--appendonly", "no"]
 
 volumes:
   mysql-data:

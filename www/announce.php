@@ -87,16 +87,13 @@ if (substr($peer_id, 0, 3) == '-FG') err("FlashGet is banned!");
 
 dbconn();
 
-$memcache_obj = new Memcache;
-$memcache_obj->connect('127.0.0.1', 11211);
+require_once __DIR__ . '/include/class/class.mcache.php';
+$mcache = new CACHE();
 
 // Получаем пользователя по passkey
-// $annuserz = $memcache_obj->get('users_p_'.$passkey);
-// if (false === $annuserz) { ... }
 $escaped_passkey = $mysqli->real_escape_string($passkey);
 $annres = $mysqli->query('SELECT SQL_NO_CACHE id, uploaded, downloaded, enabled, passkey, class, parked, passkey_ip FROM users WHERE passkey="'.$escaped_passkey.'" LIMIT 1') or err('Tracker error 2');
 $annuserz = $annres->fetch_assoc();
-// $memcache_obj->set('users_p_'.$passkey, $annuserz, 0, rand(1000, 1800));
 $GLOBALS["ANNUSER"] = $annuserz;
 global $ANNUSER;
 
@@ -104,10 +101,10 @@ if ($ANNUSER['passkey'] == '')
     err('Invalid passkey! Re-download the .torrent from '.$DEFAULTBASEURL);
 
 $hash = $mysqli->real_escape_string(bin2hex($info_hash));
-if(false === ($torrent = $memcache_obj->get('torrent_'.$hash))) {
+if(false === ($torrent = $mcache->get_value('announce_torrent_'.$hash))) {
     $res = $mysqli->query('SELECT id, visible, banned FROM torrents WHERE info_hash = "'.$hash.'"') or err($mysqli->error);
     $torrent = $res->fetch_assoc();
-    $memcache_obj->set('torrent_'.$hash, $torrent, 0, rand(600, 1200));
+    $mcache->cache_value('announce_torrent_'.$hash, $torrent, rand(600, 1200));
 }
 
 if (empty($torrent['id']) || $torrent['id'] == 0)

@@ -1,18 +1,16 @@
 <?php
 
 // Используемые глобальные объекты
-global $mysqli, $memcached;
+global $mysqli, $mcache;
 
-// Получение тэгов из Memcached или базы данных
+// Получение тэгов из Redis или базы данных
 function get_tags() {
-    global $mysqli, $memcached;
+    global $mysqli, $mcache;
     // Ключ кеша
     $cacheKey = 'tag_cloud_cache';
-    // Пытаемся получить из Memcached
-    $cacheData = $memcached->get($cacheKey);
-    if ($memcached->getResultCode() === Memcached::RES_SUCCESS && is_string($cacheData)) {
-        $arr = unserialize($cacheData);
-    } else {
+    // Пытаемся получить из Redis
+    $arr = $mcache->get_value($cacheKey);
+    if ($arr === false) {
         // Запрос к базе
         $arr = [];
         // Показывать все теги (хотя бы один) и сортировать по имени
@@ -25,8 +23,8 @@ function get_tags() {
             // Сортировка по ключу
             ksort($arr);
         }
-        // Сохраняем в Memcached на 30 минут
-        $memcached->set($cacheKey, serialize($arr), 1800);
+        // Сохраняем в Redis на 30 минут
+        $mcache->cache_value($cacheKey, $arr, 1800);
     }
     return $arr;
 }

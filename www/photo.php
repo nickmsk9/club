@@ -1,6 +1,6 @@
 <?php
 include "include/bittorrent.php";
-global $memcache_obj;
+global $mcache;
 dbconn();
 gzip();
 loggedinorreturn(); 
@@ -20,12 +20,12 @@ jQuery(document).ready(function() {
 <?
 
 	begin_frame("Фотографии", true);
-	$mem_get_r = $memcache_obj->get('photo');
+	$mem_get_r = $mcache->get_value('photo');
 if ($mem_get_r === false) {
 $res1 = sql_query("SELECT COUNT(*) FROM users WHERE photo > '0'"); 
 $row1 = mysql_fetch_array($res1); 
 $count = $row1[0]; 
-$memcache_obj->set('photo', $count, 0, 3600); 
+$mcache->cache_value('photo', $count, 3600);
 } else $count = $mem_get_r;
  
 	$perpage = 16;

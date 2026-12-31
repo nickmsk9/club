@@ -7,7 +7,6 @@ RUN apt-get update && apt-get install -y \
     libfreetype6-dev \
     libonig-dev \
     libzip-dev \
-    libmemcached-dev \
     zlib1g-dev \
     libssl-dev \
     pkg-config \
@@ -15,5 +14,6 @@ RUN apt-get update && apt-get install -y \
     unzip \
     && docker-php-ext-configure gd --with-freetype --with-jpeg \
     && docker-php-ext-install gd mysqli pdo pdo_mysql zip \
-    && pecl install memcached \
-    && docker-php-ext-enable memcached
+    && pecl install redis-6.2.0 \
+    && docker-php-ext-enable redis
+RUN echo "short_open_tag=On" > "$PHP_INI_DIR/conf.d/club.ini"

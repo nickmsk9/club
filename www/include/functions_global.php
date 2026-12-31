@@ -787,7 +787,7 @@ function get_elapsed_time($ts) {
 ### Для отправки на емейл сообщений об атаках раскомментируйте строку mail
 function hacker($event="")
 {
-	global $hacker_ban_time , $memcache_obj,$sqlesc;
+	global $hacker_ban_time ,$sqlesc;
 	$event = serialize($_GET)."||".serialize($_POST)."||".$event."||".$_SERVER['HTTP_REFERER']."||".$_SERVER['REQUEST_URI'];
 	//sql_query("INSERT INTO hackers (ip,system,event) VALUES ('".getip()."','".$_SERVER['HTTP_USER_AGENT']."',".sqlesc($event).")") or sqlerr(__FILE__, __LINE__);
 	$first = ip2long(getip());
@@ -803,7 +803,6 @@ function hacker($event="")
 	}
 	$msg = "Зафиксирована попытка взлома!\n\nIP: ".getip()."\n==================\n\nСобытие:\n\n".$event."\n==================\n\nСистема: ".$_SERVER['HTTP_USER_AGENT']."\n\n==================\n\nURL: ".$_SERVER['REQUEST_URI'];
 	$icq->send_message(ADMINUIN, iconv("UTF-8","CP1251",$msg));
-	//$memcache_obj->delete('bans',1);
 
 	//sent_mail('webnetbt@gmail.com',$SITENAME,$SITEEMAIL,$SITENAME.' - under attack','serialized event: '.$event,false);
 	

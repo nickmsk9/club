@@ -3,11 +3,7 @@ require_once("include/bittorrent.php");
 dbconn(false);
 loggedinorreturn();
 parked();
-global $mysqli, $memcache_obj;
-if (!isset($memcache_obj)) {
-    $memcache_obj = new Memcached();
-    $memcache_obj->addServer('localhost', 11211);
-}
+global $mysqli;
 
 stdhead($lang['upload_torrent']);
 ?>

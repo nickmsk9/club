@@ -9,7 +9,7 @@ require_once("include/bittorrent.php");
 
 // Функция вывода ошибки и завершения скрипта
 function bark(string $msg): void {
-    global $tracker_lang, $memcache_obj;
+    global $tracker_lang;
     stdhead($tracker_lang['error']);
     stdmsg($tracker_lang['error'], $msg);
     stdfoot();

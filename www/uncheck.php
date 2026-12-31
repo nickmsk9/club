@@ -1,6 +1,6 @@
 <?php
 require_once("include/bittorrent.php");
-global $memcache_obj, $lang;
+global $mcache, $lang;
 dbconn();
 loggedinorreturn();
 
@@ -22,9 +22,7 @@ $moder = (int)$row['modby'];
 if ($row["modded"] === "no")
     die("Раздача уже отправлена на проверку повторно !");
 
-if ($memcache_obj instanceof Memcached) {
-    $memcache_obj->delete('torrent_' . $torrent, 0);
-}
+$mcache->delete_value('torrent_' . $torrent);
 
 sql_query("UPDATE torrents SET modded = 'no', modby = ' ', modname = ' ', modtime = ' ' WHERE id = ".sqlesc($torrent)) or sqlerr(__FILE__,__LINE__);
 if ($moder > 0) {

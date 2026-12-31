@@ -4,7 +4,7 @@ ini_set('memory_limit','512M');
 require "include/bittorrent.php";
 dbconn();
 loggedinorreturn();
-global $memcached;
+global $mcache;
 include('class/class.upload.php');
 
 function bark($text) {
@@ -35,8 +35,8 @@ if ($act == "add") {
             bark("Неверный тип файла");
         }
 
-        $memcached->delete('users_' . $CURUSER['id']);
-        $memcached->delete('photo');
+        $mcache->delete_value('users_' . $CURUSER['id']);
+        $mcache->delete_value('photo');
 
         $dir_dest = 'photo/';
         $sql = sql_query("SELECT photo FROM users WHERE id=" . sqlesc($CURUSER['id'])) or sqlerr(__FILE__, __LINE__);
@@ -86,8 +86,8 @@ if ($act == "add") {
 // Удаление фотографии
 ////////////////////////////////////////////////////////////
 } elseif ($act == "del") {
-    $memcached->delete('users_' . $CURUSER['id']);
-    $memcached->delete('photo');
+    $mcache->delete_value('users_' . $CURUSER['id']);
+    $mcache->delete_value('photo');
 
     $sql = sql_query("SELECT photo FROM users WHERE id=" . sqlesc($CURUSER['id'])) or sqlerr(__FILE__, __LINE__);
     $arr = mysqli_fetch_array($sql);
@@ -114,7 +114,7 @@ if ($act == "add") {
 ////////////////////////////////////////////////////////////
 } elseif ($act == "deladmin") {
     $id = (int)$_GET["id"];
-    $memcached->delete('users_' . $id);
+    $mcache->delete_value('users_' . $id);
 
     if (get_user_class() < UC_MODERATOR) {
         die('WTF ?');

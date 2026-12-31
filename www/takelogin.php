@@ -30,38 +30,13 @@ function bark($text = "Имя пользователя или пароль не�
     stderr("Ошибка входа", $text);
 }
 
-// 2. Memcached
-$memcachedAvailable = class_exists('Memcached') && isset($memcache_obj) && $memcache_obj instanceof Memcached;
-$userCacheKey = 'user_auth_' . md5($username);
-$row = null;
-
-if ($memcachedAvailable) {
-    $row = $memcache_obj->get($userCacheKey);
-    write_debug_log("Поиск пользователя в Memcached: " . ($row ? "Найден" : "Не найден"));
-}
-
-// 3. Запрос из базы
-if (!$row) {
-    $res = sql_query("SELECT id, passhash, secret, enabled, status, last_login, language, ip FROM users WHERE username = " . sqlesc($username));
-    $row = mysqli_fetch_assoc($res);
-    write_debug_log($row ? "Пользователь найден в БД: ID {$row['id']}" : "Пользователь не найден в БД");
-
-    if ($row && $memcachedAvailable) {
-        $memcache_obj->set($userCacheKey, $row, 300);
-        write_debug_log("Пользователь закеширован в Memcached");
-    }
-}
-
+// Для входа всегда нужны актуальные данные учётной записи.
+$res = sql_query("SELECT id, passhash, secret, enabled, status, last_login, language, ip FROM users WHERE username = " . sqlesc($username));
+$row = mysqli_fetch_assoc($res);
 if (!$row) {
     bark("Вы не зарегистрированы в системе.");
 }
-
-// 4. Очистка кеша
-if ($memcachedAvailable) {
-    $memcache_obj->delete('users_' . $row['id']);
-    $memcache_obj->delete($userCacheKey);
-    write_debug_log("Удаление кеша пользователя");
-}
+$mcache->delete_value('users_' . $row['id']);
 
 // 5. Проверка частоты логина
 sql_query("UPDATE users SET last_login=NOW() WHERE id = {$row['id']} LIMIT 1");

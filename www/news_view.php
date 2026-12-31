@@ -1,6 +1,6 @@
 <?php
 include('include/bittorrent.php');
-global $show_news, $memcache_obj, $mysqli;
+global $show_news, $mcache, $mysqli;
 
 // Подключение к БД и включение gzip
 dbconn();
@@ -9,14 +9,9 @@ gzip();
 // Получаем ID новости и убеждаемся, что это целое число
 $newsid = isset($_GET["newsid"]) ? (int)$_GET["newsid"] : 0;
 
-// Инициализируем Memcached при необходимости
-if (!isset($memcache_obj)) {
-    $memcache_obj = new Memcached();
-    $memcache_obj->addServer('localhost', 11211);
-}
 
-// Пытаемся получить новость из Memcached
-$mem_get_news = $memcache_obj->get('news_' . $newsid);
+// Пытаемся получить новость из Redis
+$mem_get_news = $mcache->get_value('news_' . $newsid);
 
 if ($mem_get_news === false) {
     // Если нет в кэше — берём из БД
@@ -33,7 +28,7 @@ if ($mem_get_news === false) {
     }
 
     // Сохраняем в кэш на 1 час
-    $memcache_obj->set('news_' . $newsid, $arr, 3600);
+    $mcache->cache_value('news_' . $newsid, $arr, 3600);
 } else {
     $arr = $mem_get_news;
 }

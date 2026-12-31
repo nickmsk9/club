@@ -2,7 +2,6 @@
 require "include/bittorrent.php"; 
 dbconn(false); 
 
-global $memcache_obj;
 
 if(isset($_GET['stats']))
 {
@@ -104,13 +103,11 @@ $res1 = sql_query("SELECT COUNT(*) FROM blogs $wherein");
 $row1 = mysql_fetch_array($res1); 
 $count = $row1[0]; 
 */
-//$mem_get_b = $memcache_obj->get('blogs');
 //if ($mem_get_b === false) {
 $wherein = ""; // по умолчанию пусто
 $res1 = sql_query("SELECT COUNT(*) FROM blogs $wherein")or die(mysql_error());  
 $row1 = mysqli_fetch_array($res1); 
 $count = $row1[0]; 
-//$memcache_obj->set('blogs'.$wherein, $count, 0, 3600); 
 //} else $count = $mem_get_b;
 
 $perpage = 7; 

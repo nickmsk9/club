@@ -3,7 +3,7 @@ if(!defined('IN_TRACKER'))
   die('Hacking attempt!');
 
 function commenttable_ajax($rows, $redaktor = "comment") {
-	global $CURUSER, $avatar_max_width, $memcache_obj, $DEFAULTBASEURL;
+	global $CURUSER, $avatar_max_width, $mcache, $DEFAULTBASEURL;
 	$currentUserId = (isset($CURUSER) && is_array($CURUSER) && isset($CURUSER['id'])) ? (int)$CURUSER['id'] : 0;
 	$currentUserClass = $currentUserId > 0 ? get_user_class() : 0;
 
@@ -49,13 +49,11 @@ function commenttable_ajax($rows, $redaktor = "comment") {
 	
 		$id = $row["id"];
 
-			if ($memcache_obj instanceof Memcached && false !== ($cached = $memcache_obj->get('comment'.$id))) {
+			if (false !== ($cached = $mcache->get_value('comment'.$id))) {
 				$comm_text = $cached;
 			} else {
 				$comm_text = format_comment($row["text"]);
-				if ($memcache_obj instanceof Memcached) {
-					$memcache_obj->set('comment'.$id, $comm_text, 600);
-				}
+				$mcache->cache_value('comment'.$id, $comm_text, 600);
 			}
 		
 	

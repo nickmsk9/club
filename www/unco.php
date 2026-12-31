@@ -2,11 +2,7 @@
 
 require "include/bittorrent.php";
 dbconn();
-global $mysqli, $memcache_obj;
-if (!isset($memcache_obj)) {
-    $memcache_obj = new Memcached();
-    $memcache_obj->addServer('localhost', 11211);
-}
+global $mysqli;
 loggedinorreturn();
 stdhead("Не подтвержденные пользователи");
 begin_main_frame();

@@ -1,6 +1,6 @@
 <?php
 require "include/bittorrent.php";
-global $memcache_obj, $CURUSER, $lang;
+global $mcache, $CURUSER, $lang;
 
 dbconn(false);
 loggedinorreturn();
@@ -117,11 +117,7 @@ if ($action === "edituser") {
         sql_query("UPDATE users SET downloaded = downloaded + $delta WHERE id = $userid") or sqlerr(__FILE__, __LINE__);
     }
 
-    if (!isset($memcache_obj)) {
-        $memcache_obj = new Memcached();
-        $memcache_obj->addServer('localhost', 11211);
-    }
-    $memcache_obj->delete('users_' . $userid);
+    $mcache->delete_value('users_' . $userid);
 
     if (!empty($deluser)) {
         $username = $arr["username"];

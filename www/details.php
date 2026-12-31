@@ -11,10 +11,6 @@ $mcache = $mcache ?? null;
 $DEFAULTBASEURL = $DEFAULTBASEURL ?? null;
 $DEFAULTBASEURL = $DEFAULTBASEURL ?? null;
 global $CURUSER, $lang, $guest_download, $mcache, $DEFAULTBASEURL;
-if (!isset($mcache) || !($mcache instanceof Memcached)) {
-    $mcache = new Memcached();
-    $mcache->addServer('localhost', 11211);
-}
 $p = $unp = $p1 = $tags = $keepget = $img1 = '';
 $id = (int)$_GET["id"];
 $mem_get_d = $mcache->get_value('torrent_'.$id);
@@ -184,7 +180,7 @@ if ($CURUSER){
 		if (false === ($descr = $mcache->get_value('torrent_desc'.$id)))
 		{
 		$descr = format_comment($row["descr"]);
-		$mcache->cache_value('torrent_desc'.$id, $descr, rand(1000 , 3000 )); 
+		$mcache->cache_value('torrent_desc'.$id, $descr, rand(1000 , 3000 ));
 		} 
 		/*
 		if (empty($row['descr_parsed']) || md5($row['descr']) != $row['descr_hash']) {

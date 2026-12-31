@@ -2,21 +2,11 @@
 require "include/bittorrent.php";
 dbconn(false);
 loggedinorreturn();
-global $memcache_obj, $CURUSER;
+global $mcache, $CURUSER;
 
-// Инициализируем объект Memcached, если он ещё не создан
-if (!isset($memcache_obj) || !$memcache_obj instanceof Memcached) {
-    $memcache_obj = new Memcached();
-    // Добавляем сервер Memcached, если список пуст
-    if (empty($memcache_obj->getServerList())) {
-        $memcache_obj->addServer('127.0.0.1', 11211);
-    }
-}
 
 // Удаляем кэш пользователя, если объект успешно создан
-if ($memcache_obj instanceof Memcached) {
-    $memcache_obj->delete('users_' . $CURUSER['id']);
-}
+$mcache->delete_value('users_' . $CURUSER['id']);
 if ($_SERVER["REQUEST_METHOD"] == "POST") {
 	header("Content-Type: text/html; charset=".$lang['language_charset']);
 	if (empty($_POST["id"])) {
