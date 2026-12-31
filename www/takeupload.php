@@ -104,6 +104,7 @@ try {
     $stmt->execute();
     $id = (int)$mysqli->insert_id;
     trackerPublish($mysqli,$torrent_dir,$id,$bytes,$filelist);
+    forgetReleaseBlocks();
 } catch (Throwable $e) {
     $mysqli->rollback();
     bark($e->getCode() === 1062 ? 'Этот торрент уже был загружен!' : 'Не удалось сохранить раздачу');

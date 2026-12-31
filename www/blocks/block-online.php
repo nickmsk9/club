@@ -3,48 +3,31 @@ if (!defined('BLOCK_FILE')) {
     header("Location: ../index.php");
     exit;
 }
-require_once 'include/secrets.php'; // Подключаем файл с соединением
-
-global $CURUSER, $lang, $mcache;
+global $CURUSER, $lang;
 $content = '';
 getlang('online');
 $blocktitle = $lang['block_online'];
 
-// Получение количества гостей онлайн с кэшированием
-if (cache_check("guests_online", 300)) {
-    // cache_read может вернуть старый массив, убедимся, что это целое число
-    $cached = cache_read("guests_online");
-    $guests_count = is_numeric($cached) ? (int)$cached : 0;
-} else {
-    $res = sql_query("SELECT COUNT(*) AS cnt FROM guests") or sqlerr(__FILE__, __LINE__);
-    $row = mysqli_fetch_assoc($res);
-    $guests_count = (int)$row['cnt'];
-    cache_write("guests_online", $guests_count);
-}
+$guests_count = blockGuestCount();
 $guests_online = number_format($guests_count);
-
-// Считаем активность на момент запроса, включая пользователей в режиме «Невидимка».
-$cutoff = sqlesc(get_date_time(time() - 900));
-$result = sql_query("SELECT id, username, class, warned, gender, enabled, parked, donor, hiden
-    FROM users WHERE last_access >= $cutoff ORDER BY class DESC, username") or sqlerr(__FILE__, __LINE__);
+$cutoff = get_date_time(time() - 900);
+$result = blockRows('online', 15, "SELECT id, username, class, warned, gender, enabled, parked, donor, hiden, last_access
+    FROM users WHERE last_access >= " . sqlesc($cutoff) . " ORDER BY class DESC, username");
 
 $friend = array();
 if ($CURUSER) {
-    if (false === ($row = $mcache->get_value('user_f_' . $CURUSER['id']))) {
-        $res = sql_query("SELECT f.friendid FROM friends AS f WHERE f.userid= " . $CURUSER['id'] . " AND f.status = 'yes'") or sqlerr(__FILE__, __LINE__);
-        $cache = array();
-        while ($row = mysqli_fetch_assoc($res))
-            $cache[] = $row;
-        $mcache->cache_value('user_f_' . $CURUSER['id'], $cache, 300);
-        $row = $cache;
-    }
-    foreach ($row as $arr)
-        $friend[$arr['friendid']] = $arr;
+    $userId = (int)$CURUSER['id'];
+    $friends = blockRows("friends:$userId", 60, "SELECT friendid FROM friends WHERE userid=$userId AND status='yes'");
+    $friend = array_flip(array_column($friends, 'friendid'));
 }
 
-$total = $result->num_rows;
+$total = 0;
 $title_who = [];
 foreach ($result as $arr) {
+    if ($arr['last_access'] < $cutoff) {
+        continue;
+    }
+    ++$total;
     if ($arr['hiden'] !== 'no') {
         continue;
     }

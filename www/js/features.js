@@ -99,22 +99,6 @@ function _utf8_encode (string) {
 	return utftext;
 	}
 
-function block_switch(id) {
-  const textBlock = document.getElementById('sb' + id);
-  const icon = document.getElementById('picb' + id);
-
-  if (!textBlock || !icon) return; // Защита от ошибки, если элемент отсутствует
-
-  const isVisible = jQuery(textBlock).is(':visible');
-  const type = isVisible ? "hide" : "show";
-
-  icon.src = isVisible ? 'pic/plus.gif' : 'pic/minus.gif';
-
-  jQuery.get("switch_blocks.php", { type: type, bid: id });
-
-  jQuery(textBlock).slideToggle("fast");
-}
-
 jQuery(document).ready(function() {
 	(function() {
 		//settings

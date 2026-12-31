@@ -147,6 +147,7 @@ try {
 
 $mcache->delete_value('torrent_' . $id);
 $mcache->delete_value('torrent_desc' . $id);
+forgetReleaseBlocks();
 
 write_log("Торрент '" . htmlspecialchars($name) . "' был отредактирован пользователем " . htmlspecialchars($CURUSER['username']), "f99c57", "torrent");
 

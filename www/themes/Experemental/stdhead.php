@@ -36,7 +36,7 @@ $themeUrl = '/themes/Experemental/';
 <link rel="stylesheet" href="<?= $themeUrl ?>pages.css?v=<?= filemtime(__DIR__ . '/pages.css') ?>">
 <script defer src="<?= $themeUrl ?>pages.js?v=<?= filemtime(__DIR__ . '/pages.js') ?>"></script>
 <?php endif ?>
-<?php loadJS('js/', ['jquery.js', 'features.js', 'resizer.js']); ?>
+<?php loadJS('js/', ['jquery.js', 'features.js', 'blocks.js?v=' . filemtime(ROOT_PATH . 'js/blocks.js'), 'resizer.js']); ?>
 <script>jQuery.noConflict();</script>
 <script defer src="<?= $themeUrl ?>club.js?v=<?= filemtime(__DIR__ . '/club.js') ?>"></script>
 </head>

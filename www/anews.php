@@ -8,7 +8,7 @@ loggedinorreturn();
 if (get_user_class() < UC_MODERATOR)
 	stderr($lang['error'], "Permission denied.");
 
-$action = $_GET["action"];
+$action = $_GET["action"] ?? "";
 
 //   Delete News Item    //////////////////////////////////////////////////////
 
@@ -20,12 +20,13 @@ if ($action == 'delete')
 
   $returnto = htmlentities($_GET["returnto"]);
 
-  $sure = $_GET["sure"];
+  $sure = $_GET["sure"] ?? "";
   if (!$sure)
     stderr("Удалить Афишу","Вы действителньо хотите удалить эту Афишу? Нажмите\n" .
     	"<a href=?action=delete&anewsid=$anewsid&returnto=$returnto&sure=1>сюда</a> если вы уверены.");
 
   sql_query("DELETE FROM anews WHERE id=$anewsid") or sqlerr(__FILE__, __LINE__);
+    forgetBlocks('anews');
 
 	if ($returnto != "")
 		header("Location: $returnto");
@@ -63,7 +64,8 @@ if ($action == 'add')
 
   sql_query("INSERT INTO anews (userid, added, body, poster, screen, screen2, screen3, subject) VALUES (".
   	$CURUSER['id'] . ", $added, " . sqlesc($body) . "," . sqlesc($poster) . "," . sqlesc($screen) . "," . sqlesc($screen2) . "," . sqlesc($screen3) . ", " . sqlesc($subject) . ")") or sqlerr(__FILE__, __LINE__);
-	if (mysql_affected_rows() == 1)
+    forgetBlocks('anews');
+	if (mysqli_affected_rows($mysqli) == 1)
 		$warning = "Афиша <b>успешно добавлена</b>";
 	else
 		stderr($lang['error'],"Только-что произошло что-то непонятное.");
@@ -81,10 +83,10 @@ if ($action == 'edit')
 
   $res = sql_query("SELECT * FROM anews WHERE id=$anewsid") or sqlerr(__FILE__, __LINE__);
 
-	if (mysql_num_rows($res) != 1)
+	if (mysqli_num_rows($res) != 1)
 	  stderr($lang['error'], "No news item with ID.");
 
-	$arr = mysql_fetch_array($res);
+	$arr = mysqli_fetch_array($res);
 
   if ($_SERVER['REQUEST_METHOD'] == 'POST')
   {
@@ -115,6 +117,7 @@ if ($action == 'edit')
     $editedat = sqlesc(get_date_time());
 
     sql_query("UPDATE anews SET body=$body, poster=$poster, screen=$screen, screen2=$screen2, screen3=$screen3, subject=$subject WHERE id=$anewsid") or sqlerr(__FILE__, __LINE__);
+    forgetBlocks('anews');
 
     $returnto = htmlentities($_POST['returnto']);
 
@@ -179,14 +182,14 @@ print("</table></form><br /><br />\n");
 	end_main_frame();
 $res = sql_query("SELECT * FROM anews ORDER BY added DESC") or sqlerr(__FILE__, __LINE__);
 
-if (mysql_num_rows($res) > 0)
+if (mysqli_num_rows($res) > 0)
 {
 
 
  	begin_main_frame();
 	begin_frame(true);
 
-	while ($arr = mysql_fetch_array($res))
+	while ($arr = mysqli_fetch_array($res))
 	{
 		$anewsid = $arr["id"];
 		$body = $arr["body"];
@@ -199,7 +202,7 @@ if (mysql_num_rows($res) > 0)
 	  $added = $arr["added"] . " GMT (" . (get_elapsed_time(sql_timestamp_to_unix_timestamp($arr["added"]))) . " назад)";
 
     $res2 = sql_query("SELECT username, donor FROM users WHERE id = $userid") or sqlerr(__FILE__, __LINE__);
-    $arr2 = mysql_fetch_array($res2);
+    $arr2 = mysqli_fetch_array($res2);
 
     $postername = $arr2["username"];
 

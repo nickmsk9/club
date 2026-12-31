@@ -64,6 +64,7 @@ foreach ($tags as $tag) {
 		@sql_query('UPDATE tags SET howmuch=howmuch-1 WHERE name LIKE CONCAT(\'%\', '.sqlesc($tag).', \'%\')') or sqlerr(__FILE__, __LINE__);
 	}
 
+forgetBlocks('tags');
 
 write_log("Торрент $id ($row[name]) был удален пользователем $CURUSER[username] ($reasonstr)\n","F25B61","torrent");
 

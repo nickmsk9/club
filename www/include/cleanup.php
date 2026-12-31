@@ -49,6 +49,7 @@ function docleanup()
     // Пересчёт количества тэгов
     $mysqli->query('UPDATE tags AS t SET t.howmuch = (SELECT COUNT(*) FROM torrents AS ts WHERE ts.tags LIKE CONCAT(\'%\', t.name, \'%\') AND ts.category = t.category)');
     $mysqli->query('DELETE FROM tags WHERE howmuch = 0');
+    forgetBlocks('tags');
 
     // Пересчёт постов и топиков на форуме
     $forums = $mysqli->query("SELECT id FROM forums");

@@ -45,6 +45,7 @@ function BlocksAdmin() {
 	$result = sql_query("SELECT a.bid, a.bkey, a.title, a.bposition, a.weight, a.active, a.blockfile, a.view, a.expire, a.action, b.bid, b.bposition, b.weight, c.bid, c.bposition, c.weight FROM ".$prefix."_blocks AS a LEFT JOIN ".$prefix."_blocks AS b ON (b.bposition = a.bposition AND b.weight = a.weight-1) LEFT JOIN ".$prefix."_blocks AS c ON (c.bposition = a.bposition AND c.weight = a.weight+1) ORDER BY a.bposition, a.weight") or sqlerr(__FILE__,__LINE__);
 	while (list($bid, $bkey, $title, $bposition, $weight, $active, $blockfile, $view, $expire, $action, $con1, $bposition1, $weight1, $con2, $bposition2, $weight2) = mysqli_fetch_row($result)) {
 		if (($expire && $expire < time()) || (!$active && $expire)) {
+			forgetBlocks('layout');
 			if ($action == "d") {
 				sql_query("UPDATE ".$prefix."_blocks SET active='0', expire='0' WHERE bid='$bid'");
 			} elseif ($action == "r") {
@@ -183,7 +184,18 @@ function BlocksOrder($weightrep,$weight,$bidrep,$bidori) {
 	global $prefix, $admin_file;
 	$result = sql_query("UPDATE ".$prefix."_blocks SET weight='$weight' WHERE bid='$bidrep'");
 	$result2 = sql_query("UPDATE ".$prefix."_blocks SET weight='$weightrep' WHERE bid='$bidori'");
+	forgetBlocks('layout');
 	Header("Location: ".$admin_file.".php?op=BlocksAdmin");
+}
+
+function blockPageSelection(): string {
+	$pages = array_filter((array)($_POST['blockwhere'] ?? []), 'is_string');
+	foreach (['all', 'home'] as $exclusive) {
+		if (in_array($exclusive, $pages, true)) {
+			return $exclusive;
+		}
+	}
+	return implode(',', $pages);
 }
 
 function BlocksAdd($title, $content, $bposition, $active, $hide, $blockfile, $view, $expire, $action) {
@@ -209,18 +221,9 @@ function BlocksAdd($title, $content, $bposition, $active, $hide, $blockfile, $vi
 		} else {
 			$expire = time() + ($expire * 86400);
 		}
-		if (isset($_POST['blockwhere'])) {
-			$blockwhere = $_POST['blockwhere'];
-			$which = "";
-			$which = (in_array("all", $blockwhere)) ? "all" : $which;
-			$which = (in_array("home", $blockwhere)) ? "home" : $which;
-			if ($which == "") {
-				while(list($key, $val) = each($blockwhere)) {
-					$which .= "{$val},";
-				}
-			}
-		}
+		$which = blockPageSelection();
 		sql_query("INSERT INTO ".$prefix."_blocks VALUES (NULL, ".implode(", ", array_map("sqlesc", array($bkey, $title, $content, $bposition, $weight, $active, $btime, $blockfile, $view, $expire, $action, $which,$hide))).")") or sqlerr(__FILE__,__LINE__);
+		forgetBlocks('layout');
 		Header("Location: ".$admin_file.".php?op=BlocksAdmin");
 	}
 }
@@ -351,21 +354,8 @@ function BlocksEdit($bid) {
 
 function BlocksEditSave($newexpire, $bid, $bkey, $title, $content, $oldposition, $bposition, $active,$hide, $weight, $blockfile, $view, $expire, $action) {
 	global $prefix, $db, $admin_file;
-	if (isset($_POST['blockwhere'])) {
-		$blockwhere = $_POST['blockwhere'];
-		$which = "";
-		$which = (in_array("all", $blockwhere)) ? "all" : $which;
-		$which = (in_array("home", $blockwhere)) ? "home" : $which;
-		if ($which == "") {
-			print $which;
-			while(list($key, $val) = each($blockwhere)) {
-				$which .= "{$val},";
-			}
-		}
-		sql_query("UPDATE ".$prefix."_blocks SET which=".sqlesc($which)." WHERE bid=".sqlesc($bid));
-	} else {
-		sql_query("UPDATE ".$prefix."_blocks SET which='' WHERE bid=".sqlesc($bid));
-	}
+	$which = blockPageSelection();
+	sql_query("UPDATE ".$prefix."_blocks SET which=".sqlesc($which)." WHERE bid=".sqlesc($bid));
 		if ($oldposition != $bposition) {
 			$result5 = sql_query("SELECT bid FROM ".$prefix."_blocks WHERE weight>=".sqlesc($weight)." AND bposition=".sqlesc($bposition));
 			$fweight = $weight;
@@ -391,6 +381,7 @@ function BlocksEditSave($newexpire, $bid, $bkey, $title, $content, $oldposition,
 			if ($newexpire == 1 && $expire != 0) $expire = time() + ($expire * 86400);
 			$result8 = sql_query("UPDATE ".$prefix."_blocks SET bkey=".sqlesc($bkey).", title=".sqlesc($title).", content=".sqlesc($content).", bposition=".sqlesc($bposition).", weight=".sqlesc($weight).", active=".sqlesc($active).",allow_hide=".sqlesc($hide).", blockfile=".sqlesc($blockfile).", view=".sqlesc($view).", expire=".sqlesc($expire).", action=".sqlesc($action)." WHERE bid=".sqlesc($bid)) or sqlerr(__FILE__,__LINE__);
 		}
+		forgetBlocks('layout');
 		Header("Location: ".$admin_file.".php?op=BlocksAdmin");
 }
 
@@ -438,6 +429,7 @@ function BlocksChange($bid, $ok=0) {
 			$active = 0;
 		}
 		$result = sql_query("UPDATE ".$prefix."_blocks SET active='$active' WHERE bid='$bid'");
+		forgetBlocks('layout');
 		Header("Location: ".$admin_file.".php?op=BlocksAdmin");
 	} else {
 		list($title, $content, $active) = mysqli_fetch_row(sql_query("SELECT title, content, active FROM ".$prefix."_blocks WHERE bid='$bid'"));
@@ -506,9 +498,11 @@ function BlocksbfSave() {
 					}
 					$str_set = $_POST['blocktext'];
 					fwrite($handle, "<?php\n\nif (!defined('BLOCK_FILE')) {\nheader(\"Location: ../index.php\");\nexit;\n}\n\n".$htmlB.$str_set.$htmlE."\r\n?>");
+					fclose($handle);
+					clearstatcache(true, 'blocks/'.$bf);
+					forgetBlocks('layout', 'html:' . $bf . ':' . filemtime('blocks/'.$bf));
 					Header("Location: ".$admin_file.".php?op=BlocksAdmin");
 				}
-				fclose($handle);
 			}
 		}
 	}
@@ -521,25 +515,26 @@ function BlocksFixweight() {
 	$centerpos = "c";
 	$result = sql_query("SELECT bid FROM ".$prefix."_blocks WHERE bposition='$leftpos' ORDER BY weight ASC");
 	$weight = 0;
-	while ($row = mysql_fetch_assoc($result)) {
+	while ($row = mysqli_fetch_assoc($result)) {
 		$bid = intval($row['bid']);
 		$weight++;
 		sql_query("UPDATE ".$prefix."_blocks SET weight='$weight' WHERE bid='$bid'");
 	}
 	$result2 = sql_query("SELECT bid FROM ".$prefix."_blocks WHERE bposition='$rightpos' ORDER BY weight ASC");
 	$weight = 0;
-	while ($row2 = mysql_fetch_assoc($result2)) {
+	while ($row2 = mysqli_fetch_assoc($result2)) {
 		$bid = intval($row2['bid']);
 		$weight++;
 		sql_query("UPDATE ".$prefix."_blocks SET weight='$weight' WHERE bid='$bid'");
 	}
 	$result3 = sql_query("SELECT bid FROM ".$prefix."_blocks WHERE bposition='$centerpos' ORDER BY weight ASC");
 	$weight = 0;
-	while ($row3 = mysql_fetch_assoc($result3)) {
+	while ($row3 = mysqli_fetch_assoc($result3)) {
 		$bid = intval($row3['bid']);
 		$weight++;
 		sql_query("UPDATE ".$prefix."_blocks SET weight='$weight' WHERE bid='$bid'");
 	}
+	forgetBlocks('layout');
 	Header("Location: ".$admin_file.".php?op=BlocksAdmin");
 }
 
@@ -585,6 +580,7 @@ switch($op) {
 		$weight++;
 	}
 	sql_query("DELETE FROM ".$prefix."_blocks WHERE bid='$bid'");
+	forgetBlocks('layout');
 	Header("Location: ".$admin_file.".php?op=BlocksAdmin");
 	break;
 	

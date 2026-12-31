@@ -6,18 +6,9 @@ if (!defined('BLOCK_FILE')) {
 
 global $lang;
 
-$blocktitle = "Афиша".(get_user_class() >= UC_UPLOADER ? "<font class=\"small\"> - [<a class=\"altlink\" href=\"anews.php\"><b>".$lang['create']."</b></a>]</font>" : "");
+$blocktitle = "Афиша".(get_user_class() >= UC_UPLOADER ? "<font class=\"small\"> - [<a class=\"altlink\" href=\"anews.php\"><b>".($lang['create'] ?? 'Добавить')."</b></a>]</font>" : "");
 
-if (cache_check("anews", 600)) {
-    $resource = cache_read("anews");
-} else {
-    $result = sql_query("SELECT poster, id, body, subject, added FROM anews GROUP BY id ORDER BY added DESC LIMIT 10") or sqlerr(__FILE__, __LINE__);
-    $resource = [];
-    while ($row = mysqli_fetch_assoc($result)) {
-        $resource[] = $row;
-    }
-    cache_write("anews", $resource);
-}
+$resource = blockRows('anews', 600, 'SELECT poster, id, body, subject, added FROM anews ORDER BY added DESC LIMIT 10');
 
 if ($resource) {
     $content = "";
@@ -47,7 +38,7 @@ $content .=
 	} else {
 		$content = "";
 		$content .= "<table class=\"main\" align=\"center\" border=\"1\" cellspacing=\"0\" cellpadding=\"10\"><tr><td class=\"text\">";
-		$content .= "<div align=\"center\"><h3>".$lang['no_news']."</h3></div>\n";
+		$content .= "<div align=\"center\"><h3>".($lang['no_news'] ?? 'Новостей пока нет.')."</h3></div>\n";
 		$content .= "</td></tr>";
 }
 

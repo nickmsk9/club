@@ -1,62 +1,82 @@
-// Persistence for block state using localStorage
-function setBlockState(id, state) {
-    if (window.localStorage) {
-        localStorage.setItem('block_' + id, state);
+(() => {
+    const saving = new Set();
+
+    function read(name) {
+        const pair = document.cookie.split('; ').find(item => item.startsWith(name + '='));
+        const states = new Map();
+        for (const part of (pair || '').slice(name.length + 1).split('.')) {
+            const match = /^([hs]?)([1-9][0-9]{0,9})$/.exec(part);
+            if (match) states.set(match[2], match[1]);
+        }
+        return states;
     }
-}
-function getBlockState(id) {
-    return window.localStorage ? localStorage.getItem('block_' + id) : null;
-}
 
-function show_hide_no_img(id)
-{
-    var klappText = document.getElementById('s' + id);
-    var klappBild = document.getElementById('pic' + id);
-
-    if (klappText.style.display == 'none') {
-        klappText.style.display = 'block';
-        // klappBild.src = 'images/blank.gif';
+    function write(name, states) {
+        const value = Array.from(states, ([id, prefix]) => prefix + id).join('.');
+        document.cookie = name + '=' + value + '; Path=/; Max-Age=31536000; SameSite=Lax'
+            + (location.protocol === 'https:' ? '; Secure' : '');
     }
-    else {
-        klappText.style.display = 'none';
-        // klappBild.src = 'images/blank.gif';
+
+    async function save(name, id, action) {
+        if (saving.has(id)) return;
+        saving.add(id);
+        try {
+            const response = await fetch('/switch_blocks.php', {
+                method: 'POST', keepalive: true,
+                body: new URLSearchParams({bid: id, type: action === 'h' ? 'hide' : 'show', scope: name})
+            });
+            if (response.status !== 204) return;
+            const states = read(name);
+            if (states.get(id) === action) {
+                if (action === 'h') states.set(id, '');
+                else states.delete(id);
+                write(name, states);
+            }
+        } catch {
+            // При следующем открытии страницы повторим неподтверждённое изменение.
+        } finally {
+            saving.delete(id);
+            const latest = read(name).get(id);
+            if (latest && latest !== action) save(name, id, latest);
+        }
     }
-}
 
-function show_hide(id)
-{
-    var klappText = document.getElementById('s' + id);
-    var klappBild = document.getElementById('pic' + id);
+    window.block_switch = function (bid) {
+        const id = String(bid);
+        const body = document.getElementById('sb' + id);
+        const icon = document.getElementById('picb' + id);
+        if (!body || !icon) return;
+        const name = icon.dataset.blockCookie;
+        const hide = body.style.display !== 'none';
+        const action = hide ? 'h' : 's';
+        const states = read(name);
+        states.set(id, action);
+        write(name, states);
+        body.style.display = hide ? 'none' : 'block';
+        icon.src = hide ? '/pic/plus.gif' : '/pic/minus.gif';
+        icon.alt = icon.title = hide ? 'Показать' : 'Скрыть';
+        save(name, id, action);
+    };
 
-    if (klappText.style.display == 'none') {
-        klappText.style.display = 'block';
-        klappBild.src = 'pic/minus.gif';
-        klappBild.title = 'Свернуть';
-        setBlockState(id, 'expanded');
-    } else {
-        klappText.style.display = 'none';
-        klappBild.src = 'pic/plus.gif';
-        klappBild.title = 'Развернуть';
-        setBlockState(id, 'collapsed');
-    }
-}
-
-// Apply saved states on page load
-document.addEventListener('DOMContentLoaded', function() {
-    // Define your block IDs here
-    var blockIds = [1, 2, 3]; // TODO: replace with actual IDs or generate dynamically
-    blockIds.forEach(function(id) {
-        var state = getBlockState(id);
-        var klappText = document.getElementById('s' + id);
-        var klappBild = document.getElementById('pic' + id);
-        if (state === 'collapsed') {
-            klappText.style.display = 'none';
-            klappBild.src = 'pic/plus.gif';
-            klappBild.title = 'Развернуть';
-        } else if (state === 'expanded') {
-            klappText.style.display = 'block';
-            klappBild.src = 'pic/minus.gif';
-            klappBild.title = 'Свернуть';
+    document.addEventListener('DOMContentLoaded', () => {
+        const icons = document.querySelectorAll('img[data-block-cookie]');
+        if (!icons.length) return;
+        const name = icons[0].dataset.blockCookie;
+        const states = read(name);
+        for (const icon of icons) {
+            const id = icon.id.slice(4);
+            const body = document.getElementById('sb' + id);
+            if (!body) continue;
+            const pending = states.get(id);
+            if (pending) save(name, id, pending);
+            else if (body.style.display === 'none') states.set(id, '');
+            else states.delete(id);
+        }
+        if (document.cookie.split('; ').some(pair => pair.startsWith(name + '=')) || states.size) {
+            write(name, states);
+        }
+        if (document.cookie.includes('hb=')) {
+            document.cookie = 'hb=; Path=/; Max-Age=0; SameSite=Lax';
         }
     });
-});
+})();

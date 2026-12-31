@@ -256,6 +256,7 @@ function catch_up($id = 0)
     $postid = $arr[0];
 
     @sql_query("UPDATE LOW_PRIORITY topics SET lastpost=$postid WHERE id=".sqlesc($topicid)) or sqlerr(__FILE__, __LINE__);
+    forgetBlocks('topics');
   }
 
   function get_forum_last_post($forumid)
@@ -948,6 +949,7 @@ print(visitorsList("<table width=\"100%\" class=\"tt\" cellpadding=\"5\">\n<tr> 
    if ($old_forumid != $forumid)
    {
      @sql_query("UPDATE LOW_PRIORITY topics SET forumid=$forumid WHERE id=$topicid") or sqlerr(__FILE__, __LINE__);
+     forgetBlocks('topics');
 
      // update counts
      @sql_query("UPDATE LOW_PRIORITY forums SET topiccount=topiccount-1, postcount=postcount-$nb_posts WHERE id=$old_forumid") or sqlerr(__FILE__, __LINE__);
@@ -982,8 +984,10 @@ print(visitorsList("<table width=\"100%\" class=\"tt\" cellpadding=\"5\">\n<tr> 
 	}
 
     sql_query("DELETE FROM topics WHERE id=$topicid") or sqlerr(__FILE__, __LINE__);
+    forgetBlocks('topics');
 
     sql_query("DELETE FROM posts WHERE topicid=$topicid") or sqlerr(__FILE__, __LINE__);
+    forgetBlocks('topics');
 
     header("Location: $BASEURL/forum/view/forum/id$forumid");
 
@@ -1115,6 +1119,7 @@ print(visitorsList("<table width=\"100%\" class=\"tt\" cellpadding=\"5\">\n<tr> 
     //------- Delete post
 
     sql_query("DELETE FROM posts WHERE id=$postid") or sqlerr(__FILE__, __LINE__);
+    forgetBlocks('topics');
 
      //------- Delete attachments
 
@@ -1223,6 +1228,7 @@ print(visitorsList("<table width=\"100%\" class=\"tt\" cellpadding=\"5\">\n<tr> 
   	$subject = sqlesc($subject);
 
   	sql_query("UPDATE LOW_PRIORITY topics SET subject=$subject WHERE id=$topicid") or sqlerr(__FILE__, __LINE__);
+    forgetBlocks('topics');
 
   	$returnto = $_POST['returnto'];
 

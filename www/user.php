@@ -345,6 +345,7 @@ if($_SERVER['HTTP_X_REQUESTED_WITH'] == 'XMLHttpRequest' && $_SERVER["REQUEST_ME
                  WHERE (userid = ".sqlesc($CURUSER['id'])." AND friendid = $id) 
                     OR (userid = $id AND friendid = ".sqlesc($CURUSER['id']).")"
             ) or sqlerr(__FILE__, (string)__LINE__);
+            forgetBlocks('friends:' . $CURUSER['id'], "friends:$id");
             $dt = sqlesc(get_date_time());
             $msg = sqlesc(
                 "Пользователь [url=user/id{$CURUSER['id']}]{$CURUSER['username']}[/url] удалил Вас из друзей."

@@ -21,12 +21,14 @@ if ($action == 'delete')
 
   $returnto = htmlentities($_GET["returnto"]);
 
-  $sure = $_GET["sure"];
+  $sure = $_GET["sure"] ?? "";
   if (!$sure)
     stderr("Удалить новость","Вы действителньо хотите удалить эту новость? Нажмите\n" .
     	"<a href=news.php?action=delete&newsid=$newsid&returnto=$returnto&sure=1>сюда</a> если вы уверены.");
 
   sql_query("DELETE FROM news WHERE id=$newsid") or sqlerr(__FILE__, __LINE__);
+    forgetBlocks('news');
+    $mcache->delete_value('news_' . $newsid);
   global $mysqli;
 	if (mysqli_affected_rows($mysqli) === 1)
 	{
@@ -58,6 +60,7 @@ if ($action == 'add')
 
   sql_query("INSERT INTO news (userid, added, body, subject) VALUES (".
   	$CURUSER['id'] . ", $added, " . sqlesc($body) . ", " . sqlesc($subject) . ")") or sqlerr(__FILE__, __LINE__);
+    forgetBlocks('news');
   global $mysqli;
 	if (mysqli_affected_rows($mysqli) === 1)
 		$warning = "Новость <b>успешно добавлена</b>";
@@ -102,6 +105,8 @@ if ($action == 'edit')
     $editedat = sqlesc(get_date_time());
 
     sql_query("UPDATE news SET body=$body, subject=$subject WHERE id=$newsid") or sqlerr(__FILE__, __LINE__);
+    forgetBlocks('news');
+    $mcache->delete_value('news_' . $newsid);
 
     $returnto = htmlentities($_POST['returnto']);
 

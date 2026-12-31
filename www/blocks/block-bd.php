@@ -8,27 +8,9 @@ if (!defined('BLOCK_FILE')) {
 
 
 $users = array();
-$currentdate = date("m-d");
-if (cache_check("bd", 600)) {
-    $res = cache_read("bd");
-} else {
-    $query = "SELECT id, username, class, warned, gender, enabled, parked, donor FROM users WHERE birthday LIKE ?";
-    $stmt = $mysqli->prepare($query);
-    if (!$stmt) {
-        error_log("Ошибка подготовки запроса в block-bd: " . $mysqli->error . "\n", 3, __DIR__ . "/logs/block-bd.log");
-        $res = [];
-    } else {
-    $like = "%-" . $currentdate;
-    $stmt->bind_param("s", $like);
-    $stmt->execute();
-    $result = $stmt->get_result();
-    $res = [];
-    while ($row = $result->fetch_assoc()) {
-        $res[] = $row;
-    }
-    }
-    cache_write("bd", $res);
-}
+$res = blockRows('birthdays:' . date('md'), 600,
+    "SELECT id, username, class, warned, gender, enabled, parked, donor FROM users WHERE birthday LIKE "
+    . sqlesc('%-' . date('m-d')));
 
 $content = "";
 foreach($res as $arr) 

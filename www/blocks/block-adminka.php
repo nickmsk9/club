@@ -1,29 +1,11 @@
 <?php
-// Используем уже существующий $mysqli, если он задан, иначе подключаемся
-if (!isset($mysqli)) {
-    include 'include/secrets.php';
-    $mysqli = new mysqli($mysql_host, $mysql_user, $mysql_pass, $mysql_db);
-    if ($mysqli->connect_error) {
-        error_log("DB connection failed: " . $mysqli->connect_error, 3, __DIR__ . "/logs/block-adminka.log");
-        die("Ошибка подключения к базе данных.");
-    }
-    $mysqli->set_charset($mysql_charset);
+if (!defined('BLOCK_FILE') || get_user_class() < UC_MODERATOR) {
+    $content = '';
+    return;
 }
 
-// Выполняем запрос
-$query = "SELECT id FROM torrents WHERE modded = 'no'";
-$result = $mysqli->query($query);
-if (!$result) {
-    error_log("Ошибка запроса: " . $mysqli->error . "\n", 3, __DIR__ . "/logs/block-adminka.log");
-}
-
-// Проверяем, есть ли результаты
-if ($result && $result->num_rows > 0) {
-    $b = $result->num_rows;
-    $c = '<b><span style="color: red;">(+' . $b . ')</span></b>';
-} else {
-    $c = ''; // Если результатов нет, переменная $c остается пустой
-}
+$b = (int)blockRows('pending', 60, "SELECT COUNT(*) AS n FROM torrents WHERE modded='no'")[0]['n'];
+$c = $b ? '<b><span style="color: red;">(+' . $b . ')</span></b>' : '';
 $content='
 <table border="0"><tr>
 <td id="no_border"><a href="admincp.php">Админка</a>&nbsp;|&nbsp;

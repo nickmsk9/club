@@ -102,6 +102,7 @@ if ($action == 'delete')
   if ($type == 'friend')
   {
     sql_query("DELETE FROM friends WHERE userid=$userid AND friendid=$targetid") or sqlerr(__FILE__, __LINE__);
+    forgetBlocks("friends:$userid", "friends:$targetid");
     if (mysqli_affected_rows($mysqli) == 0)
       stderr("Error", "No friend found with ID");
     $frag = "friends";
@@ -134,6 +135,7 @@ if ($_SERVER["REQUEST_METHOD"] == "GET" && in_array($action, array('accept', 'su
 		
         sql_query("UPDATE friends SET status = 'yes' WHERE id = $id") or sqlerr(__FILE__, __LINE__);
         sql_query("INSERT INTO friends (userid, friendid, status) VALUES (" . sqlesc($CURUSER['id']) . ", $user, 'yes')") or sqlerr(__FILE__, __LINE__);
+        forgetBlocks('friends:' . $CURUSER['id'], "friends:$user");
         $dt = sqlesc(get_date_time());
         $msg = sqlesc("Пользователь [url=user/id" . $CURUSER['id'] . "]" . $CURUSER['username'] . "[/url] согласился на дружбу.");
         $subj = sqlesc("Ответ на предложение дружбы.");

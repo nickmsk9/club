@@ -172,6 +172,7 @@ EOD;
 }
 
 sql_query("UPDATE users SET " . implode(",", $updateset) . " WHERE id = " . $CURUSER["id"]) or sqlerr(__FILE__,__LINE__);
+forgetBlocks('online', 'today:' . date('Ymd'), 'birthdays:' . date('md'));
 
 // Clear user cache after update
 if (isset($cache)) {

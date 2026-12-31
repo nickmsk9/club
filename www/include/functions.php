@@ -177,6 +177,7 @@ function userlogin(bool $lightmode = false): void {
     if (!isset($_SESSION['last_access']) || $_SESSION['last_access'] < time() - 150) {
         $_SESSION['last_access'] = time();
         sql_query("UPDATE LOW_PRIORITY users SET last_access = " . sqlesc(get_date_time()) . ", ip = " . sqlesc($ip) . " WHERE id=" . $row["id"]);
+        forgetBlocks('online', 'today:' . date('Ymd'));
     }
 }
 
@@ -560,6 +561,11 @@ function stdhead($title = "", $msgalert = true, $all_title = false) {
         }
     }
 
+    // Первый же клик по любому блоку должен использовать один и тот же гостевой ключ.
+    if (empty($CURUSER['id']) && !headers_sent()) {
+        blockPreferenceKey(true);
+    }
+
     // Подключаем шаблоны (используем переменную для пути)
     $theme_path = "themes/" . $ss_uri . "/";
     require_once($theme_path . "template.php");
@@ -570,6 +576,9 @@ function stdfoot() {
     global $CURUSER, $ss_uri, $lang, $queries, $tstart, $query_stat, $querytime, $get_user_class, $mcache;
 
     require_once("themes/" . $ss_uri . "/template.php");
+    if (empty($CURUSER['id'])) {
+        blockGuestCount();
+    }
     require_once("themes/" . $ss_uri . "/stdfoot.php");
 }
 
@@ -695,6 +704,7 @@ function deletetorrent($id) {
 	global $torrent_dir;
 
 	sql_query("DELETE FROM torrents WHERE id = $id");
+	forgetReleaseBlocks();
 	sql_query("DELETE FROM snatched WHERE torrent = $id");
 	sql_query("DELETE FROM bookmarks WHERE id = $id");
 
@@ -719,7 +729,7 @@ function pager($rpp, $count, $href, $opts = array()) {
             $pagedefault = 0;
     }
 
-    $page = isset($_GET["page"]) ? max(0, (int)$_GET["page"]) : $pagedefault;
+    $page = $opts["page"] ?? (isset($_GET["page"]) ? max(0, (int)$_GET["page"]) : $pagedefault);
 
     $pager = "<div id='Pager'>";
     $pager2 = ""; // <-- добавлено
@@ -1097,24 +1107,13 @@ function getRate($id,$what) {
 
 
 function show_news (){
-    $res = cache_check('news', 600) ? cache_read('news') : false;
-
-    if (!is_array($res)) {
-        $queryRes = sql_query("SELECT id, added, subject FROM news ORDER BY id DESC LIMIT 10") or sqlerr(__FILE__, __LINE__);
-        $news_cache = [];
-        while ($cache_data = mysqli_fetch_assoc($queryRes)) {
-            $news_cache[] = $cache_data;
-        }
-
-        cache_write('news', $news_cache);
-        $res = $news_cache;
-    }
+    $res = array_slice(blockNews(), 0, 10);
 
 foreach($res as $arr) 
 	{	
 	$newsid = $arr["id"];
-	$subject = $arr["subject"];
-	$added = $arr["added"];
+	$subject = htmlspecialchars($arr["subject"]);
+	$added = htmlspecialchars($arr["added"]);
 	print("<a class=\"news_show\" href=\"/news_view.php?newsid=".$newsid."\" title=\"".$subject."\">".$subject."</a> - <i>".$added."</i><hr>\n");
 	}
 

@@ -1,32 +1,8 @@
 <?php
 
-// Используемые глобальные объекты
-global $mysqli, $mcache;
-
-// Получение тэгов из Redis или базы данных
-function get_tags() {
-    global $mysqli, $mcache;
-    // Ключ кеша
-    $cacheKey = 'tag_cloud_cache';
-    // Пытаемся получить из Redis
-    $arr = $mcache->get_value($cacheKey);
-    if ($arr === false) {
-        // Запрос к базе
-        $arr = [];
-        // Показывать все теги (хотя бы один) и сортировать по имени
-        $sql = "SELECT name, howmuch FROM tags WHERE howmuch > 0 ORDER BY name ASC";
-        if ($result = $mysqli->query($sql)) {
-            while ($row = $result->fetch_assoc()) {
-                $arr[$row['name']] = $row['howmuch'];
-            }
-            $result->free();
-            // Сортировка по ключу
-            ksort($arr);
-        }
-        // Сохраняем в Redis на 30 минут
-        $mcache->cache_value($cacheKey, $arr, 1800);
-    }
-    return $arr;
+function get_tags(): array {
+    $rows = blockRows('tags', 1800, 'SELECT name, howmuch FROM tags WHERE howmuch > 0 ORDER BY name');
+    return array_column($rows, 'howmuch', 'name');
 }
 
 // Построение HTML-облака тегов

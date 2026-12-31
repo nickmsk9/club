@@ -11,7 +11,7 @@ $menuItems = [
     ['url' => '/', 'label' => 'Главная'],
     ['url' => '/browse.php', 'label' => 'Торренты'],
     ['url' => '/viewrequests.php', 'label' => 'Запросы'],
-    ['url' => '/afish.php', 'label' => 'Афиша'],
+    ['url' => '/afisha.php', 'label' => 'Афиша'],
     ['url' => '/forum/', 'label' => 'Форум'],
     ['url' => 'http://radio.animeshiro.lv:8000/listen.pls', 'label' => 'Аниме Радио', 'class' => 'menu-link--highlight'],
     ['url' => '/allalbum.php', 'label' => 'Фото Галерея'],

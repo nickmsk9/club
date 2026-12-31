@@ -1,4 +1,4 @@
-<?
+<?php
 require "include/bittorrent.php";
 dbconn(false);
 global $mysqli;
@@ -17,6 +17,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
       stderr("Ошибка", "Нет такого ID");
     else {
       sql_query("UPDATE tags SET name = LOWER(".sqlesc($_POST["name"])."), category = ".sqlesc($_POST["category"])." WHERE id = $id;");
+      forgetBlocks('tags');
       header("Location: $DEFAULTBASEURL/tags-admin.php");
     }
   }
@@ -25,6 +26,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
       if (empty($_POST["name"]) || empty($_POST["category"]))
         stderr("Ошибка", "Вы заполнили не все поля формы");
       sql_query("INSERT INTO tags (name, category) VALUES (LOWER(".sqlesc($_POST["name"])."), ".sqlesc($_POST["category"]).");") or sqlerr(__FILE__, __LINE__);
+      forgetBlocks('tags');
       header("Location: $DEFAULTBASEURL/tags-admin.php");
   }
   else {
@@ -91,6 +93,7 @@ elseif (isset($_GET["delete"])) {
     stderr("Ошибка", "Нет такого ID");
   else {
     sql_query("DELETE FROM tags WHERE id = $id;");
+    forgetBlocks('tags');
     header("Location: $DEFAULTBASEURL/tags-admin.php");
   }
 }

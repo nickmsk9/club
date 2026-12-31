@@ -19,22 +19,11 @@ $pollId  = (int)($_POST["pollId"] ?? 0);
 
 if ($do === "load") {
 
-    $r_check = sql_query("
-        SELECT p.id, p.added, p.question, pa.selection, pa.userid
-        FROM polls AS p
-        LEFT JOIN pollanswers AS pa ON p.id = pa.pollid AND pa.userid = {$userId}
-        ORDER BY p.id DESC LIMIT 1
-    ") or sqlerr(__FILE__, __LINE__);
-
-    if (mysqli_num_rows($r_check) === 1) {
-        $ar_check = mysqli_fetch_assoc($r_check);
-
-        $a_op = $mcache->get_value('poll_' . $ar_check["id"]);
-        if ($a_op === false) {
-            $r_op = sql_query("SELECT * FROM polls WHERE id = " . (int)$ar_check["id"]) or sqlerr(__FILE__, __LINE__);
-            $a_op = mysqli_fetch_assoc($r_op);
-            $mcache->cache_value('poll_' . $ar_check["id"], $a_op, 600);
-        }
+    $a_op = blockRows('poll:latest', 300, "SELECT * FROM polls ORDER BY id DESC LIMIT 1")[0] ?? null;
+    if ($a_op) {
+        $current = (int)$a_op['id'];
+        $answer = blockRows("poll:$current:user:$userId", 300,
+            "SELECT selection FROM pollanswers WHERE pollid=$current AND userid=$userId LIMIT 1");
 
         $options = [];
         for ($i = 0; $i < 20; $i++) {
@@ -43,9 +32,9 @@ if ($do === "load") {
             }
         }
 
-        echo "<div id=\"poll_title\">" . htmlspecialchars($ar_check["question"]) . "</div>\n";
+        echo "<div id=\"poll_title\">" . htmlspecialchars($a_op["question"]) . "</div>\n";
 
-        if (is_null($ar_check["userid"])) {
+        if (!$answer) {
             foreach ($options as $op_id => $op_val) {
                 echo "<div align=\"left\">
                     <input type=\"radio\" onclick=\"addvote({$op_id})\" name=\"choices\" value=\"{$op_id}\" id=\"opt_{$op_id}\" />
@@ -59,28 +48,15 @@ if ($do === "load") {
             </div>\n";
 
             echo "<input type=\"hidden\" value=\"\" name=\"choice\" id=\"choice\"/>";
-            echo "<input type=\"hidden\" value=\"" . (int)$ar_check["id"] . "\" name=\"pollId\" id=\"pollId\"/>";
+            echo "<input type=\"hidden\" value=\"" . (int)$a_op["id"] . "\" name=\"pollId\" id=\"pollId\"/>";
             echo "<div align=\"center\">
                 <input type=\"button\" value=\"Голосовать\" style=\"display:none;\" id=\"vote_b\" onclick=\"vote();\"/>
             </div>";
 
         } else {
-            $r = $mcache->get_value('polls_' . $ar_check["id"]);
-            if ($r === false) {
-                $a = sql_query("
-                    SELECT count(*) as count, selection
-                    FROM pollanswers
-                    WHERE pollid = " . (int)$ar_check["id"] . " AND selection < 20
-                    GROUP BY selection
-                ") or sqlerr(__FILE__, __LINE__);
-
-                $cache = [];
-                while ($row = mysqli_fetch_assoc($a)) {
-                    $cache[] = $row;
-                }
-                $mcache->cache_value('polls_' . $ar_check["id"], $cache, 600);
-                $r = $cache;
-            }
+            $r = blockRows("poll:$current:results", 60,
+                "SELECT COUNT(*) AS count, selection FROM pollanswers
+                 WHERE pollid=$current AND selection < 20 GROUP BY selection");
 
             $total = 0;
             $votes = [];
@@ -114,7 +90,7 @@ if ($do === "load") {
             }
             echo "</table>";
 
-            $modop = "<b>[</b><a href=\"makepoll.php?action=edit&pollid={$ar_check['id']}&returnto=main\">Редактировать</a><b>]</b> - <b>[</b><a href=\"makepoll.php?action=delete&pollid={$ar_check['id']}&returnto=main\">Удалить</a><b>]</b>";
+            $modop = "<b>[</b><a href=\"makepoll.php?action=edit&pollid={$a_op['id']}&returnto=main\">Редактировать</a><b>]</b> - <b>[</b><a href=\"makepoll.php?action=delete&pollid={$a_op['id']}&returnto=main\">Удалить</a><b>]</b>";
 
             echo "<div align=\"center\"><b>Голосов</b> : {$total}</div><br>";
             echo "<div align=\"right\">" . (get_user_class() >= UC_MODERATOR ? $modop : "") . "</div>";
@@ -142,13 +118,13 @@ if ($do === "load") {
             INSERT INTO pollanswers VALUES (0, {$pollId}, {$userId}, {$choice})
         ") or sqlerr(__FILE__, __LINE__);
 
-        if (mysqli_affected_rows($GLOBALS["___mysqli_ston"]) !== 1) {
+        if (mysqli_affected_rows($mysqli) !== 1) {
             echo json_encode(["status" => 0, "msg" => "Ошибка при засчитывании голоса, попробуйте еще раз"]);
         } else {
             echo json_encode(["status" => 1]);
         }
 
-        $mcache->delete_value('polls_' . $pollId);
+        forgetBlocks("poll:$pollId:results", "poll:$pollId:user:$userId");
 
     } else {
         echo json_encode(["status" => 0, "msg" => "Двойной голос"]);

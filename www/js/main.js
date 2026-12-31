@@ -15,7 +15,7 @@ jQuery(function() {
             jQuery("#loading").empty();
         });
     });
-    if(jQuery.browser.msie)
+    if (jQuery.browser && jQuery.browser.msie)
     {
         width = jQuery('#main_right h2').width();
         if (width > 422)

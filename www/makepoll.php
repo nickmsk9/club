@@ -87,6 +87,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST")
     ", " . sqlesc($sort) .
   	")") or sqlerr(__FILE__, __LINE__);
 
+  forgetBlocks('poll:latest', "poll:$pollid:results");
   if ($returnto == "main")
 		header("Location: $DEFAULTBASEURL");
   elseif ($pollid)

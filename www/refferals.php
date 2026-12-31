@@ -58,13 +58,7 @@ if ($ref === 0) {
         }
     }
 
-    $cache_file = $rootpath . 'cache/ref.cache';
-    $times = file_exists($cache_file)
-        ? $cache_time - (time() - filemtime($cache_file))
-        : 0;
-    if ($times < 0) {
-        $times = 0;
-    }
+    $times = cache_left('ref', $cache_time);
 
     if ($cache_time >= 3600*24*24) {
         $t = $times / 86400;

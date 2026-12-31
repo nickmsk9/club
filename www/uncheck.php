@@ -25,6 +25,7 @@ if ($row["modded"] === "no")
 $mcache->delete_value('torrent_' . $torrent);
 
 sql_query("UPDATE torrents SET modded = 'no', modby = ' ', modname = ' ', modtime = ' ' WHERE id = ".sqlesc($torrent)) or sqlerr(__FILE__,__LINE__);
+forgetReleaseBlocks();
 if ($moder > 0) {
     sql_query("UPDATE users SET moderated = moderated - 1 WHERE id = ".sqlesc($moder)) or sqlerr(__FILE__,__LINE__);
 }

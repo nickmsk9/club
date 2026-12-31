@@ -35,35 +35,6 @@ if (get_user_class() == UC_SYSOP) {
         . " | PHP: " . phpversion() . "</center>";
 }
 
-// Учёт гостей (для статистики)
-if (!$CURUSER) {
-    if (!isset($_SESSION['guest_access']) || $_SESSION['guest_access'] < time() - 300) {
-        $_SESSION['guest_access'] = time();
-        $ip = getip();
-        $browser = md5($_SERVER['HTTP_USER_AGENT']);
-        $guests = sql_query("SELECT ip FROM guests WHERE ip = '$ip'") or sqlerr(__FILE__, __LINE__);
-        if (mysqli_num_rows($guests) == 0)
-            sql_query("INSERT INTO guests (ip, time_accessed, browser, loc) VALUES ('$ip', " . sqlesc(time()) . "," . sqlesc($browser) . ", 'http://" . $_SERVER["HTTP_HOST"] . $_SERVER['REQUEST_URI'] . "')") or sqlerr(__FILE__, __LINE__);
-    }
-
-    if (cache_check("guests", 300)) {
-        $res = cache_read("guests");
-    } else {
-        $dt = sqlesc(time() - 300);
-        $res = sql_query("SELECT id, time_accessed FROM guests WHERE time_accessed < $dt") or sqlerr(__FILE__, __LINE__);
-        $guests_cache = [];
-        while ($cache_data = mysqli_fetch_array($res))
-            $guests_cache[] = $cache_data;
-        cache_write("guests", $guests_cache);
-        $res = $guests_cache;
-    }
-
-    if ($res > 0) {
-        foreach ($res as $arr) {
-            sql_query("DELETE FROM guests WHERE id = $arr[id]") or sqlerr(__FILE__, __LINE__);
-        }
-    }
-}
 ?>
 
 <!-- Отображение версии трекера -->

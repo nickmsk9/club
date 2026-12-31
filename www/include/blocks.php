@@ -3,21 +3,29 @@
 if (!defined('IN_TRACKER'))
     die('Hacking attempt!');
 
-function render_blocks($side, $blockfile, $blocktitle, $content, $bid, $bposition, $allow_hide) {
+require_once __DIR__ . '/block_data.php';
+
+function render_blocks($side, $blockfile, $blocktitle, $content, $bid, $bposition, $allow_hide = false) {
     global $showbanners, $allow_block_hide;
     global $foot;
 
-   if ($blockfile != "") {
-    if (file_exists("blocks/" . $blockfile)) {
+    if ($blockfile !== '') {
+        $file = ROOT_PATH . 'blocks/' . $blockfile;
+        if (!preg_match('/^block-[a-zA-Z0-9_-]+\.php$/D', $blockfile) || !is_file($file)) {
+            return null;
+        }
         if (!defined('BLOCK_FILE')) {
             define('BLOCK_FILE', 1);
         }
-        require("blocks/" . $blockfile);
-    } else {
-        $content = "<center>Существует проблема с этим блоком!</center>";
+        if (in_array($blockfile, ['block-menu.php', 'block-banner.php', 'block-vkontakte.php'], true)) {
+            $content = blockCached('html:' . $blockfile . ':' . filemtime($file), 3600, static function () use ($file) {
+                require $file;
+                return $content;
+            });
+        } else {
+            require $file;
+        }
     }
-}
-
 
     switch ($side) {
         case 'b':
@@ -39,188 +47,92 @@ function render_blocks($side, $blockfile, $blocktitle, $content, $bid, $bpositio
             return "$blocktitle - $content";
     }
 
-  if ($allow_block_hide && ($allow_hide || get_user_class() >= UC_ADMINISTRATOR)) {
-    $hidden_blocks = (isset($_COOKIE['hb']) && $_COOKIE['hb'] ? unserialize($_COOKIE['hb']) : array());
-    $display = 'block';
-    $picture = 'minus';
-    $alt = 'Скрыть';
-    if (in_array($bid, $hidden_blocks)) {
-        $display = 'none';
-        $picture = 'plus';
-        $alt = 'Показать';
+    if ($allow_block_hide && ($allow_hide || get_user_class() >= UC_ADMINISTRATOR)) {
+        $bid = (int)$bid;
+        $hidden = in_array($bid, hiddenBlockIds(), true);
+        $cookie = blockCookieName();
+        $display = $hidden ? 'none' : 'block';
+        $picture = $hidden ? 'plus' : 'minus';
+        $alt = $hidden ? 'Показать' : 'Скрыть';
+        $blocktitle .= '<span style="cursor: pointer;" onclick="block_switch(' . $bid . ')">&nbsp;<img src="/pic/' . $picture . '.gif" id="picb' . $bid . '" data-block-cookie="' . $cookie . '" title="' . $alt . '" alt="' . $alt . '"></span>';
+        $content = '<span id="sb' . $bid . '" style="display: ' . $display . ';">' . $content . '</span>';
     }
-    $blocktitle = $blocktitle . '&nbsp;<span style="cursor: pointer;" onclick="javascript: block_switch(\'' . $bid . '\');"><img border="0" src="pic/' . $picture . '.gif" id="picb' . $bid . '" title="' . $alt . '"></span>';
-    $content = '<span id="sb' . $bid . '" style="display: ' . $display . ';">' . $content . '</span>';
-}
 
-    themesidebox($blocktitle, $content, $bposition);
+    themesidebox($blocktitle, $content, $bposition, $blockfile, $bid);
     return null;
 }
 
-function themesidebox($title, $content, $pos) {
-    global $blockfile, $b_id, $ss_uri;
-    static $bl_mass;
-
-    $func = 'echo';
-    $func2 = '';
-    if ($pos == "s" || $pos == "o") {
-        if (empty($blockfile)) {
-            $bl_name = "fly-block-" . $b_id;
-        } else {
-            $bl_name = "fly-" . str_replace(".php", "", $blockfile);
-        }
-    } else {
-        if (empty($blockfile)) {
-            $bl_name = "block-" . $b_id;
-        } else {
-            $bl_name = str_replace(".php", "", $blockfile);
+function themesidebox($title, $content, $pos, $blockfile = '', $bid = 0)
+{
+    global $ss_uri;
+    static $templates = [];
+    $directory = ROOT_PATH . "themes/$ss_uri/html/";
+    $name = $blockfile ? basename($blockfile, '.php') : 'block-' . (int)$bid;
+    if (in_array($pos, ['s', 'o'], true)) {
+        $name = 'fly-' . $name;
+    }
+    $layout = ['l'=>'left', 'r'=>'right', 'c'=>'center', 'd'=>'down', 's'=>'fly', 'o'=>'fly'];
+    $candidates = [$name, 'block-' . ($layout[$pos] ?? 'all'), 'block-all'];
+    $html = '<fieldset><legend>$title</legend>$content</fieldset>';
+    foreach ($candidates as $candidate) {
+        $path = $directory . $candidate . '.html';
+        if (is_file($path)) {
+            $key = "template:$ss_uri:$candidate:" . filemtime($path);
+            $html = $templates[$key] ??= blockCached($key, 3600,
+                static fn() => file_get_contents($path));
+            break;
         }
     }
-
-    if (!isset($bl_mass[$bl_name])) {
-        if (file_exists("themes/" . $ss_uri . "/html/" . $bl_name . ".html")) {
-            $bl_mass[$bl_name]['m'] = true;
-        } else {
-            $bl_mass[$bl_name]['m'] = false;
-        }
+    $output = strtr($html, ['$title' => $title, '$content' => $content, '$ss_uri' => $ss_uri]);
+    if ($pos === 'o') {
+        return $output;
     }
-
-    if ($bl_mass[$bl_name]['m']) {
-        $thefile = addslashes(file_get_contents("themes/" . $ss_uri . "/html/" . $bl_name . ".html"));
-        $thefile = "\$r_file=\"" . $thefile . "\";";
-        eval($thefile);
-        if ($pos == "o") {
-            return $r_file;
-        } else {
-            echo $r_file;
-        }
-    } else {
-        switch ($pos) {
-            case 'l':
-                $bl_name = "block-left";
-                break;
-            case 'r':
-                $bl_name = "block-right";
-                break;
-            case 'c':
-                $bl_name = "block-center";
-                break;
-            case 'd':
-                $bl_name = "block-down";
-                break;
-            case 's':
-                $bl_name = "block-fly";
-                break;
-            case 'o':
-                $func = 'return(';
-                $func2 = ')';
-                $bl_name = "block-fly";
-                break;
-            default:
-                $bl_name = "block-all";
-                break;
-        }
-
-        if (!isset($bl_mass[$bl_name])) {
-            if (file_exists("themes/" . $ss_uri . "/html/" . $bl_name . ".html")) {
-                $bl_mass[$bl_name]['m'] = true;
-                $f_str = file_get_contents("themes/" . $ss_uri . "/html/" . $bl_name . ".html");
-                $f_str = 'global $ss_uri, $lang; ' . $func . ' "' . addslashes($f_str) . "\"" . $func2 . ";";
-                $bl_mass[$bl_name]['f'] = function ($title, $content) use ($f_str) {
-                    eval($f_str);
-                };
-            } else {
-                $bl_mass[$bl_name]['m'] = false;
-            }
-        }
-
-        if ($bl_mass[$bl_name]['m']) {
-            if ($pos == "o") {
-                return $bl_mass[$bl_name]['f']($title, $content);
-            } else {
-                $bl_mass[$bl_name]['f']($title, $content);
-            }
-        } else {
-            $bl_name = 'block-all';
-            if (!isset($bl_mass[$bl_name])) {
-                if (file_exists("themes/" . $ss_uri . "/html/" . $bl_name . ".html")) {
-                    $bl_mass[$bl_name]['m'] = true;
-                    $f_str = file_get_contents("themes/" . $ss_uri . "/html/" . $bl_name . ".html");
-                    $f_str = 'global $ss_uri, $lang; ' . $func . ' "' . addslashes($f_str) . "\"" . $func2 . ";";
-                    $bl_mass[$bl_name]['f'] = function ($title, $content) use ($f_str) {
-                        eval($f_str);
-                    };
-                } else {
-                    $bl_mass[$bl_name]['m'] = false;
-                }
-            }
-
-            if ($bl_mass[$bl_name]['m']) {
-                if ($pos == "o") {
-                    return $bl_mass[$bl_name]['f']($title, $content);
-                } else {
-                    $bl_mass[$bl_name]['f']($title, $content);
-                }
-            } else {
-                echo "<fieldset><legend>" . $title . "</legend>" . $content . "</fieldset>";
-            }
-        }
-    }
+    echo $output;
 }
 
-$orbital_blocks = array();
+$orbital_blocks = [];
 
-function show_blocks($position) {
-    global $CURUSER, $use_blocks, $already_used, $orbital_blocks, $DEFAULTBASEURL, $mysqli;
-    static $showed_show_hide;
-
-    if ($use_blocks) {
-        if (!$already_used) {
-            $read = readCache("blocks.cache", "180000");
-            if ($read == FALSE) {
-                $blocks_res = sql_query("SELECT * FROM orbital_blocks WHERE active = 1 ORDER BY weight ASC") or sqlerr(__FILE__, __LINE__);
-                while ($blocks_row = $blocks_res->fetch_assoc()) {
-                    $orbital_blocks[] = $blocks_row;
-                }
-                $text = serialize($orbital_blocks);
-                writeCache($text, "blocks.cache");
-            } else {
-                $orbital_blocks = unserialize($read);
-            }
-
-            if (!$orbital_blocks)
-                $orbital_blocks = array();
-            $already_used = true;
-        }
-
-        foreach ($orbital_blocks as $block) {
-            if (!$showed_show_hide)
-                echo '<script language="javascript" type="text/javascript" src="' . $DEFAULTBASEURL . '/js/blocks.js"></script>';
-            $showed_show_hide = true;
-            $bid = $block["bid"];
-            $content = $block["content"];
-            $title = $block["title"];
-            $blockfile = $block["blockfile"];
-            $bposition = $block["bposition"];
-            $allow_hide = $block["allow_hide"] == 'yes';
-            if ($position != $bposition)
-                continue;
-            $view = $block["view"];
-            $which = explode(",", $block["which"]);
-            $module_name = str_replace(".php", "", basename($_SERVER["PHP_SELF"]));
-            if (!(in_array($module_name, $which) || in_array("all", $which) || (in_array("ihome", $which) && $module_name == "index"))) {
-                continue;
-            }
-          if ($view == 0) {
-    render_blocks(isset($side) ? $side : 'left', $blockfile, $title, $content, $bid, $bposition, $allow_hide);
-} elseif ($view == 1 && $CURUSER) {
-    render_blocks(isset($side) ? $side : 'left', $blockfile, $title, $content, $bid, $bposition, $allow_hide);
-} elseif ($view == 2 && (get_user_class() >= UC_MODERATOR)) {
-    render_blocks(isset($side) ? $side : 'left', $blockfile, $title, $content, $bid, $bposition, $allow_hide);
-} elseif ($view == 3 && (!$CURUSER)) {
-    render_blocks(isset($side) ? $side : 'left', $blockfile, $title, $content, $bid, $bposition, $allow_hide);
+function activeBlocks(): array
+{
+    return blockRows('layout', 300, 'SELECT * FROM orbital_blocks WHERE active = 1 ORDER BY weight, bid');
 }
+
+function canViewBlock(array $block): bool
+{
+    global $CURUSER;
+    if (!empty($block['expire']) && (int)$block['expire'] <= time()) {
+        return false;
+    }
+    return match ((int)$block['view']) {
+        0 => true,
+        1 => !empty($CURUSER['id']),
+        2 => get_user_class() >= UC_MODERATOR,
+        3 => empty($CURUSER['id']),
+        default => false,
+    };
+}
+
+function show_blocks($position)
+{
+    global $use_blocks, $already_used, $orbital_blocks;
+    if (!$use_blocks) {
+        return;
+    }
+    if (!$already_used) {
+        $orbital_blocks = activeBlocks();
+        $already_used = true;
+    }
+    $module = basename($_SERVER['PHP_SELF'], '.php');
+    foreach ($orbital_blocks as $block) {
+        if ($position !== $block['bposition'] || !canViewBlock($block)) {
+            continue;
         }
+        $pages = explode(',', $block['which']);
+        if (!in_array($module, $pages, true) && !in_array('all', $pages, true)
+            && !($module === 'index' && array_intersect(['ihome', 'home'], $pages))) {
+            continue;
+        }
+        render_blocks('left', $block['blockfile'], $block['title'], $block['content'],
+            $block['bid'], $position, $block['allow_hide'] === 'yes');
     }
 }
-?>

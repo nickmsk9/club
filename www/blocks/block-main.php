@@ -22,41 +22,7 @@ $content .= "<span class=\"tab\" id=\"topten\">Топ 10</span>\n";
 $content .= "<span id=\"loading\"></span>\n";
 $content .= "<div id=\"body\">\n";
 
-///////////////////////////////////////////////////
-
-// Подключение к базе данных
-include 'include/secrets.php'; // Убедитесь, что путь правильный
-if (!isset($mysqli)) {
-    $mysqli = new mysqli($mysql_host, $mysql_user, $mysql_pass, $mysql_db);
-}
-
-if ($mysqli->connect_error) {
-    error_log("Ошибка подключения к базе данных: " . $mysqli->connect_error);
-    return;
-}
-
-// Проверка кеша
-if (cache_check("news", 600)) {
-    $res = cache_read("news");
-} else {
-    // Выполнение запроса к базе данных
-    $query = "SELECT id, added, subject FROM news ORDER BY id DESC LIMIT 10";
-    $result = $mysqli->query($query);
-
-    if (!$result) {
-        error_log("Ошибка запроса к news: " . $mysqli->error);
-        return;
-    }
-
-    $news_cache = [];
-    while ($cache_data = $result->fetch_assoc()) {
-        $news_cache[] = $cache_data;
-    }
-
-    // Сохранение данных в кеше
-    cache_write("news", $news_cache);
-    $res = $news_cache;
-}
+$res = array_slice(blockNews(), 0, 10);
 
 $content .= "<table width=\"100%\" border=\"1\" cellspacing=\"0\" cellpadding=\"10\"><tr><td class=\"text\" id=\"no_border\">\n";
 
@@ -75,9 +41,3 @@ $content .= "<div id=\"reliases_body\" style=\"display:none\"></div>";
 /////////////////////////////////////////////////////////
 $content .= "</div>\n";
 $content .= "</div>\n";
-
-// Закрытие соединения с базой данных
-$mysqli->close();
-
-
-?>

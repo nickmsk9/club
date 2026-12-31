@@ -9,22 +9,7 @@ $blocktitle = "Посетители за сегодня";
 $todayactive = "";
 $usersactivetoday = 0;
 
-if (cache_check("record", 600)) {
-    $res = cache_read("record");
-} else {
-    $query = "SELECT id, gender, username, class FROM users WHERE UNIX_TIMESTAMP(?) - UNIX_TIMESTAMP(last_access) < UNIX_TIMESTAMP(?) - UNIX_TIMESTAMP(?) AND hiden = 'no'";
-    $now = get_dt_num();
-    $today = date("Ymd000000");
-    $stmt = $mysqli->prepare($query);
-    $stmt->bind_param("sss", $now, $now, $today);
-    $stmt->execute();
-    $result = $stmt->get_result();
-    $res = [];
-    while ($row = $result->fetch_assoc()) {
-        $res[] = $row;
-    }
-    cache_write("record", $res);
-}
+$res = blockVisitorsToday();
 
 foreach ($res as $arr) 
 {  

@@ -8,44 +8,32 @@ if (!defined('BLOCK_FILE')) {
 }
 
 // Объявляем глобальные переменные
-global $CURUSER, $lang, $mcache, $friendly_title;
+global $CURUSER, $lang;
 
 // Загружаем языковые настройки для раздела 'rel'
 getlang('rel');
 $blocktitle = $lang['block_rel'];
 
-$count = (int)sql_query("SELECT COUNT(*) FROM torrents WHERE " . HOME_RELEASE_FILTER)->fetch_row()[0];
-$limit = "LIMIT 7";
+[$count, $rows, $page] = homeReleases((int)($_GET['page'] ?? 0));
 $pagertop = $pagerbottom = '';
 if ($count > 7) {
-    [$pagertop, $pagerbottom, $limit] = pager(7, $count, "index.php?");
+    [$pagertop, $pagerbottom] = pager(7, $count, basename($_SERVER['PHP_SELF']) . '?', ['page' => $page]);
 }
-
-$res = sql_query("SELECT torrents.* FROM torrents WHERE " . HOME_RELEASE_FILTER
-    . " ORDER BY " . HOME_RELEASE_ORDER . " $limit") or sqlerr(__FILE__, __LINE__);
 $content = $pagertop;
-if (!$res->num_rows) {
+if (!$rows) {
     $content .= "<p>Пока нет новых раздач.</p>";
 } else {
     $content .= '<table cellspacing="0" cellpadding="5" width="100%" id="no_border">';
 }
-while ($release = mysqli_fetch_assoc($res)) {
-    $id = $release["id"];
-    // Проверяем, есть ли описание в кэше
-    if (false === ($descr = $mcache->get_value('torrent_desc' . $id))) {
-        $descr1 = format_comment($release["descr"]);
-        $descr2 = explode("<u><b>Техданные:</b></u>", $descr1);
-        $descr = $descr2[0];
-        // Кэшируем описание
-        $mcache->cache_value('torrent_desc' . $id, $descr, rand(1000, 3000));
-    }
+foreach ($rows as $release) {
+    $descr = explode("<u><b>Техданные:</b></u>", format_comment($release["descr"]), 2)[0];
 
     $torname = htmlspecialchars_uni($release["name"]);
     $uprow = isset($release["owner_name"]) ? ("<a href=user/id" . $release["owner"] . ">" . get_user_class_color($release["owner_class"], htmlspecialchars_uni($release["owner_name"])) . "</a>") : "<i>Скоро сделаем и будет видно :)</i>";
 
     $content .= "<tr><td id=\"no_border\">";
     $content .= "<table width=\"100%\" class=\"main\" id=\"no_border\" cellspacing=\"0\" cellpadding=\"10\">";
-    $content .= "<tr><td><a href=\"" . $DEFAULTBASEURL . "/details/id" . $release["id"] . "-" . friendly_title($release['name']) . "\" title=\"Скачать аниме " . $release["name"] . " бесплатно\"><h2>" . $torname . "</h2></a>";
+    $content .= "<tr><td><a href=\"" . $DEFAULTBASEURL . "/details/id" . $release["id"] . "-" . friendly_title($release['name']) . "\" title=\"Скачать аниме " . $torname . " бесплатно\"><h2>" . $torname . "</h2></a>";
 
 
     $img1 = !empty($release["image1"]) ? "<img style='border:0; width:230px;' class='latest-posts' src='" . $DEFAULTBASEURL . "/timthumb.php?src=" . $release["image1"] . "&w=230&zc=1&q=90' alt='" . $torname . "'/>" : "";
@@ -59,12 +47,12 @@ while ($release = mysqli_fetch_assoc($res)) {
         <b>" . $lang['downloaded'] . "</b>" . $release["times_completed"] . " раз(а)</div></div>";
 
     $content .= "<div style='margin-left:239px;'>" . $descr . "<br></div>
-        <a href=\"" . $DEFAULTBASEURL . "/details/id" . $release["id"] . "-" . friendly_title($release['name']) . "\" alt=\"" . $release["name"] . "\" title=\"Скачать аниме " . $release["name"] . " бесплатно\">скачать аниме</a>";
+        <a href=\"" . $DEFAULTBASEURL . "/details/id" . $release["id"] . "-" . friendly_title($release['name']) . "\" alt=\"" . $release["name"] . "\" title=\"Скачать аниме " . $torname . " бесплатно\">скачать аниме</a>";
     $content .= "</td></tr></table>";
     $content .= "</td></tr>";
 }
 
-if ($res->num_rows) {
+if ($rows) {
     $content .= "</table>";
 }
 $content .= $pagerbottom;

@@ -15,7 +15,7 @@ gzip(true);
 
 <?php 	loadCSS('themes/Anime/','Anime.css','all','v=1');  ?>
 
-<?php 	loadJS('js/',array('jquery.js','features.js','resizer.js')); ?>
+<?php 	loadJS('js/',array('jquery.js','features.js', 'blocks.js?v=' . filemtime(ROOT_PATH . 'js/blocks.js'),'resizer.js')); ?>
 
 <script type="text/javascript">
   $.noConflict();
