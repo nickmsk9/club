@@ -337,8 +337,8 @@ CREATE TABLE `cheaters` (
   `beforeup` varchar(255) NOT NULL,
   `upthis` varchar(255) NOT NULL,
   `timediff` varchar(255) NOT NULL,
-  `userip` varchar(15) NOT NULL DEFAULT '0'
-) ENGINE=MyISAM DEFAULT CHARSET=utf8mb3;
+  `userip` varchar(45) NOT NULL DEFAULT '0'
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb3;
 
 --
 -- Дамп данных таблицы `cheaters`
@@ -542,7 +542,7 @@ CREATE TABLE `files` (
   `torrent` int UNSIGNED NOT NULL DEFAULT '0',
   `filename` varchar(255) NOT NULL,
   `size` bigint UNSIGNED NOT NULL DEFAULT '0'
-) ENGINE=MyISAM DEFAULT CHARSET=utf8mb3;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb3;
 
 --
 -- Дамп данных таблицы `files`
@@ -931,10 +931,13 @@ INSERT INTO `pay_bonus` (`id`, `name`, `points`, `description`, `type`, `quanity
 
 CREATE TABLE `peers` (
   `id` int UNSIGNED NOT NULL,
-  `torrent` mediumint UNSIGNED NOT NULL DEFAULT '0',
+  `torrent` int UNSIGNED NOT NULL DEFAULT '0',
   `peer_id` binary(20) NOT NULL,
   `ip` varchar(64) NOT NULL DEFAULT '',
   `ipv6` varchar(128) NOT NULL,
+  `seen4` int UNSIGNED NOT NULL DEFAULT '0',
+  `seen6` int UNSIGNED NOT NULL DEFAULT '0',
+  `port6` smallint UNSIGNED NOT NULL DEFAULT '0',
   `port` smallint UNSIGNED NOT NULL DEFAULT '0',
   `uploaded` bigint UNSIGNED NOT NULL DEFAULT '0',
   `downloaded` bigint UNSIGNED NOT NULL DEFAULT '0',
@@ -944,13 +947,13 @@ CREATE TABLE `peers` (
   `last_action` int NOT NULL DEFAULT '0',
   `prev_action` int NOT NULL DEFAULT '0',
   `connectable` enum('yes','no') NOT NULL DEFAULT 'yes',
-  `userid` int UNSIGNED NOT NULL DEFAULT '0',
+  `userid` bigint UNSIGNED NOT NULL,
   `agent` varchar(60) NOT NULL DEFAULT '',
   `finishedat` int UNSIGNED NOT NULL DEFAULT '0',
   `downloadoffset` bigint UNSIGNED NOT NULL DEFAULT '0',
   `uploadoffset` bigint UNSIGNED NOT NULL DEFAULT '0',
   `passkey` char(32) NOT NULL DEFAULT ''
-) ENGINE=MyISAM DEFAULT CHARSET=utf8mb3 ROW_FORMAT=FIXED;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb3 ROW_FORMAT=DYNAMIC;
 
 -- --------------------------------------------------------
 
@@ -1541,7 +1544,7 @@ INSERT INTO `sitelog` (`id`, `added`, `color`, `txt`, `type`) VALUES
 
 CREATE TABLE `snatched` (
   `id` int NOT NULL,
-  `userid` int DEFAULT '0',
+  `userid` bigint UNSIGNED NOT NULL DEFAULT '0',
   `torrent` int UNSIGNED NOT NULL DEFAULT '0',
   `port` smallint UNSIGNED NOT NULL DEFAULT '0',
   `uploaded` bigint UNSIGNED NOT NULL DEFAULT '0',
@@ -1549,7 +1552,7 @@ CREATE TABLE `snatched` (
   `seeder` enum('yes','no') NOT NULL DEFAULT 'no',
   `connectable` enum('yes','no') NOT NULL DEFAULT 'yes',
   `finished` enum('yes','no') NOT NULL DEFAULT 'no'
-) ENGINE=MyISAM DEFAULT CHARSET=utf8mb3;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb3;
 
 -- --------------------------------------------------------
 
@@ -1657,6 +1660,14 @@ CREATE TABLE `topics` (
 -- Структура таблицы `torrents`
 --
 
+CREATE TABLE `tracker_daily` (
+    day_utc DATE NOT NULL, userid BIGINT UNSIGNED NOT NULL, torrent INT UNSIGNED NOT NULL,
+    uploaded BIGINT UNSIGNED NOT NULL, downloaded BIGINT UNSIGNED NOT NULL,
+    charged BIGINT UNSIGNED NOT NULL, seed_seconds BIGINT UNSIGNED NOT NULL,
+    completions INT UNSIGNED NOT NULL,
+    PRIMARY KEY(userid,day_utc,torrent), INDEX by_torrent(torrent,day_utc)
+) ENGINE=InnoDB;
+
 CREATE TABLE `torrents` (
   `id` int UNSIGNED NOT NULL,
   `info_hash` varbinary(40) NOT NULL DEFAULT '',
@@ -1698,7 +1709,7 @@ CREATE TABLE `torrents` (
   `screen2` text NOT NULL,
   `screen3` text NOT NULL,
   `karma` int DEFAULT '0'
-) ENGINE=MyISAM DEFAULT CHARSET=utf8mb3;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb3;
 
 --
 -- Дамп данных таблицы `torrents`
@@ -1768,7 +1779,7 @@ CREATE TABLE `users` (
   `page` text,
   `info` varchar(500) DEFAULT NULL,
   `acceptpms` enum('yes','friends','no') NOT NULL DEFAULT 'yes',
-  `ip` varchar(15) NOT NULL,
+  `ip` varchar(45) NOT NULL,
   `class` tinyint UNSIGNED NOT NULL DEFAULT '0',
   `override_class` tinyint UNSIGNED NOT NULL DEFAULT '255',
   `avatar` varchar(100) NOT NULL,
@@ -1800,7 +1811,7 @@ CREATE TABLE `users` (
   `birthday` date DEFAULT '0000-00-00',
   `passkey` varchar(32) NOT NULL,
   `language` varchar(255) NOT NULL DEFAULT 'russian',
-  `passkey_ip` varchar(15) NOT NULL,
+  `passkey_ip` varchar(45) NOT NULL DEFAULT '',
   `moderated` int NOT NULL DEFAULT '0',
   `viewfriends` enum('yes','no') NOT NULL DEFAULT 'yes',
   `timezone` smallint NOT NULL DEFAULT '0',
@@ -1810,7 +1821,7 @@ CREATE TABLE `users` (
   `karma` int NOT NULL DEFAULT '0',
   `bal` int UNSIGNED NOT NULL DEFAULT '0',
   `animedna_bonus` date NOT NULL DEFAULT '0000-00-00'
-) ENGINE=MyISAM DEFAULT CHARSET=utf8mb3;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb3;
 
 --
 -- Дамп данных таблицы `users`
@@ -2182,11 +2193,12 @@ ALTER TABLE `pay_bonus`
 --
 ALTER TABLE `peers`
   ADD PRIMARY KEY (`id`),
-  ADD UNIQUE KEY `torrent` (`torrent`,`userid`),
+  ADD UNIQUE KEY `session_key` (`torrent`,`userid`,`peer_id`),
+  ADD KEY `active` (`torrent`,`last_action`,`seeder`),
+  ADD KEY `expiry` (`last_action`),
   ADD KEY `userid` (`userid`),
   ADD KEY `seeder` (`seeder`,`userid`),
   ADD KEY `peer_id` (`peer_id`,`ip`,`port`,`uploaded`,`downloaded`,`seeder`,`last_action`,`prev_action`,`userid`);
-ALTER TABLE `peers` ADD FULLTEXT KEY `ip` (`ip`);
 
 --
 -- Индексы таблицы `photos`
@@ -2306,7 +2318,7 @@ ALTER TABLE `sitelog`
 --
 ALTER TABLE `snatched`
   ADD PRIMARY KEY (`id`),
-  ADD KEY `snatch` (`torrent`,`userid`),
+  ADD UNIQUE KEY `history` (`torrent`,`userid`),
   ADD KEY `torrent` (`torrent`,`uploaded`,`downloaded`,`seeder`);
 
 --
@@ -2378,6 +2390,7 @@ ALTER TABLE `uploadapp`
 -- Индексы таблицы `users`
 --
 ALTER TABLE `users`
+  ADD KEY `tracker_key` (`passkey`),
   ADD PRIMARY KEY (`id`),
   ADD KEY `ip` (`ip`),
   ADD KEY `country` (`country`),
