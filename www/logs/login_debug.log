@@ -99,3 +99,33 @@
 
 [2026-03-28 16:01:15] Куки установлены: uid=1, lang=russian
 [2026-03-28 16:01:15] Успешный вход: пользователь ID 1 (webnet)
+[2026-12-31 14:28:04] Пользователь найден в БД: ID 1
+[2026-12-31 14:28:04] IP: 192.168.147.1 | Статус: confirmed | Enabled: yes
+[2026-12-31 14:28:04] Ожидаемый passhash: 9a0ea73003e83d6d5185eb13b26ed2eb | Из базы: 18efc4e509d0671fc6b3d27d54972f4e
+[2026-12-31 14:28:04] Остановка авторизации: Неверный пароль.
+[2026-12-31 14:28:15] Пользователь найден в БД: ID 1
+[2026-12-31 14:28:15] IP: 192.168.147.1 | Статус: confirmed | Enabled: yes
+[2026-12-31 14:28:15] Ожидаемый passhash: 18efc4e509d0671fc6b3d27d54972f4e | Из базы: 18efc4e509d0671fc6b3d27d54972f4e
+[2026-12-31 14:28:15] Пиров: 0 | IP в БД: 192.168.97.1
+[2026-12-31 14:28:15] Старые куки удалены
+[2026-12-31 14:28:15] Старые куки удалены
+[2026-12-31 14:28:15] Куки установлены: uid=1, pass=9ffe742541cd97210d05230429412f2c, lang=russian, домен=localhost
+[2026-12-31 14:28:15] Заголовки: Array
+(
+    [0] => X-Powered-By: PHP/8.4.26
+    [1] => Set-Cookie: uid=deleted; expires=Thu, 01 Jan 1970 00:00:01 GMT; Max-Age=0; path=/
+    [2] => Set-Cookie: pass=deleted; expires=Thu, 01 Jan 1970 00:00:01 GMT; Max-Age=0; path=/
+    [3] => Set-Cookie: lang=deleted; expires=Thu, 01 Jan 1970 00:00:01 GMT; Max-Age=0; path=/
+    [4] => Set-Cookie: uid=deleted; expires=Thu, 01 Jan 1970 00:00:01 GMT; Max-Age=0; path=/; domain=localhost
+    [5] => Set-Cookie: pass=deleted; expires=Thu, 01 Jan 1970 00:00:01 GMT; Max-Age=0; path=/; domain=localhost
+    [6] => Set-Cookie: lang=deleted; expires=Thu, 01 Jan 1970 00:00:01 GMT; Max-Age=0; path=/; domain=localhost
+    [7] => Set-Cookie: uid=1; expires=Fri, 31 Dec 2027 14:28:15 GMT; Max-Age=31536000; path=/; domain=localhost
+    [8] => Set-Cookie: pass=9ffe742541cd97210d05230429412f2c; expires=Fri, 31 Dec 2027 14:28:15 GMT; Max-Age=31536000; path=/; domain=localhost
+    [9] => Set-Cookie: lang=russian; expires=Fri, 31 Dec 2027 14:28:15 GMT; Max-Age=31536000; path=/; domain=localhost
+)
+
+[2026-12-31 14:28:15] Куки установлены: uid=1, lang=russian
+[2026-12-31 14:28:15] Успешный вход: пользователь ID 1 (webnet)
+[2026-12-31 14:28:16] Ошибка: данные формы username/password отсутствуют или пустые. POST=[]
+[2026-12-31 14:28:18] Ошибка: данные формы username/password отсутствуют или пустые. POST=[]
+[2026-12-31 14:28:20] Ошибка: данные формы username/password отсутствуют или пустые. POST=[]
