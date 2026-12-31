@@ -1116,44 +1116,55 @@ function visitorsHistory($id = "", $timeout = 15, $notAdd = false, $url = "") {
 
     $v = [];
     $curUpdated = false;
+    $expiredIds = [];
+    $now = time();
+    $cutoff = $now - $timeout;
+    $urlSql = sqlesc($url);
 
-    // Запрос к базе данных
-    $query = "SELECT v.* FROM visitor_history AS v WHERE v.url = " . sqlesc($url) . " ORDER BY time DESC";
-    $result = $mysqli->query($query);
+    // Итоговый список сортируется ниже через krsort().
+    $result = $mysqli->query("SELECT id, uid, uname, uclass, time FROM visitor_history WHERE url = " . $urlSql);
 
-    if ($result && $result->num_rows > 0) {
+    if ($result) {
         while ($res = $result->fetch_assoc()) {
             if ($res["uid"] == $CURUSER["id"] && !$notAdd) {
-                // Обновление времени для текущего пользователя
-                $updateQuery = "UPDATE visitor_history SET time = '" . time() . "' WHERE url = " . sqlesc($url) . " AND ip = '" . ($CURUSER["ip"] == "" ? getip() : $CURUSER['ip']) . "' AND uid = '" . $CURUSER["id"] . "'";
-                $mysqli->query($updateQuery) or die($mysqli->error);
-                $curUpdated = true;
-            } elseif ($res["uid"] != $CURUSER["id"] && time() - $res["time"] <= $timeout) {
-                // Добавление посетителя в список
+                // Один UPDATE охватывает все записи пользователя с этим IP.
+                if (!$curUpdated) {
+                    $ip = sqlesc($CURUSER["ip"] == "" ? getip() : $CURUSER["ip"]);
+                    $uid = (int)$CURUSER["id"];
+                    $mysqli->query("UPDATE visitor_history SET time = $now WHERE url = $urlSql AND ip = $ip AND uid = $uid") or die($mysqli->error);
+                    $curUpdated = true;
+                }
+            } elseif ($res["uid"] != $CURUSER["id"] && $res["time"] >= $cutoff) {
                 $v[$res["time"] . "_" . $res["uid"]] = ($res["uid"] != "0" ? "<a href='user/id" . $res["uid"] . "'>" . get_user_class_color($res["uclass"], $res["uname"]) . "</a> " : get_user_class_color($res["uclass"], $res["uname"]));
             } else {
-                // Удаление устаревших записей
-                $deleteQuery = "DELETE FROM visitor_history WHERE id = '" . $res["id"] . "'";
-                $mysqli->query($deleteQuery) or die($mysqli->error);
+                $expiredIds[] = (int)$res["id"];
             }
         }
+        $result->free();
+    }
+
+    // Повторно проверяем срок, если другой запрос успел обновить посещение.
+    foreach (array_chunk($expiredIds, 500) as $batch) {
+        $ids = implode(',', $batch);
+        $condition = $notAdd ? "" : " AND time < $cutoff";
+        $mysqli->query("DELETE FROM visitor_history WHERE id IN ($ids)$condition") or die($mysqli->error);
     }
 
     // Добавление текущего пользователя, если он еще не добавлен
     if (!$curUpdated && !$notAdd) {
         $insertQuery = "INSERT INTO visitor_history (url, uid, uname, uclass, time, ip) VALUES (
-            " . sqlesc($url) . ", 
+            $urlSql,
             " . sqlesc(($CURUSER["id"] == "" ? "0" : $CURUSER["id"])) . ", 
             " . sqlesc(($CURUSER["username"] == "" ? "Гость" : $CURUSER["username"])) . ", 
             " . sqlesc(($CURUSER["class"] == "" ? "0" : $CURUSER["class"])) . ", 
-            '" . time() . "', 
+            $now,
             " . sqlesc(($CURUSER["ip"] == "" ? getip() : $CURUSER["ip"])) . "
         )";
         $mysqli->query($insertQuery) or die($mysqli->error);
     }
 
     // Добавление текущего пользователя в список
-    $v[time() . "_" . $CURUSER["id"]] = "<a href='user/id" . $CURUSER["id"] . "'>" . get_user_class_color($CURUSER["class"], $CURUSER["username"]) . "</a>";
+    $v[$now . "_" . $CURUSER["id"]] = "<a href='user/id" . $CURUSER["id"] . "'>" . get_user_class_color($CURUSER["class"], $CURUSER["username"]) . "</a>";
 
     // Сохранение данных в глобальных переменных
     $GLOBALS["VIS_URL"] = $url;
