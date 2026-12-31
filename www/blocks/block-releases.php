@@ -14,38 +14,22 @@ global $CURUSER, $lang, $mcache, $friendly_title;
 getlang('rel');
 $blocktitle = $lang['block_rel'];
 
-// Получаем номер страницы из GET-параметра, по умолчанию 1
-$page = !empty($_GET['page']) ? (int)$_GET['page'] : 1;
-
-// Проверяем, есть ли данные в кэше
-if (false === ($count = $mcache->get_value('release'))) {
-    // Если данных нет, выполняем запрос к базе данных
-    $res1 = sql_query("SELECT COUNT(*) FROM torrents WHERE category <> 6 AND modded = 'yes'");
-    $row1 = mysqli_fetch_array($res1); // Используем mysqli вместо устаревшего mysql
-    $count = $row1[0];
-    // Кэшируем результат
-    $mcache->cache_value('release', $count, rand(1000, 3000));
+$count = (int)sql_query("SELECT COUNT(*) FROM torrents WHERE " . HOME_RELEASE_FILTER)->fetch_row()[0];
+$limit = "LIMIT 7";
+$pagertop = $pagerbottom = '';
+if ($count > 7) {
+    [$pagertop, $pagerbottom, $limit] = pager(7, $count, "index.php?");
 }
 
-// Количество элементов на странице
-$perpage = 7;
-
-// Генерация пагинации
-list($pagertop, $pagerbottom, $limit) = pager($perpage, $count, "index.php?");
+$res = sql_query("SELECT torrents.* FROM torrents WHERE " . HOME_RELEASE_FILTER
+    . " ORDER BY " . HOME_RELEASE_ORDER . " $limit") or sqlerr(__FILE__, __LINE__);
 $content = $pagertop;
-$content .= "<table cellspacing=\"0\" cellpadding=\"5\" width=\"100%\" id=\"no_border\">";
-
-// Инициализация массива для хранения данных
-$query = [];
-
-// Выполняем запрос к базе данных
-$res = sql_query("SELECT torrents.* FROM torrents WHERE category <> 6 AND modded = 'yes' ORDER BY added DESC $limit") or sqlerr(__FILE__, __LINE__);
-while ($row = mysqli_fetch_assoc($res)) {
-    $query[] = $row; // Заполняем массив данными
+if (!$res->num_rows) {
+    $content .= "<p>Пока нет новых раздач.</p>";
+} else {
+    $content .= '<table cellspacing="0" cellpadding="5" width="100%" id="no_border">';
 }
-
-// Обрабатываем каждую запись
-foreach ($query as $release) {
+while ($release = mysqli_fetch_assoc($res)) {
     $id = $release["id"];
     // Проверяем, есть ли описание в кэше
     if (false === ($descr = $mcache->get_value('torrent_desc' . $id))) {
@@ -61,8 +45,8 @@ foreach ($query as $release) {
 
     $content .= "<tr><td id=\"no_border\">";
     $content .= "<table width=\"100%\" class=\"main\" id=\"no_border\" cellspacing=\"0\" cellpadding=\"10\">";
-    $content .= "<a href=\"" . $DEFAULTBASEURL . "/details/id" . $release["id"] . "-" . friendly_title($release['name']) . "\" title=\"Скачать аниме " . $release["name"] . " бесплатно\"><h2>" . $torname . "</h2></a>";
-    $content .= "<td>";
+    $content .= "<tr><td><a href=\"" . $DEFAULTBASEURL . "/details/id" . $release["id"] . "-" . friendly_title($release['name']) . "\" title=\"Скачать аниме " . $release["name"] . " бесплатно\"><h2>" . $torname . "</h2></a>";
+
 
     $img1 = !empty($release["image1"]) ? "<img style='border:0; width:230px;' class='latest-posts' src='" . $DEFAULTBASEURL . "/timthumb.php?src=" . $release["image1"] . "&w=230&zc=1&q=90' alt='" . $torname . "'/>" : "";
 
@@ -76,16 +60,15 @@ foreach ($query as $release) {
 
     $content .= "<div style='margin-left:239px;'>" . $descr . "<br></div>
         <a href=\"" . $DEFAULTBASEURL . "/details/id" . $release["id"] . "-" . friendly_title($release['name']) . "\" alt=\"" . $release["name"] . "\" title=\"Скачать аниме " . $release["name"] . " бесплатно\">скачать аниме</a>";
-    $content .= "</td></table>";
+    $content .= "</td></tr></table>";
     $content .= "</td></tr>";
 }
 
-$content .= "</table>";
+if ($res->num_rows) {
+    $content .= "</table>";
+}
 $content .= $pagerbottom;
-$content .= "<br /><hr />";
-
-// Подключаем функцию для работы с облаком тегов
-require_once("include/cloud_func.php");
-$content .= cloud('11', '26', true); // Здесь 100% - ширина облака, 190 - высота, 8 и 12 диапазон размеров шрифтов в пикселах
-
-?>
+if (!empty($CURUSER['id'])) {
+    require_once ROOT_PATH . "include/cloud_func.php";
+    $content .= "<br /><hr />" . cloud('11', '26', true);
+}

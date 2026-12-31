@@ -3,9 +3,9 @@ require "include/bittorrent.php";
 dbconn(false); 
 
 function bark($msg) {
-	global $tracker_lang;
-	stdhead($tracker_lang['error']);
-	stdmsg($tracker_lang['error'], $msg);
+	global $lang;
+	stdhead($lang['error']);
+	stdmsg($lang['error'], $msg);
 	stdfoot();
 	exit;
 }
@@ -15,17 +15,21 @@ $bid = isset($_GET['bid']) ? (int)$_GET['bid'] : 0;
 $action = isset($_GET['action']) ? trim($_GET['action']) : '';
 
 
+$viewerId = (int)($CURUSER['id'] ?? 0);
 if($bid && $action == ''){
-if($CURUSER)
+if($viewerId)
 visitorsHistory($bid,5);
 
-    $sql = sql_query("SELECT *, u.id, u.username, u.class, u.avatar FROM blogs LEFT JOIN users u ON blogs.uid = u.id WHERE bid = ".sqlesc($bid)) or sqlerr(__FILE__,__LINE__);
+    $sql = sql_query("SELECT blogs.*, u.id, u.username, u.class, u.avatar FROM blogs LEFT JOIN users u ON blogs.uid = u.id WHERE bid = ".sqlesc($bid)) or sqlerr(__FILE__,__LINE__);
     $row = mysqli_fetch_assoc($sql); 
-	if (empty($bid) || mysqli_num_rows($sql) < 1)
+	if (!$row || (!$viewerId && $row['privat'] !== 'no'))
 	 bark("Неверный идентификатор ! <a href=\"javascript:history.go(-1);\">Назад</a>");
 	
 $bid = isset($_GET['bid']) ? (int)$_GET['bid'] : 0;
-    $moderate = "  <a href=\"/blog.php?bid=".$bid."&amp;action=edit\">Редакт.</a> | <a href=\"/blog.php?bid=".$bid."&amp;action=delete\">Удалить</a>";
+    $moderate = '';
+    if ($viewerId && ($viewerId === (int)$row['uid'] || get_user_class() >= UC_MODERATOR)) {
+        $moderate = "  <a href=\"/blog.php?bid=".$bid."&amp;action=edit\">Редакт.</a> | <a href=\"/blog.php?bid=".$bid."&amp;action=delete\">Удалить</a>";
+    }
                 
 $action = isset($_GET['action']) ? trim($_GET['action']) : '';
 		$bid = (int)$row['bid'];
@@ -78,7 +82,7 @@ begin_frame("<a href='/blogs.php'>Блоги</a> > <a href=\"/myblog.php?bid=". 
 		</div>
 		</div>";
 		echo $h;
-	if ($CURUSER["id"] != $row["uid"])
+	if ($viewerId !== (int)$row["uid"])
 	sql_query("UPDATE LOW_PRIORITY blogs SET views = views + 1 WHERE bid = ".sqlesc($bid));
 	end_frame();	  
 	
@@ -93,7 +97,7 @@ begin_frame("<a href='/blogs.php'>Блоги</a> > <a href=\"/myblog.php?bid=". 
 
         $limited = 10;
 	
-	if (!$count && $CURUSER) {
+	if (!$count && $viewerId) {
 
 		 echo "<div id=\"comments_list\">\n";
          print("<table style=\"margin-top: 2px;\" cellpadding=\"5\" width=\"100%\">");
@@ -109,9 +113,9 @@ begin_frame("<a href='/blogs.php'>Блоги</a> > <a href=\"/myblog.php?bid=". 
          print("</td></tr></table>");
   echo "</div>\n";
 
-    } else {
+    } elseif ($count) {
 
-                list($pagertop, $pagerbottom, $limit) = pager($limited, $count, "blog.php?bid=$bid&amp;", array(lastpagedefault => 1));
+                list($pagertop, $pagerbottom, $limit) = pager($limited, $count, "blog.php?bid=$bid&amp;", ['lastpagedefault' => 1]);
 
                 $subres = sql_query("SELECT c.id, c.ip, c.text,c.bid AS blogid, c.user, c.added, c.editedby, c.editedat ,u.avatar, u.warned, ".
                   "u.username, u.title, u.class, u.donor, u.downloaded, u.uploaded, u.gender, u.last_access, e.username AS editedbyname 
@@ -136,7 +140,7 @@ echo "<div id=\"comments_list\">\n";
 
          print("</table>");
 
-if($CURUSER){
+if($viewerId){
          print("<table style=\"margin-top: 2px;\" cellpadding=\"5\" width=\"100%\">");
          print("<tr><td width=\"100%\" align=\"center\" class=\"brd\">");
          print("<form name=\"comment\" id=\"comment\">");
@@ -153,7 +157,7 @@ if($CURUSER){
 
         } }
 	begin_frame();
-	if($CURUSER)
+	if($viewerId)
 		print(visitorsList("Сейчас эту страницу просматривают : <div id=\"visitors\">[VISITORS]</div>\n", $VISITORS));
 	end_frame();
 	end_main_frame();

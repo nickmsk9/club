@@ -703,6 +703,11 @@ function deletetorrent($id) {
 	@unlink("$torrent_dir/$id.torrent");
 }
 
+// Общие условия для блока и вкладки «Новинки». Число сидов на публикацию не влияет.
+const HOME_RELEASE_FILTER = "torrents.modded = 'yes' AND torrents.banned = 'no'
+    AND (torrents.sticky = 'yes' OR torrents.visible = 'yes')";
+const HOME_RELEASE_ORDER = "(torrents.sticky = 'yes') DESC, torrents.added DESC, torrents.id DESC";
+
 function pager($rpp, $count, $href, $opts = array()) {
     $pages = ceil($count / $rpp);
 

@@ -1,7 +1,12 @@
 <?php
+// Капча использует одну сессию для формы, изображения и проверки кода.
+if (session_status() === PHP_SESSION_NONE) {
+    session_start();
+}
+
 require "include/bittorrent.php";
-require "include/secrets.php";
 dbconn();
+$CURUSER ??= null;
 getlang('support');
 
 // Проверка капчи и обработка формы
@@ -69,11 +74,6 @@ if (isset($_POST['setCaptcha'])) {
 
 stdhead($lang['support']);
 begin_main_frame();
-
-// Запуск сессии (если не запущена)
-if (session_status() == PHP_SESSION_NONE) {
-    session_start();
-}
 
 echo '<script type="text/javascript" src="' . $DEFAULTBASEURL . '/js/g.placeholder.js"></script>';
 ?>

@@ -100,8 +100,11 @@ function blog_cats() {
 // Время для блога
 function get_blog_time($timestamp = 0) {
     global $CURUSER;
-    if ($timestamp)
-        return gmdate("Y-m-d H:i:s", $timestamp + (($CURUSER["timezone"] + $CURUSER["dst"]) * 60));
+    if (!$timestamp) {
+        return '';
+    }
+    $offset = (int)($CURUSER['timezone'] ?? 0) + (int)($CURUSER['dst'] ?? 0);
+    return gmdate('Y-m-d H:i:s', (int)$timestamp + $offset * 60);
 }
 
 // AJAX таблица комментариев к блогам
@@ -109,7 +112,7 @@ function blogtable_ajax($rows, $redaktor = "blog") {
     global $CURUSER, $avatar_max_width;
 
     foreach ($rows as $row) {
-        $online = (strtotime($row["last_access"]) > gmtime() - 600) ? "online" : "offline";
+        $online = (strtotime($row["last_access"] ?? "") > gmtime() - 600) ? "online" : "offline";
         $online_text = ($online == "online") ? "В сети" : "Не в сети";
 
         print(" <div id=\"rounded-box-3\">
@@ -132,7 +135,7 @@ function blogtable_ajax($rows, $redaktor = "blog") {
             print("<a name=\"comm" . $row["id"] . "\"><i>[Anonymous]</i></a>\n");
         }
 
-        $avatar = htmlspecialchars_uni($row["avatar"]);
+        $avatar = htmlspecialchars_uni($row["avatar"] ?? "");
         if (!$avatar) {
             $avatar = "pic/default_avatar.gif";
         }
@@ -152,7 +155,7 @@ function blogtable_ajax($rows, $redaktor = "blog") {
         print("<tr><td class=colhead align=\"center\" colspan=\"2\">");
         print "<div style=\"float: left; width: auto;\">"
             . ($CURUSER ? " [<a href=\"javascript:;\" onClick=\"BL_CommentQuote('" . $row['id'] . "','" . $row['blogid'] . "')\" class=\"altlink_white\">Цитата</a>]" : "")
-            . ($row["user"] == $CURUSER["id"] || get_user_class() >= UC_MODERATOR ? " [<a href=\"javascript:;\" onClick=\"BL_EditComment('" . $row['id'] . "','" . $row['blogid'] . "')\" class=\"altlink_white\">Изменить</a>]" : "")
+            . ((!empty($CURUSER["id"]) && $row["user"] == $CURUSER["id"]) || get_user_class() >= UC_MODERATOR ? " [<a href=\"javascript:;\" onClick=\"BL_EditComment('" . $row['id'] . "','" . $row['blogid'] . "')\" class=\"altlink_white\">Изменить</a>]" : "")
             . (get_user_class() >= UC_MODERATOR ? " [<a href=\"javascript:;\" onClick=\"BL_DeleteComment('" . $row['id'] . "','" . $row['blogid'] . "')\">Удалить</a>]" : "")
             . ($row["editedby"] && get_user_class() >= UC_MODERATOR ? " [<a href=\"javascript:;\"  onClick=\"BL_ViewOriginal('" . $row['id'] . "','" . $row['blogid'] . "')\" class=\"altlink_white\">Оригинал</a>]" : "")
             . (get_user_class() >= UC_MODERATOR ? " IP: " . ($row["ip"] ? "<a href=\"usersearch.php?ip=" . $row["ip"] . "\" class=\"altlink_white\">" . $row["ip"] . "</a>" : "Неизвестен") : "")

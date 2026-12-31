@@ -30,12 +30,13 @@ if ($act == "reliases")
 <?
 global $mysqli;
 echo"<table cellspacing=\"0\" cellpadding=\"5\" width=\"100%\" id=\"no_border\">";  
-$res = sql_query("SELECT torrents.*, users.username FROM torrents LEFT JOIN users ON torrents.owner = users.id WHERE visible = 'yes' ORDER BY added DESC LIMIT 5") or sqlerr(__FILE__, __LINE__);  
-
-    $content = "";
-    $num_results = 0;
+$res = sql_query("SELECT torrents.*, users.username FROM torrents LEFT JOIN users ON torrents.owner = users.id WHERE "
+    . HOME_RELEASE_FILTER . " ORDER BY " . HOME_RELEASE_ORDER . " LIMIT 5") or sqlerr(__FILE__, __LINE__);
+    if (!$res->num_rows) {
+        echo "<tr><td>Пока нет новых раздач.</td></tr>";
+    }
     while ($release = mysqli_fetch_assoc($res)) {
-        $num_results++;
+        $img1 = "";
 
                 $torname = $release["name"];   
         $descr=$release["descr"];  

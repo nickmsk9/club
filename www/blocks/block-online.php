@@ -23,40 +23,10 @@ if (cache_check("guests_online", 300)) {
 }
 $guests_online = number_format($guests_count);
 
-$onlineInterval = 900; // 15 минут
-$onlineCacheTtl = 60;  // кэш блока онлайн держим коротким, чтобы список быстрее обновлялся
-$onlineCacheKey = "online_v2";
-
-if (cache_check($onlineCacheKey, $onlineCacheTtl)) {
-    $result = cache_read($onlineCacheKey);
-    if (!is_array($result)) {
-        $result = array();
-    }
-} else {
-    $title_who = array();
-    $cutoff = sqlesc(get_date_time(time() - $onlineInterval));
-
-    $result = sql_query("SELECT u.id,
-                u.username,
-                u.class,
-                u.warned,
-                u.gender,
-                u.enabled,
-                u.parked,
-                u.donor
-            FROM users AS u
-            WHERE u.last_access > " . $cutoff . "
-              AND u.hiden = 'no'
-            ORDER BY u.class DESC") or sqlerr(__FILE__, __LINE__);
-
-    $online_cache = array();
-    while ($cache_data = mysqli_fetch_assoc($result)) {
-        $online_cache[] = $cache_data;
-    }
-
-    cache_write($onlineCacheKey, $online_cache);
-    $result = $online_cache;
-}
+// Считаем активность на момент запроса, включая пользователей в режиме «Невидимка».
+$cutoff = sqlesc(get_date_time(time() - 900));
+$result = sql_query("SELECT id, username, class, warned, gender, enabled, parked, donor, hiden
+    FROM users WHERE last_access >= $cutoff ORDER BY class DESC, username") or sqlerr(__FILE__, __LINE__);
 
 $friend = array();
 if ($CURUSER) {
@@ -72,27 +42,24 @@ if ($CURUSER) {
         $friend[$arr['friendid']] = $arr;
 }
 
-$total = 0;
-$title_who = array();
+$total = $result->num_rows;
+$title_who = [];
 foreach ($result as $arr) {
-    list($uid, $uname, $class, $warned, $gender, $enabled, $parked, $donor) = array_values($arr);
-
-    if (!empty($uname) && isset($friend[$uid])) {
-        $title_who[] = "<a href=\"user/id" . $uid . "\" class=\"online\"><span style=\"background-color:#e4fcfc;\">" . get_user_class_color($class, $uname) . get_user_icons($arr) . "</span></a>";
-    } else {
-        $title_who[] = "<a href=\"user/id" . $uid . "\" class=\"online\">" . get_user_class_color($class, $uname) . get_user_icons($arr) . "</a>";
+    if ($arr['hiden'] !== 'no') {
+        continue;
     }
-
-    $total++;
+    $uid = (int)$arr['id'];
+    $label = get_user_class_color($arr['class'], htmlspecialchars_uni($arr['username'])) . get_user_icons($arr);
+    if (isset($friend[$uid])) {
+        $label = '<span style="background-color:#e4fcfc;">' . $label . '</span>';
+    }
+    $title_who[] = '<a href="/user/id' . $uid . '" class="online">' . $label . '</a>';
 }
 
-if ($total == "")
-    $total = 0;
-
-if (count($title_who)) {
-    $content .= "<table border=\"0\" width=\"100%\"><tr valign=\"middle\"><td align=\"left\" class=\"embedded\">" . implode(", ", $title_who) . "<hr></td></tr></table>\n";
-} else {
-    $content .= "<table border=\"0\" width=\"100%\"><tr valign=\"middle\"><td align=\"left\" class=\"embedded\">" . $lang['no_online_users'] . "<hr></td></tr></table>\n";
+if ($title_who || !$total) {
+    $summary = $total ? implode(", ", $title_who) : $lang['no_online_users'];
+    $content .= '<table border="0" width="100%"><tr valign="middle"><td align="left" class="embedded">'
+        . $summary . '<hr></td></tr></table>';
 }
 $totalu = $total + $guests_count;
 

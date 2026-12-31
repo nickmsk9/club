@@ -8,11 +8,12 @@ if(isset($_GET['stats']))
 stdhead("Статистика Блогов");
 begin_main_frame();
 blog_menu();
+$publicOnly = empty($CURUSER['id']) ? " WHERE blogs.privat = 'no'" : '';
 
-$res = sql_query("SELECT COUNT(*) FROM blogs")or die(mysql_error());  
+$res = sql_query("SELECT COUNT(*) FROM blogs$publicOnly") or sqlerr(__FILE__, __LINE__);
 $arr = mysqli_fetch_array($res);
 $count = $arr[0];
-$res2 = sql_query("SELECT COUNT(*) FROM blog_comments") or die(mysql_error());
+$res2 = sql_query("SELECT COUNT(*) FROM blog_comments JOIN blogs ON blogs.bid = blog_comments.bid$publicOnly") or sqlerr(__FILE__, __LINE__);
 $arr2 = mysqli_fetch_array($res2);
 $com_count = $arr2[0];
 echo "<p>Пользователи сделали $count записей , оставили $com_count комментариев .</p>";
@@ -25,7 +26,7 @@ begin_frame("Топ по оценкам");
 <td class="colhead" align="right"width="15%">Оценка</td>
 </tr>
 <?
-$res5 = sql_query("SELECT bid,uid,subject, up,down FROM blogs ORDER BY up DESC LIMIT 5") or die(mysql_error());
+$res5 = sql_query("SELECT bid,uid,subject, up,down FROM blogs$publicOnly ORDER BY up DESC LIMIT 5") or sqlerr(__FILE__, __LINE__);
     while ($arr5 = mysqli_fetch_assoc($res5))
     {
 	$count = $arr5["up"]- $arr5["down"];
@@ -44,7 +45,7 @@ begin_frame("Топ по просмотрам");
 <td class="colhead" align="right"width="15%">Просмотров</td>
 </tr>
 <?
-$res3 = sql_query("SELECT bid,uid,subject, views FROM blogs ORDER BY views DESC LIMIT 5") or die(mysql_error());
+$res3 = sql_query("SELECT bid,uid,subject, views FROM blogs$publicOnly ORDER BY views DESC LIMIT 5") or sqlerr(__FILE__, __LINE__);
     while ($arr3 = mysqli_fetch_assoc($res3))
     {
       echo("<tr><td class='embedded' width=\"95%\" align='left'><a href=blog.php?bid=" . $arr3["bid"] . "><b>" .
@@ -62,7 +63,7 @@ begin_table(true);
 <td class="colhead" align="right"width="15%">Коммент.</td>
 </tr>
 <?
-$res4 = sql_query("SELECT bid,uid,subject, comments FROM blogs ORDER BY comments DESC LIMIT 5") or die(mysql_error());
+$res4 = sql_query("SELECT bid,uid,subject, comments FROM blogs$publicOnly ORDER BY comments DESC LIMIT 5") or sqlerr(__FILE__, __LINE__);
     while ($arr4 = mysqli_fetch_assoc($res4))
     {
       echo("<tr><td class='embedded' width=\"95%\" align='left'><a href=blog.php?bid=" . $arr4["bid"] . "><b>" .
@@ -74,8 +75,9 @@ end_table();
 end_frame();
 
 begin_frame("Теги блогов");
-$res6 = sql_query("SELECT tags FROM blogs WHERE tags != ''") or die(mysql_error());
+$res6 = sql_query("SELECT tags FROM blogs$publicOnly") or sqlerr(__FILE__, __LINE__);
 while ($arr6 = mysqli_fetch_array($res6)){
+		if ($arr6[0] === '') continue;
 		$tags = blogtags($arr6[0]);
 		echo $tags;
 
@@ -86,45 +88,15 @@ end_main_frame();
 stdfoot();
 
 }else{
-$tagstr = isset($_GET["tag"]) ? unesc($_GET["tag"]) : "";
-$cleantagstr = htmlspecialchars($tagstr);
-if (empty($cleantagstr))
-unset($cleantagstr);
-
-
- if (isset($cleantagstr))
- {
- $wherein = 'WHERE LOWER(blogs.tags) LIKE "%'.sqlwildcardesc($tagstr).'%"';
- $addparam = "&amp;tag=". urlencode($tagstr) ."";
- }
-
- /*
-$res1 = sql_query("SELECT COUNT(*) FROM blogs $wherein"); 
-$row1 = mysql_fetch_array($res1); 
-$count = $row1[0]; 
-*/
-//if ($mem_get_b === false) {
-$wherein = ""; // по умолчанию пусто
-$res1 = sql_query("SELECT COUNT(*) FROM blogs $wherein")or die(mysql_error());  
-$row1 = mysqli_fetch_array($res1); 
-$count = $row1[0]; 
-//} else $count = $mem_get_b;
-
-$perpage = 7; 
-$addparam = "";
-$pagerlink = ""; // по умолчанию пусто
-    if ($addparam != "") {
- if ($pagerlink != "") {
-    if ($addparam[strlen($addparam)-1] != ";") { // & = &amp;
-    $addparam = $addparam . "&" . $pagerlink;
-  } else {
-    $addparam = $addparam . $pagerlink;
-  }
- }
-    } else {
- $addparam = $pagerlink;
-    }
-list($pagertop, $pagerbottom, $limit) = pager($perpage, $count, "blogs.php?". $addparam); 
+$tagstr = is_string($_GET['tag'] ?? null) ? trim($_GET['tag']) : '';
+$wherein = "WHERE blogs.privat = 'no'";
+$addparam = '';
+if ($tagstr !== '') {
+    $wherein .= " AND blogs.tags LIKE '%" . sqlwildcardesc($tagstr) . "%'";
+    $addparam = 'tag=' . urlencode($tagstr) . '&amp;';
+}
+$count = (int)sql_query("SELECT COUNT(*) FROM blogs $wherein")->fetch_row()[0];
+list($pagertop, $pagerbottom, $limit) = pager(7, $count, "blogs.php?" . $addparam);
 stdhead("Блоги"); 
 
 
@@ -155,7 +127,7 @@ begin_main_frame();
 
 blog_menu();
 
-    $sql = sql_query("SELECT blogs.*,u.id, u.username,u.class,u.avatar FROM blogs LEFT JOIN users u ON blogs.uid = u.id $wherein AND blogs.privat = 'no' ORDER BY bid DESC $limit")or die(mysql_error()); 
+    $sql = sql_query("SELECT blogs.*,u.id, u.username,u.class,u.avatar FROM blogs LEFT JOIN users u ON blogs.uid = u.id $wherein ORDER BY bid DESC $limit") or sqlerr(__FILE__, __LINE__);
     while($row=mysqli_fetch_assoc($sql)){ 
 		
 		$bid = (int)$row['bid'];

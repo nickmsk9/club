@@ -1,7 +1,7 @@
 <?php
 $lang['block_online'] = 'Онлайн';
 $lang['whos_online'] = 'Кто Онлайн :';
-$lang['no_online_users'] = 'Небыло активных пользователей за последние 15 минут.';
+$lang['no_online_users'] = 'За последние 15 минут активных пользователей не было.';
 $lang['class_administrators'] = 'Администраторов';
 $lang['class_moderators'] = 'Модераторов';
 $lang['class_power_users'] = 'Опытных';
