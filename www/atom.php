@@ -18,27 +18,14 @@ if ($CURUSER['enabled'] === 'no') {
     die('Ваш аккаунт отключён.');
 }
 
-$default_hosts = ['memcached-animeclub', 'memcached', 'localhost', '127.0.0.1'];
-$memcache_port = 11211;
-
+// Имя сервиса в сети Docker Compose.
 $mc = new Memcached();
-$connected = false;
-
-foreach ($default_hosts as $host) {
-    $mc->addServer($host, $memcache_port);
-    $stats = $mc->getStats();
-    if (is_array($stats)) {
-        foreach ($stats as $server => $data) {
-            if (!empty($data['pid'])) {
-                $connected = true;
-                break 2;
-            }
-        }
-    }
-}
-
-if (!$connected) {
-    die("Не удалось подключиться к Memcached по ни одному из адресов: " . implode(', ', $default_hosts));
+$mc->addServer(getenv('MEMCACHED_HOST') ?: 'memcached', 11211);
+$mc->get('chat_html_cache');
+if (!in_array($mc->getResultCode(), [Memcached::RES_SUCCESS, Memcached::RES_NOTFOUND], true)) {
+    error_log('Chat Memcached: ' . $mc->getResultMessage());
+    http_response_code(503);
+    exit('Чат временно недоступен.');
 }
 
 $keep_messages = 25;

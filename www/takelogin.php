@@ -8,14 +8,19 @@ function write_debug_log($message) {
     file_put_contents($logFile, "$timestamp $message\n", FILE_APPEND);
 }
 
+if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
+    header('Location: /', true, 303);
+    exit;
+}
+
 // 1. Проверка данных формы
 $username = isset($_POST['username']) ? trim((string)$_POST['username']) : '';
 $username = preg_replace('/[\x00-\x1F\x7F]/u', '', $username);
 $password = isset($_POST['password']) ? (string)$_POST['password'] : '';
 
 if ($username === '' || $password === '') {
-    write_debug_log("Ошибка: данные формы username/password отсутствуют или пустые. POST=" . json_encode($_POST, JSON_UNESCAPED_UNICODE));
-    die("Недопустимый запрос");
+    header('Location: /login.php', true, 303);
+    exit;
 }
 
 dbconn();
@@ -61,7 +66,7 @@ if ($memcachedAvailable) {
 // 5. Проверка частоты логина
 sql_query("UPDATE users SET last_login=NOW() WHERE id = {$row['id']} LIMIT 1");
 $ip = getip();
-$msg = "Попытка входа с IP $ip, пароль: [" . htmlspecialchars($password) . "]";
+$msg = "Попытка входа с IP $ip";
 write_debug_log("IP: $ip | Статус: {$row['status']} | Enabled: {$row['enabled']}");
 
 if (time() - strtotime($row["last_login"]) < 5) {
@@ -76,7 +81,6 @@ if ($row["status"] == 'pending') {
 
 // 7. Проверка пароля
 $expected = md5($row["secret"] . $password . $row["secret"]);
-write_debug_log("Ожидаемый passhash: $expected | Из базы: {$row['passhash']}");
 
 if ($row["passhash"] !== $expected) {
     sql_query("INSERT INTO messages (poster, sender, receiver, added, msg, subject) VALUES(0, 0, {$row['id']}, '" . get_date_time() . "', " . sqlesc($msg) . ", 'Неверный пароль')");
@@ -110,15 +114,11 @@ write_debug_log("Куки установлены: uid={$row['id']}, lang={$row['
 // 12. Успешный логин
 write_debug_log("Успешный вход: пользователь ID {$row['id']} ($username)");
 
-// 13. Редирект
-$returnTo = isset($_POST['returnto']) ? ltrim((string)$_POST['returnto'], '/') : '';
-
-if ($returnTo !== '' && strpos($returnTo, '://') === false) {
-    header("Location: $DEFAULTBASEURL/" . $returnTo);
-} elseif (!empty($_SERVER['HTTP_REFERER'])) {
-    header("Location:" . $_SERVER['HTTP_REFERER']);
-} else {
-    header("Location: $DEFAULTBASEURL/");
+// После POST открываем локальную страницу отдельным GET.
+$returnTo = $_POST['returnto'] ?? '';
+if (!is_string($returnTo) || !preg_match('~^/?[a-zA-Z0-9_-]+\.php(?:\?[^\x00-\x20\x7f#]*)?$~D', $returnTo)
+    || preg_match('~^/?(?:takelogin|login|logout)\.php~i', $returnTo)) {
+    $returnTo = '';
 }
+header('Location: /' . ltrim($returnTo, '/'), true, 303);
 exit;
-?>
