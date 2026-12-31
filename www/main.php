@@ -3,9 +3,9 @@ if (session_status() === PHP_SESSION_NONE) {
     session_start();
 }
 require_once("include/bittorrent.php");
-require_once("themes/Anime/template.php");
-
 dbconn();
+$ss_uri = current_theme();
+require_once("themes/$ss_uri/template.php");
 header ("Content-Type: text/html; charset=" . $lang['language_charset']);
 global $lang , $CURUSER ,$maxusers ,$rootpath , $cache_check , $cache_read , $cache_write , $begin_frame, $begin_table , $end_frame, $end_table , $show_news;
 getlang();

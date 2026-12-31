@@ -139,7 +139,9 @@ function userlogin(bool $lightmode = false): void {
     }
 
     // Загружаем данные пользователя
-    $res = sql_query("SELECT * FROM users WHERE id = " . sqlesc($id) . " LIMIT 1");
+    $res = sql_query("SELECT u.*, s.uri AS theme_uri
+                      FROM users u LEFT JOIN stylesheets s ON s.id = u.stylesheet
+                      WHERE u.id = $id LIMIT 1");
     $row = $res->fetch_assoc();
 
     if (!$row) {
@@ -482,6 +484,22 @@ function htmlspecialchars_uni($text) {
     return htmlspecialchars($text, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 }
 
+function theme_available(string $uri): bool {
+    if (!preg_match('/\A[a-zA-Z0-9_-]+\z/', $uri)) {
+        return false;
+    }
+    $dir = __DIR__ . '/../themes/' . $uri . '/';
+    return is_readable($dir . 'template.php')
+        && is_readable($dir . 'stdhead.php')
+        && is_readable($dir . 'stdfoot.php');
+}
+
+function current_theme(): string {
+    global $CURUSER, $default_theme;
+    $uri = $CURUSER['theme_uri'] ?? '';
+    return theme_available($uri) ? $uri : $default_theme;
+}
+
 function stdhead($title = "", $msgalert = true, $all_title = false) {
     global $CURUSER, $SITE_ONLINE, $SITENAME, $DEFAULTBASEURL, $SYSOP_TESTING, $ss_uri, $lang, $default_theme, $get_user_class, $mcache, $link;
 
@@ -517,7 +535,7 @@ function stdhead($title = "", $msgalert = true, $all_title = false) {
         $title = (isset($_GET['debug']) ? "" : '') . "  " . htmlspecialchars_uni($title);
     }
 
-    $ss_uri = 'Anime';
+    $ss_uri = current_theme();
 
     // Проверяем наличие пользователя и кешируем количество непрочитанных сообщений
     $unread = 0;

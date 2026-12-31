@@ -13,7 +13,7 @@ gzip(true);
 <title><?= $title ?> :: <?=$lang['title']?></title>
 <?php loadCSS('css/','features.css','all','v=1'); ?>
 
-<?php 	loadCSS('themes/Anime/','Anime.css','all','v=1');  ?>
+<?php 	loadCSS("themes/$ss_uri/",'Anime.css','all','v=1');  ?>
 
 <?php 	loadJS('js/',array('jquery.js','features.js','resizer.js')); ?>
 

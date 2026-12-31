@@ -19,6 +19,19 @@ if (isset($cache)) {
 $updateset = array();
 $changedemail = 0;
 
+if (isset($_POST['stylesheet'])) {
+    $stylesheet = filter_var($_POST['stylesheet'], FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+    if (!$stylesheet) {
+        bark('Некорректная тема оформления.');
+    }
+    $result = sql_query("SELECT uri FROM stylesheets WHERE id = $stylesheet") or sqlerr(__FILE__, __LINE__);
+    $theme = $result->fetch_assoc();
+    if (!$theme || !theme_available($theme['uri'])) {
+        bark('Выбранная тема оформления недоступна.');
+    }
+    $updateset[] = "stylesheet = $stylesheet";
+}
+
 if ($chpassword != "") {
     if (strlen($chpassword) > 40)
         bark("Извините, ваш пароль слишком длинный (максимум 40 символов)");
@@ -109,7 +122,6 @@ if (!empty($_POST['resetpasskey'])) {
 $updateset[] = "passkey_ip = " . (!empty($_POST["passkey_ip"]) ? sqlesc(getip()) : "''");
 
 $info = $_POST["info"] ?? '';
-$stylesheet = $_POST["stylesheet"] ?? '';
 $country = $_POST["country"] ?? '';
 
 $icq = (int) unesc($_POST["icq"] ?? '');
@@ -122,8 +134,6 @@ if (strlen($skype) > 32)
     bark("Жаль, Ваш skype слишком длинный  (Макс - 32)");
 $updateset[] = "skype = " . sqlesc(htmlspecialchars($skype));
 
-if (is_valid_id($stylesheet))
-    $updateset[] = "stylesheet = '$stylesheet'";
 if (is_valid_id($country))
     $updateset[] = "country = $country";
 

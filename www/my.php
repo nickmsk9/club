@@ -111,6 +111,18 @@ tr("Список друзей", "<input type='radio' name='viewfriends'" . ($CUR
 
 tr($lang['my_delete_after_reply'], "<input type=checkbox name=deletepms" . ($CURUSER["deletepms"] == "yes" ? " checked" : "") . ">",1);
 tr($lang['my_sentbox'], "<input type=checkbox name=savepms" . ($CURUSER["savepms"] == "yes" ? " checked" : "") . ">",1);
+$themes = sql_query("SELECT id, uri, name FROM stylesheets ORDER BY name") or sqlerr(__FILE__, __LINE__);
+$themeOptions = '';
+while ($theme = $themes->fetch_assoc()) {
+    if (!theme_available($theme['uri'])) {
+        continue;
+    }
+    $selected = $theme['uri'] === $ss_uri ? ' selected' : '';
+    $name = htmlspecialchars($theme['name'], ENT_QUOTES, 'UTF-8');
+    $themeOptions .= '<option value="' . (int)$theme['id'] . '"' . $selected . '>' . $name . '</option>';
+}
+tr('<label for="stylesheet">Тема оформления</label>', '<select id="stylesheet" name="stylesheet">' . $themeOptions . '</select>', 1);
+
 tr($lang['my_country'], "<select name=country>\n$countries\n</select>",1);
 $timezone = "";
 foreach ($tz as $key => $value) {
