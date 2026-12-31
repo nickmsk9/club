@@ -1568,7 +1568,8 @@ CREATE TABLE `stylesheets` (
 --
 
 INSERT INTO `stylesheets` (`id`, `uri`, `name`) VALUES
-(3, 'Anime', 'Anime');
+(3, 'Anime', 'Anime'),
+(6, 'Experemental', 'Experemental');
 
 -- --------------------------------------------------------
 
@@ -2750,7 +2751,7 @@ ALTER TABLE `snatched`
 -- AUTO_INCREMENT для таблицы `stylesheets`
 --
 ALTER TABLE `stylesheets`
-  MODIFY `id` int UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=6;
+  MODIFY `id` int UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=7;
 
 --
 -- AUTO_INCREMENT для таблицы `subscribe`
