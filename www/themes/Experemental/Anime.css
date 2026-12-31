@@ -224,30 +224,6 @@ legend { font-weight: 600 }
     .colophon nav { gap: 8px 14px }
 }
 
-/* Search controls and category filters */
-form[action="/browse"]:not(.lookup) fieldset { border-color: var(--line) !important; margin: 0 }
-form[action="/browse"] .download { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin: 8px 0; font-size: 0 }
-form[action="/browse"] .download > :is(input, select) { font-size: 15px; min-width: 0; margin: 0 }
-#suggestinput { flex: 1 1 180px; width: 0 }
-form[action="/browse"] > table:has(.catlink) { display: block; width: 100% }
-form[action="/browse"] tbody:has(> tr > td > .catlink) { display: grid; grid-template-columns: repeat(auto-fit, minmax(114px,1fr)); gap: 8px }
-form[action="/browse"] tr:has(.catlink) { display: contents }
-form[action="/browse"] .bottom { display: flex; align-items: center; gap: 4px }
-form[action="/browse"] .catlink { font-size: 14px; font-weight: 500; white-space: nowrap }
-.sheet img[src*="/pic/browse/"] { max-width: none }
-@media (max-width: 760px) {
-    .sheet > table:has(#suggestinput), .sheet > table:has(#suggestinput) > tbody,
-    .sheet > table:has(#suggestinput) > tbody > tr { display: block; width: 100% }
-    .sheet > table:has(#suggestinput) > tbody > tr { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between }
-    .sheet > table:has(#suggestinput) > tbody > tr > td { display: block; width: auto; min-width: 0; overflow-wrap: anywhere }
-    .sheet > table:has(#suggestinput) > tbody > tr > td:is([colspan="12"],.small) { width: 100% }
-    .sheet > table:has(#suggestinput) > tbody > tr > td[colspan="10"] { flex: 1 }
-    form[action="/browse"] > table { table-layout: fixed }
-    form[action="/browse"] .download > :is(input,select) { flex: 1 1 40%; font-size: 14px; padding-inline: 5px }
-    form[action="/browse"] .download #suggestinput { flex-basis: 100% }
-    form[action="/browse"] td:has(.layout) { padding: 0 }
-}
-
 /* Forum sections */
 .sheet > table:has(a[href^="/forum/view/forid/"]) > tbody > tr > td {
     border-bottom: 1px solid var(--line); padding: 14px 12px; font-size: 14px; color: var(--muted);

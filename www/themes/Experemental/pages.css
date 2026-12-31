@@ -1,0 +1,278 @@
+/* Rules for views that still supply table layouts and inline styling.
+   The page stylesheets also load inside AJAX responses, after this file. */
+.club:is([data-page="details"],[data-page="userdetails"],[data-page="browse"]) .sheet {
+    text-align: left;
+    --space: clamp(14px, 2.2vw, 28px);
+    padding: var(--space);
+}
+#main .sheet > .frame { padding: 0; min-width: 0 }
+#main :is(.sheet,.block-body) td { overflow-wrap: anywhere }
+#main :is(.sheet,.block-body) :is(img,iframe,video) { max-width: 100% }
+#main .sheet a[onclick], #tabs .tab { cursor: pointer }
+#main .sheet :is(input[type=button],button):hover { border-color: var(--link); color: var(--link) }
+
+/* All three tab handlers depend on the original span IDs and .active. */
+#main #tabs { text-align: left; min-width: 0; max-width: 100% }
+#main #tabs .tab {
+    background: none; display: inline-block; vertical-align: middle; padding: 9px 10px;
+    margin: 0; line-height: 1.4; font-weight: 600; color: var(--muted);
+    border: 0; border-bottom: 2px solid transparent;
+}
+#main #tabs .tab:hover { color: var(--accent) }
+#main #tabs .tab.active { border-bottom-color: var(--accent); color: var(--ink) }
+#main #tabs :is(#body,#user_tab_body) {
+    background: transparent; padding: 18px 0 0; border: 0; border-top: 1px solid var(--line);
+    margin: 0; min-width: 0; overflow-x: auto; overflow-wrap: anywhere;
+}
+#main #tabs .tab_error { background: var(--wash); color: var(--muted); height: auto; padding: 18px; border-radius: 6px }
+#main #tabs :is(table.tt,.tab-data) { width: 100%; border: 0; text-align: left }
+#main #tabs :is(table.tt,.tab-data) > tbody > tr > td {
+    border: 0; border-bottom: 1px solid var(--line); padding: 10px; font-size: 14px; text-align: left;
+}
+#main #tabs :is(.tab-data tr.tab-header > td,td.tt) {
+    background: var(--wash); color: var(--muted); font-weight: 600;
+}
+#main #tabs #loading img { width: 16px }
+#main #tabs .frame { padding: 0 }
+#main #tabs .news_show { font-size: 16px }
+#main #tabs .news_show + i { font-variant-numeric: tabular-nums }
+#main #tabs td:has(> .news_show) { padding: 0 }
+#main #tabs td:has(> .news_show) hr:last-child { display: none }
+
+/* Main page fragments */
+.home .club-block:has(#tabs) .block-body { padding-top: 10px }
+.home #body table.main:has(#releases) { table-layout: auto; margin-bottom: 22px }
+.home #body table.main:has(#releases) .colhead { background: none; padding: 0 0 16px; text-align: left }
+.home #body table.main:has(#releases) .colhead h2 { font-size: 20px; margin: 0 }
+.home #body .colhead p:empty, .home #body #releases + br { display: none }
+.home #body tr:has(#releases) > td[width="230"] { padding: 0 22px 0 0 }
+.home #body td:has(> #releases) { padding: 0; line-height: 1.65 }
+.home #body td:has(> #releases) p { margin: 0 }
+#main :is(#releases,#rows) { background: var(--wash) !important; border: 0 !important; padding: 14px !important; border-radius: 6px; font-size: 14px }
+.home #body #releases { margin: 16px 0 !important }
+.home #body table:has(.rowhead) { width: 100% }
+.home #body td.rowhead { font-weight: 400; padding: 10px; border-bottom: 1px solid var(--line); background: transparent }
+.home #body td.rowhead:nth-child(odd) div { text-align: left; color: var(--muted) }
+.home #body td[width="25%"] { padding: 6px }
+.home #body td[width="25%"] table tr:first-child { background: var(--wash) }
+.home #body td[width="25%"] table td { padding: 9px; border-bottom: 1px solid var(--line) }
+.home #body[data-tab="forum"] tr:first-child, .home #body[data-tab="topten"] tr:first-child { background: var(--wash); color: var(--muted) }
+
+/* Public profile */
+.club #profile_container {
+    display: grid; grid-template-columns: minmax(265px, 32%) minmax(0, 1fr);
+    gap: var(--space); margin-bottom: var(--space); border-bottom: 1px solid var(--line);
+    padding-bottom: var(--space); align-items: start;
+}
+.club #profile_container > div[style*="clear"] { display: none }
+.club :is(#profile_left,#profile_right) { width: auto; margin: 0; float: none; min-width: 0 }
+.club #profile_left { background: var(--wash); border-radius: 8px; padding: 18px }
+.club #profile_container .frame { padding: 0 }
+.club #profile_left > h2:first-child { font-size: 24px }
+.club #profile_container h2:not(:first-child) { margin-top: 20px; font-size: 17px }
+.club #profile_container .inlay td { padding: 8px 0; vertical-align: middle }
+.club #profile_left table.inlay td:first-child:not(:only-child) { width: 37%; padding-right: 12px }
+.club #profile_left .inlay img { border: none !important; border-radius: 6px }
+.club #profile_left .inlay p { font-size: 14px; color: var(--ink) }
+.club #profile_left .inlay b { color: var(--muted); font-weight: 500 }
+.club #profile_left .inlay u { text-decoration: none; font-weight: 700 }
+.club #profile_right .inlay td { border-bottom: 1px solid var(--line) }
+.club #profile_right .rowhead { color: var(--muted); font-weight: 400; background: none; padding-right: 10px }
+.club #profile_right .centered p { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin: 0; font-size: 0 }
+.club #profile_right .centered p a { display: inline-flex; gap: 7px; align-items: center; font-size: 14px; padding: 7px 10px; border: 1px solid var(--line); border-radius: 6px }
+.club #profile_right .centered p img { width: 20px }
+#main #user_tab_body { margin-bottom: 22px; padding-bottom: 22px; border-bottom: 1px solid var(--line) }
+#main #visitors { display: inline; margin-left: .5em }
+#main #user_tab_body .avatar img { max-width: 80px; border-radius: 6px }
+#main #user_tab_body tr[style*="background-color"] { background: transparent !important }
+#main #actions { overflow-x: auto }
+
+/* Release */
+.download-sheet .release-name { margin-bottom: 18px; text-wrap: pretty; line-height: 1.3 }
+.release-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-bottom: 16px }
+.release-actions a {
+    display: inline-flex; align-items: center; justify-content: center; gap: 9px;
+    color: var(--ink); font-size: 14px; font-weight: 600; border: 1px solid var(--line);
+    padding: 9px 14px; border-radius: 6px; text-decoration: none;
+}
+.release-actions a span { color: inherit !important }
+.release-actions a:hover { border-color: var(--link); color: var(--link) }
+.release-actions .download-link { color: white; border-color: transparent; background: var(--accent) }
+.release-actions .download-link:hover { color: white; border-color: transparent; background: #ad301c }
+.download-link::before { content: "↓"; font-size: 20px; line-height: 1 }
+.download-sheet .donwloadtor fieldset { border: 0; border-top: 1px solid var(--line) !important; border-radius: 0; padding: 14px 0 0; margin: 0 }
+.download-sheet legend, .download-sheet .donwloadtor fieldset > div > br:first-child,
+.download-sheet .donwloadtor fieldset > div > br:last-child { display: none }
+.download-sheet .donwloadtor fieldset > div { float: none !important; font-size: 14px; line-height: 1.85 }
+.download-sheet .donwloadtor b { color: var(--muted); font-weight: 500 }
+.download-sheet .download { margin: 0 }
+[data-page="details"] .sheet > .frame > table.brd { table-layout: fixed }
+[data-page="details"] td.brd { padding: 0; line-height: 1.65 }
+[data-page="details"] td.brd:first-child { padding-right: var(--space) }
+[data-page="details"] td.brd[width] { width: 230px }
+[data-page="details"] td.brd[width] > img, .home #body td[width="230"] img,
+.catalogue div:has(> #rows) > img { border-radius: 7px; height: auto }
+[data-page="details"] td.brd > div:has(.star-rating) { border: 1px solid var(--line) !important; max-width: 100%; padding: 10px 0 }
+[data-page="details"] td.brd > hr:last-child, [data-page="details"] td.brd .skidka:empty { display: none }
+.club #socializ { border: 0; box-shadow: none; padding: 0; max-width: 100% }
+[data-page="details"] #tabs ~ h2 { margin: 24px 0 10px; font-size: 16px }
+[data-page="details"] #tabs ~ h2 + br { display: none }
+#main #thanks_body { font-size: 14px }
+#main #comments_list table { width: 100%; max-width: 100% }
+#main #comments_list > table { table-layout: fixed }
+#main #comments_list > table:has(#comment), #main #comments_list > table:has(#comment) > tbody,
+#main #comments_list > table:has(#comment) > tbody > tr, #main #comments_list > table:has(#comment) > tbody > tr > td { display: block; width: 100% }
+#main #comments_list .markItUpContainer { width: 100% }
+#main #comments_list .markItUpEditor { display: block; min-width: 100% }
+#main #comments_list > table > tbody > tr > td { padding: 8px 0 }
+#main #comments_list .colhead { background: transparent; font-size: 14px }
+#main #comments_list .maibaugrand { border-top: 1px solid var(--line) }
+#main #comments_list .maibaugrand td.colhead { font-weight: 400; color: var(--muted); font-size: 13px; padding: 10px 0; text-align: left }
+#main #comments_list .maibaugrand td.text { width: auto; padding-left: 14px }
+#main #comments_list .maibaugrand td:first-child:not(:only-child) { width: 54px !important }
+#main #comments_list .maibaugrand td:first-child:not(:only-child) > img { width: 54px; aspect-ratio: 1; object-fit: cover; border-radius: 50% }
+#main #comments_list form, #main #comments_list .markItUp { width: 100%; max-width: 100% }
+#main #comments_list .markItUpEditor { width: 100%; height: 155px; resize: vertical }
+#main #comments_list input.btn { margin: 4px 0; white-space: normal }
+
+/* Catalogue — keep each original sort link and form field. */
+.catalogue, .catalogue > tbody, .catalogue > tbody > tr, .catalogue > tbody > tr > td { display: block; width: 100%; min-width: 0 }
+.catalogue > tbody > tr > td { padding: 0 }
+.catalogue > tbody > tr > td.colhead { background: none }
+.catalogue > tbody > tr > td > br:first-child { display: none }
+#main .catalogue-heading { display: flex; gap: 12px; align-items: center; justify-content: space-between; font-size: 24px; flex-wrap: wrap; margin-bottom: 16px }
+.view-modes { display: flex; gap: 3px; background: var(--wash); padding: 3px; border-radius: 7px; font-size: 14px; font-weight: 500; letter-spacing: 0; flex-wrap: wrap }
+.view-modes a { padding: 7px 10px; border-radius: 5px; color: var(--muted) }
+.view-modes a[aria-current] { background: white; color: var(--ink); box-shadow: 0 1px 3px #141f3221 }
+.catalogue form > table { width: 100%; table-layout: fixed }
+.catalogue form td:has(.layout) { padding: 0 }
+.catalogue fieldset { border: 0; padding: 0; margin: 0 }
+.catalogue legend { display: none }
+.catalogue .download { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin: 0; font-size: 0 }
+.catalogue .download > :is(input, select) { font-size: 15px; min-width: 0; margin: 0; height: 42px }
+#suggestinput { flex: 1 1 180px; width: 0 }
+.catalogue form > table:has(.catlink) { display: block; width: 100% }
+.catalogue form tbody:has(> tr > td > .catlink) { display: grid; grid-template-columns: repeat(auto-fit, minmax(114px,1fr)); gap: 6px }
+.catalogue form tr:has(.catlink) { display: contents }
+.catalogue form .bottom { display: flex; align-items: center; gap: 5px; padding-left: 0 !important }
+.catalogue form .catlink { font-size: 14px; font-weight: 500; white-space: nowrap }
+.catalogue .bottom input { width: 16px; height: 16px; cursor: pointer }
+.catalogue .bottom:has(:checked) a { color: var(--accent) }
+.catalogue .sort-row, .catalogue .release-meta {
+    display: grid; align-items: center; gap: 10px; font-size: 13px;
+    grid-template-columns: minmax(0,1fr) 12% 14% 15% 16%; text-align: center;
+}
+.catalogue .sort-row { background: var(--wash); padding: 12px; font-weight: 600 }
+.catalogue .sort-row td:first-of-type { display: none }
+.catalogue .sort-row td:nth-of-type(2) { text-align: left }
+.catalogue .release-date { font-size: 13px; color: var(--muted); margin: 20px 0 8px }
+.catalogue .release-date p { margin: 0; text-align: left }
+.catalogue .release-title { display: flex; align-items: center; gap: 12px; padding: 14px 12px 4px }
+.catalogue .release-title td:first-child { width: auto; flex: none; max-width: 25% }
+.catalogue .release-title img { max-height: 34px }
+.catalogue .release-title td:last-child { font-size: 17px }
+.genre { font-size: 12px; border-radius: 4px; background: var(--wash); padding: 3px 6px }
+.catalogue .release-meta { padding: 4px 12px 16px; border-bottom: 1px solid var(--line) }
+.catalogue .release-meta td:first-child { text-align: left }
+.catalogue .release-meta font { font: inherit; color: var(--muted) }
+.catalogue .cover-row { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 18px; padding: 10px 0 }
+.catalogue .cover-row td { width: auto !important; color: var(--muted); font-size: 13px }
+.readtorrent { display: grid; gap: 10px; font-size: 15px; font-weight: 600; margin-bottom: 8px }
+.readtorrent img, .missing-cover::before { width: 100%; height: auto; aspect-ratio: 5/7; object-fit: cover; border: 0 !important; border-radius: 7px }
+.missing-cover::before { content: ''; background: var(--wash) url(coast.svg) 62% center / cover no-repeat }
+.catalogue table.main:has(#rows) { table-layout: fixed }
+.catalogue table.main:has(#rows) td { padding: 0; line-height: 1.65 }
+.catalogue div:has(> #rows) { width: min(230px,40%); margin: 0 0 14px 24px !important }
+.catalogue div:has(> #rows) > br { display: none }
+.catalogue #rows { margin-top: 10px !important }
+.catalogue h2:has(a[href^="details/"]) { border-top: 1px solid var(--line); padding-top: 20px; letter-spacing: -.01em }
+.catalogue td:has(> h2 a[href^="details/"]) { display: flow-root }
+
+/* Stack panels instead of shrinking the old fixed-width table cells. */
+@media (max-width: 800px) {
+    .club #profile_container { grid-template-columns: minmax(0,1fr) }
+    .club #profile_left { padding: 14px }
+    .club #profile_left table.inlay td:first-child:not(:only-child) { width: 105px }
+    .club #profile_container .inlay td { padding-block: 6px }
+    #main #tabs .tab { padding: 9px 7px; font-size: 14px; margin: 0 }
+    .catalogue .download > :is(input,select) { flex: 1 1 40%; font-size: 14px; padding-inline: 5px }
+    .catalogue .download #suggestinput { flex-basis: 100% }
+    .catalogue .cover-row { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px }
+    .home #body table.main:has(> tbody > tr > td[width="25%"]) > tbody > tr { display: grid; gap: 14px }
+    .home #body td[width="25%"] { width: 100%; padding: 0 }
+    .home #body tr:has(> .rowhead) { display: grid; grid-template-columns: 1fr 1fr }
+    .home #body tr:has(> .rowhead) td:empty { display: none }
+    .home #body td.rowhead { font-size: 13px; padding: 6px 3px }
+}
+@media (max-width: 650px) {
+    .view-modes { width: 100%; justify-content: space-between; font-size: 12px }
+    .view-modes a { padding: 8px 4px; flex: auto; white-space: nowrap }
+    .catalogue .sort-row, .catalogue .release-meta { grid-template-columns: repeat(4,minmax(0,1fr)); font-size: 12px; gap: 6px; padding-inline: 2px }
+    .catalogue .sort-row td:nth-of-type(2) { display: none }
+    .catalogue .release-title { padding-inline: 0 }
+    .catalogue .release-meta td:first-child { grid-column: 1/-1; margin-bottom: 6px }
+    .catalogue div:has(> #rows) { float: none !important; display: grid; grid-template-columns: 36% 1fr; gap: 12px; align-items: center; width: 100%; margin: 0 0 12px !important }
+    .catalogue #rows { padding: 10px !important; font-size: 13px }
+    .home #body table.main:has(#releases), .home #body table.main:has(#releases) > tbody,
+    .home #body table.main:has(#releases) > tbody > tr, .home #body table.main:has(#releases) > tbody > tr > td { display: block; width: 100%; padding: 0 }
+    .home #body tr:has(#releases) > td[width="230"] { padding: 0 0 16px }
+    .home #body td[width="230"] img { width: 165px }
+    .home #body[data-tab="forum"] table, .home #body[data-tab="topten"] table { table-layout: fixed; width: 100% }
+    .home #body:is([data-tab="forum"],[data-tab="topten"]) td { width: auto; font-size: 12px; padding-inline: 3px; white-space: normal }
+    .home #body:is([data-tab="forum"],[data-tab="topten"]) td nobr { white-space: normal }
+    #main .tab-data, #main .tab-data > tbody { display: block; width: 100% }
+    #main .tab-data > tbody > tr.tab-header { display: none }
+    #main .tab-data > tbody > tr { display: grid; margin-bottom: 18px }
+    #main #tabs table.tab-data > tbody > tr > td {
+        width: 100% !important; min-width: 0; display: grid; grid-template-columns: 40% 1fr;
+        padding: 8px 0 !important; gap: 10px; white-space: normal;
+    }
+    #main .tab-data td::before { content: attr(data-label); color: var(--muted); font-weight: 500 }
+    #main .tab-data td > * { grid-column: 2 }
+    #main #user_tab_body tr:has(> td.brd) { display: grid }
+    #main #user_tab_body td.brd { width: auto !important }
+    .release-actions { gap: 6px }
+    .release-actions a { padding: 9px 8px; font-size: 13px; flex: auto }
+    .release-actions .download-link { flex-basis: 100%; font-size: 15px }
+    [data-page="details"] .frame > table.brd, [data-page="details"] .frame > table.brd > tbody,
+    [data-page="details"] .frame > table.brd > tbody > tr, [data-page="details"] .frame > table.brd > tbody > tr > td { display: block; width: 100% }
+    [data-page="details"] .frame > table.brd > tbody > tr:first-child { display: flex; flex-direction: column-reverse; gap: 15px }
+    [data-page="details"] td.brd:first-child { padding: 0; width: 100% }
+    [data-page="details"] .frame > table.brd td.brd[width] { width: min(230px, 100%); margin-inline: auto }
+    #main #comments_list .maibaugrand td:first-child:not(:only-child) { width: 34px !important }
+    #main #comments_list td.colhead div { float: none !important; text-align: left }
+    #main #comments_list .maibaugrand td.colhead { line-height: 1.8 }
+    #main #comments_list .markItUpEditor { font-size: 16px }
+}
+
+.club #profile_left table.inlay:has(.give-bonus) { width: 100%; margin-inline: auto }
+.club #profile_left table.inlay:has(.give-bonus) td { width: 25%; padding: 3px }
+.club #profile_left .give-bonus { padding: 8px 0; width: 100%; font-size: 14px; font-weight: 600 }
+#actions:not(:empty) { margin-top: 12px; text-align: left; font-size: 14px }
+.profile-stats { display: grid; grid-template-columns: 1fr auto 1fr auto; gap: 6px 12px; padding: 12px; background: var(--wash) }
+.profile-stats dd { margin: 0; font-weight: 600 }
+#user_tab_body .podarki { display: inline-block; white-space: normal; padding: 8px; height: auto }
+#main .sheet .tab_error { text-align: left }
+
+.share-menu { color: var(--muted); font-size: 14px }
+.share-menu summary { display: list-item; width: fit-content; margin-inline: auto }
+.share-menu #socializ { margin-top: 12px !important }
+#main #tabs .tab_error { margin-block: 0; line-height: 1.5 }
+#main #tabs table + .tab_error { margin-top: 10px }
+#main #body[data-tab="screens"] a.screen { display: inline-block; max-width: 100%; margin: 4px }
+#main #body[data-tab="screens"] img { height: auto }
+#main #user_tab_body .friend { padding: 12px; border: 1px solid var(--line); border-radius: 6px }
+#main #user_tab_body .friend p { margin: 4px 0 }
+#main #user_tab_body .friend .avatar img { border-radius: 50%; aspect-ratio: 1; object-fit: cover }
+#main #user_tab_body .friend .actions { margin-top: 10px }
+#main #user_tab_body .friend .finfo { text-align: center }
+#main #user_tab_body table:has(.friend) { table-layout: fixed }
+#main :is(#rows,#releases) b { margin-right: .4em }
+#main .sort-row td { font-variant-numeric: tabular-nums }
+#main .catalogue .release-title td:first-child { overflow-wrap: normal }
+#main .catalogue .release-meta td { font-variant-numeric: tabular-nums }
+@media (max-width: 500px) {
+    .catalogue .sort-row, .catalogue .release-meta { grid-template-columns: 19% 23% 29% 1fr; gap: 3px }
+    .catalogue .sort-row { font-size: 11px }
+    #main #user_tab_body tr:has(.friend) { grid-template-columns: minmax(0,1fr) }
+}

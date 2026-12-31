@@ -7,7 +7,7 @@ getlang('stdhead');
 // В основном русском словаре ключ июля записан как jule.
 $lang['my_months_july'] ??= $lang['my_months_jule'] ?? 'Июль';
 gzip(true);
-$page = basename($_SERVER['SCRIPT_NAME'], '.php');
+$page = basename($_SERVER['SCRIPT_FILENAME'] ?? $_SERVER['SCRIPT_NAME'], '.php');
 $home = in_array($page, ['index', 'index2'], true);
 $nav = [
     'index' => ['/', 'Главная'],
@@ -32,11 +32,15 @@ $themeUrl = '/themes/Experemental/';
 <meta name="verify-reformal" content="11b7f61a5eba9553137a4780">
 <?php loadCSS('css/', 'features.css', 'all', 'v=1'); ?>
 <link rel="stylesheet" href="<?= $themeUrl ?>Anime.css?v=<?= filemtime(__DIR__ . '/Anime.css') ?>">
+<?php if ($home || in_array($page, ['details', 'userdetails', 'browse'], true)): ?>
+<link rel="stylesheet" href="<?= $themeUrl ?>pages.css?v=<?= filemtime(__DIR__ . '/pages.css') ?>">
+<script defer src="<?= $themeUrl ?>pages.js?v=<?= filemtime(__DIR__ . '/pages.js') ?>"></script>
+<?php endif ?>
 <?php loadJS('js/', ['jquery.js', 'features.js', 'resizer.js']); ?>
 <script>jQuery.noConflict();</script>
 <script defer src="<?= $themeUrl ?>club.js?v=<?= filemtime(__DIR__ . '/club.js') ?>"></script>
 </head>
-<body class="club <?= $home ? 'home' : '' ?>">
+<body data-page="<?= htmlspecialchars($page, ENT_QUOTES) ?>" class="club <?= $home ? 'home' : '' ?>">
 <a class="skip" href="#main">К содержанию</a>
 <header class="mast">
   <div class="wrap barline">
@@ -49,7 +53,7 @@ $themeUrl = '/themes/Experemental/';
     </a>
     <nav aria-label="Основное меню">
       <?php foreach ($nav as $key => [$url, $label]): ?>
-        <a href="<?= $url ?>"<?= $page === $key || ($home && $key === 'index') ? ' aria-current="page"' : '' ?>><?= $label ?></a>
+        <a href="<?= $url ?>"<?= $page === $key || ($home && $key === 'index') || ($page === 'details' && $key === 'browse') ? ' aria-current="page"' : '' ?>><?= $label ?></a>
       <?php endforeach ?>
     </nav>
     <form class="lookup" action="/browse" role="search">

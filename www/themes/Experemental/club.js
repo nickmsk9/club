@@ -89,18 +89,6 @@
         });
     }
 
-    const searchField = document.querySelector('#suggestinput');
-    if (searchField?.form) {
-        searchField.placeholder = 'Название релиза';
-        searchField.setAttribute('aria-label', searchField.placeholder);
-        const searchForm = searchField.form;
-        const year = searchForm.querySelector('[name="year"] option');
-        if (year) year.textContent = 'Любой год';
-        for (const input of searchForm.querySelectorAll('.bottom input')) {
-            input.setAttribute('aria-label', input.nextElementSibling.textContent);
-        }
-    }
-
     const forumIndex = document.querySelector('.sheet:has(a[href^="/forum/view/forid/"]) > h1');
     if (forumIndex && forumIndex.textContent.trim().endsWith(' - Форум')) forumIndex.textContent = 'Форум';
 })();
