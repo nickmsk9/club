@@ -1,4 +1,4 @@
-<?
+<?php
 
 require "include/bittorrent.php";
 dbconn();
@@ -47,6 +47,6 @@ stdhead("Удалить аккаунт");
 <tr><td colspan=2><input type=submit class=btn value='Удалить'></td></tr>
 </form>
 </table>
-<?
+<?php
 stdfoot();
 ?>

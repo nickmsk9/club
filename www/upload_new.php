@@ -1,4 +1,4 @@
-<?
+<?php
 require_once("include/bittorrent.php");
 dbconn(false);
 loggedinorreturn();
@@ -22,7 +22,7 @@ sql_query("UPDATE users SET passkey='$CURUSER[passkey]' WHERE id=$CURUSER[id]");
 }
 ?>
 <noscript>
-<?
+<?php
 stdmsg("Внимание! В Вашем браузере отключена функция JavaScript!!!", "<br>Пожалуйста включите JavaScript, затем обновите страницу.", 'error');
 ?>
 </noscript>
@@ -136,7 +136,7 @@ function CheckForm(wt)
 		 return true;
 }		
 </script>
-<? echo $choise_cats;
+<?php  echo $choise_cats;
 print"<script language=\"javascript\" type=\"text/javascript\" src=\"js/show_hide.js\"></script>";
 ?>
 <br><a href="#" class="toggle" title="Включить/выключить редактор BBCode"><b>[Включить/выключить редактор BBCode]</b></a>&nbsp;&nbsp;&nbsp;&nbsp;<b><br><br>
@@ -144,7 +144,7 @@ print"<script language=\"javascript\" type=\"text/javascript\" src=\"js/show_hid
 			<span style="cursor: pointer;" onclick="javascript: show_hide('s')">
 			<b><font color="blue"><u>[Подсказки]</u></font></b></span>
 			<span id="ss" style="display: none;">
-			<?
+			<?php
 			begin_frame('Подсказка по описанию');
 begin_table();
 ?> 
@@ -157,7 +157,7 @@ begin_table();
 <p>В полях "Постер" и "Скриншоты" указывайте ссылки на картинки со стороннего фото-хостинга. Ссылка должна выглядеть примерно так - http://www.animeclub.lv/poster.jpg</p>
 
 
-<?
+<?php
 end_table();
 end_frame();
 
@@ -192,7 +192,7 @@ begin_table();
 <img src="/pic/thq/ssub_eng.png" alt="Изображение"> - *ssub_eng*<br>
 <img src="/pic/thq/ssub_lv.png" alt="Изображение"> - *ssub_lv*<br>
 <img src="/pic/thq/ssub_other.png" alt="Изображение"> - *ssub_other*
-</td></tr><?
+</td></tr><?php
 end_table();
 end_frame();
 ?>
@@ -222,7 +222,7 @@ function cats(type) {
      <div style="font-weight:bold" id="loading-layer-text">Загрузка. Пожалуйста, подождите...</div><br />
      <img src="pic/loading.gif" border="0" />
 </div>
-<?
+<?php
 end_frame();
 end_main_frame();
 stdfoot();

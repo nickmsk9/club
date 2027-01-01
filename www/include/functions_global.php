@@ -5,22 +5,15 @@ if(!defined('IN_TRACKER'))
 
 
  
-function checklocals($localurls, $parsie, &$links, $key) {
-	foreach ($localurls AS $localurl) {
-		if (($localurl[0] == '.' && preg_match('/' . $localurl . '$/i', $parsie['host'])) || $localurl == $parsie['host']) {
-			unset($links[$key]);
-		}
-	}
+function matchesHost(string $host, array $domains): bool
+{
+    foreach ($domains as $domain) {
+        if ($host === $domain || (str_starts_with($domain, '.') && str_ends_with($host, $domain))) {
+            return true;
+        }
+    }
+    return false;
 }
-
-function checkwhite($whiteurls, $parsie, &$links, $key) {
-	foreach ($whiteurls AS $whiteurl) {
-		if (($whiteurl[0] == '.' && preg_match('/' . $whiteurl . '$/i', $parsie['host'])) || $whiteurl == $parsie['host']) {
-			unset($links[$key]);
-		}
-	}
-}
-
 
 function anonymize($text = '') {
 	global $BASEURL;
@@ -77,9 +70,9 @@ function anonymize($text = '') {
 		    }
 
 		    // Проверка на локальные адреса
-		    checklocals($localurls, $parsie, $links, $key);
-		    // Проверка на белый список
-		    checkwhite($whitelist, $parsie, $links, $key);
+		    if (matchesHost($host, $localurls) || matchesHost($host, $whitelist)) {
+                unset($links[$key]);
+            }
 		}
 
 		if (!$links) {
@@ -264,22 +257,6 @@ function stdsucc($heading = '', $text = '') {
 	die;
 }
 
-function newerr($heading = '', $text = '', $head = true, $foot = true, $die = true, $div = 'error', $htmlstrip = true) {
-	if ($head)
-		stdhead($heading);
-
-	newmsg($heading, $text, $div, $htmlstrip);
-
-	if ($foot)
-		stdfoot();
-
-	if ($die)
-		die;
-}
-
-function sqlerr2($file = '', $line = '') {
-    sqlerr((string)$file, (string)$line);
-}
 function htmlsafechars($txt='') {
 
   $txt = preg_replace("/&(?!#[0-9]+;)(?:amp;)?/s", '&amp;', $txt );
@@ -291,7 +268,9 @@ function htmlsafechars($txt='') {
 function myErrorHandler($errno, $msg, $file, $line) {
     if (!(error_reporting() & $errno)) return true;
     error_log("PHP error $errno in " . basename($file) . " at line $line");
-    http_response_code(500);
+    if (!headers_sent()) {
+        http_response_code(500);
+    }
     exit("Ошибка при обработке запроса.");
 }
 
@@ -299,10 +278,12 @@ function myErrorHandler($errno, $msg, $file, $line) {
 set_error_handler("myErrorHandler", E_ALL ^ E_NOTICE);
 
 
-function sqlerr(string $file = '', string $line = ''): void {
+function sqlerr(string $file = '', string|int $line = ''): never {
     global $mysqli;
     error_log("SQL error " . mysqli_errno($mysqli) . " in " . basename($file) . " at line $line");
-    http_response_code(500);
+    if (!headers_sent()) {
+        http_response_code(500);
+    }
     exit("Ошибка при обращении к базе данных.");
 }
 
@@ -394,21 +375,7 @@ function format_comment($text, $strip_html = true) {
 
 	$s = str_replace(";)", ":wink:", $s);
 
-### security protection by n-sw-bit ::: XSS ###
-/*if(strpos($s,'.cookie')!==false){
-	hacker("BBCode XSS [.cookie] {".$s."}");
-}
 
-if(strpos($s,'<script')!==false){
-	hacker("BBCode XSS [<script] {".$s."}");
-}
-
-if(strpos($s,'document.')!==false){
-	hacker("BBCode XSS [document.] {".$s."}");
-}
-$b = array('<script','alert','document.');
-$s=str_ireplace($b,"",$s);
-*/
 
 	if ($strip_html)
 		$s = htmlspecialchars($s);
@@ -577,7 +544,7 @@ global $DEFAULTBASEURL;
 }
 
 function get_user_class_name($class) {
-    return trackerClasses()[$class]['name'] ?? '';
+    return $class === null ? '' : (trackerClasses()[$class]['name'] ?? '');
 }
 
 function builtinClassName($class) {
@@ -713,30 +680,15 @@ function get_elapsed_time($ts) {
   return "< 1 минуты";
 }
 
-### security protection by n-sw-bit ::: logging ###
-### Для отправки на емейл сообщений об атаках раскомментируйте строку mail
-function hacker($event="")
+function logRequestEvent(string $event): void
 {
-	global $hacker_ban_time ,$sqlesc;
-	$event = serialize($_GET)."||".serialize($_POST)."||".$event."||".$_SERVER['HTTP_REFERER']."||".$_SERVER['REQUEST_URI'];
-	//sql_query("INSERT INTO hackers (ip,system,event) VALUES ('".getip()."','".$_SERVER['HTTP_USER_AGENT']."',".sqlesc($event).")") or sqlerr(__FILE__, __LINE__);
-	$first = ip2long(getip());
-	//sql_query("INSERT INTO bans (added, addedby, first, last, comment,until) VALUES(NOW(), 0, $first, $first, 'Temporal hacker ban',DATE_ADD(NOW(), INTERVAL ".$hacker_ban_time." MINUTE))") or sqlerr(__FILE__, __LINE__);
-	define('BOTUIN', 581750729); // номер ICQ для скрипта
-	define('BOTPASSWORD', 'qwqwqwqw'); // пароль для этого номера
-	define('ADMINUIN', 6164090); // номер аськи админа
-	include("icq.php");
-	$icq = new WebIcqLite();
-	if(!$icq->connect(BOTUIN, BOTPASSWORD))
-	{
-		exit();
-	}
-	$msg = "Зафиксирована попытка взлома!\n\nIP: ".getip()."\n==================\n\nСобытие:\n\n".$event."\n==================\n\nСистема: ".$_SERVER['HTTP_USER_AGENT']."\n\n==================\n\nURL: ".$_SERVER['REQUEST_URI'];
-	$icq->send_message(ADMINUIN, iconv("UTF-8","CP1251",$msg));
-
-	//sent_mail('webnetbt@gmail.com',$SITENAME,$SITEEMAIL,$SITENAME.' - under attack','serialized event: '.$event,false);
-	
+    error_log(json_encode([
+        'event' => $event,
+        'ip' => getip(),
+        'script' => $_SERVER['SCRIPT_NAME'] ?? '',
+    ], JSON_INVALID_UTF8_SUBSTITUTE));
 }
+
     function fileExists($filename) {
        return (file_exists($filename) && is_file($filename)); 
     }

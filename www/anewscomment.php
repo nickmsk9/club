@@ -1,4 +1,4 @@
-<?
+<?php
 require_once("include/bittorrent.php");
 
 $action = $_GET["action"];
@@ -25,9 +25,9 @@ if ($action == "add")
     
 	  sql_query("INSERT INTO comments (user, anews, added, text, ori_text, ip) VALUES (" .
 	      $CURUSER["id"] . ",$anid, '" . get_date_time() . "', " . sqlesc($text) .
-	       "," . sqlesc($text) . "," . sqlesc(getip()) . ")") or die(mysql_error());
+	       "," . sqlesc($text) . "," . sqlesc(getip()) . ")") or die(database()->error);
 	       
-	       $anewid = mysql_insert_id();
+	       $anewid = database()->insert_id;
      
 	  header("Refresh: 0; url=anewsoverview.php?id=$anid&viewcomm=$anewid#comm$anewid");
 	  die;
@@ -45,25 +45,25 @@ if ($action == "add")
 	<table class="main" border="0" cellspacing="0" cellpadding="3">
 	<tr>
 	<td class="colhead">
-<?
+<?php
 	print("".$lang['add_comment']." к новости");
 ?>
 	</td>
 	</tr>
 	<tr>
 	<td>
-<?
+<?php
 	textbbcode("comment","text","");
 ?>
 	</td></tr></table>
-<?
+<?php
 	//print("<textarea name=\"text\" rows=\"10\" cols=\"60\"></textarea></p>\n");
 	print("<p><input type=\"submit\" value=\"Добавить\" /></p></form>\n");
 
 	$res = sql_query("SELECT comments.id, text, comments.ip, comments.added, username, title, class, users.id as user, users.avatar, users.donor, users.enabled, users.warned, users.parked FROM comments LEFT JOIN users ON comments.user = users.id WHERE anews = $anid ORDER BY comments.id DESC");
 
 	$allrows = array();
-	while ($row = mysql_fetch_array($res))
+	while ($row = mysqli_fetch_array($res))
 	  $allrows[] = $row;
 
 	if (count($allrows)) {
@@ -80,7 +80,7 @@ elseif ($action == "quote")
 		stderr($lang['error'], $lang['invalid_id']);
   $commentid = 0 + $_GET["cid"];
   $res = sql_query("SELECT c.*, a.id AS aid, u.username FROM comments AS c LEFT JOIN anews AS a ON c.anews = a.id JOIN users AS u ON c.user = u.id WHERE c.id=$commentid") or sqlerr(__FILE__,__LINE__);
-  $arr = mysql_fetch_array($res);
+  $arr = mysqli_fetch_array($res);
   if (!$arr)
   	stderr($lang['error'], $lang['invalid_id']);
 
@@ -95,19 +95,19 @@ elseif ($action == "quote")
 	<table class="main" border="0" cellspacing="0" cellpadding="3">
 	<tr>
 	<td class="colhead">
-<?
+<?php
 	print("Добавления комментария");
 ?>
 	</td>
 	</tr>
 	<tr>
 	<td>
-<?
+<?php
 	textbbcode("comment","text",htmlspecialchars($text));
 ?>
 	</td></tr></table>
 
-<?
+<?php
 
 	print("<p><input type=\"submit\" value=\"Добавить\" /></p></form>\n");
 
@@ -120,7 +120,7 @@ elseif ($action == "edit")
 		stderr($lang['error'], $lang['invalid_id']);
   $commentid = 0 + $_GET["cid"];
   $res = sql_query("SELECT c.*, a.id AS anid FROM comments AS c LEFT JOIN anews AS a ON c.anews = a.id WHERE c.id=$commentid") or sqlerr(__FILE__,__LINE__);
-  $arr = mysql_fetch_array($res);
+  $arr = mysqli_fetch_array($res);
   if (!$arr)
   	stderr($lang['error'], $lang['invalid_id']);
 
@@ -159,19 +159,19 @@ elseif ($action == "edit")
 	<table class="main" border="0" cellspacing="0" cellpadding="3">
 	<tr>
 	<td class="colhead">
-<?
+<?php
 	print("Редактирование комментария");
 ?>
 	</td>
 	</tr>
 	<tr>
 	<td>
-<?
+<?php
 	textbbcode("comment","text",htmlspecialchars($arr["text"]));
 ?>
 	</td></tr></table>
 
-<?
+<?php
 
 	print("<p><input type=\"submit\" value=\"Отредактировать\" /></p></form>\n");
 
@@ -190,14 +190,14 @@ elseif ($action == "delete")
 
 
 	$res = sql_query("SELECT anews FROM comments WHERE id=$commentid")  or sqlerr(__FILE__,__LINE__);
-	$arr = mysql_fetch_array($res);
+	$arr = mysqli_fetch_array($res);
 	if ($arr)
 		$anid = $arr["anews"];
 
 	sql_query("DELETE FROM comments WHERE id=$commentid") or sqlerr(__FILE__,__LINE__);
 
  
-	list($commentid) = mysql_fetch_row(sql_query("SELECT id FROM comments WHERE anews = $anid ORDER BY added DESC LIMIT 1"));
+	list($commentid) = mysqli_fetch_row(sql_query("SELECT id FROM comments WHERE anews = $anid ORDER BY added DESC LIMIT 1"));
 
 	$returnto = "anewsoverview.php?id=$anid&amp;viewcomm=$commentid#comm$commentid";
 
@@ -217,7 +217,7 @@ elseif ($action == "vieworiginal")
 		stderr($lang['error'], $lang['invalid_id']);
   $commentid = 0 + $_GET["cid"];
   $res = sql_query("SELECT ac.*, a.id AS aid FROM comments AS c LEFT JOIN anews AS a ON c.anews = a.id WHERE c.id=$commentid") or sqlerr(__FILE__,__LINE__);
-  $arr = mysql_fetch_array($res);
+  $arr = mysqli_fetch_array($res);
   if (!$arr)
   	stderr($lang['error'], "Неверный идентификатор $commentid.");
 

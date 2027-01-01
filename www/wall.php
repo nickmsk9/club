@@ -4,12 +4,10 @@ gzip();
 dbconn(true);
 loggedinorreturn();
 include_once 'include/Wall_Updates.php';
-include_once 'include/tolink.php';
 include_once 'include/textlink.php';
-include_once 'include/htmlcode.php';
 include_once 'include/Expand_URL.php';
 
-$Wall = new Wall_Updates();
+$Wall = new Wall_Updates(database());
 stdhead("Стена");
 
 begin_main_frame();
@@ -67,7 +65,7 @@ begin_main_frame();
 </div>
 <div id="content">
 
-<?php 
+<?php
 // Loading Messages
 include('load_messages.php'); 
 ?>
@@ -75,7 +73,7 @@ include('load_messages.php');
 </div>
 </div>
 
-<?php 
+<?php
 end_main_frame();
 stdfoot();
 ?>

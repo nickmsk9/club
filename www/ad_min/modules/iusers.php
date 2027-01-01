@@ -21,7 +21,7 @@ function iUsers($iname, $ipass, $imail) {
 			$updateset[] = "email = ".sqlesc($imail);
 		if (count($updateset))
 			$res = sql_query("UPDATE users SET ".implode(", ", $updateset)." WHERE username = ".sqlesc($iname)) or sqlerr(__FILE__,__LINE__);
-		if (mysql_modified_rows() < 1)
+		if (database()->affected_rows < 1)
 			stdmsg("Ошибка", "Смена пароля завершилась неудачей! Возможно указано несуществующее имя пользователя.", "error");
 		else
 			stdmsg("Изменения пользователя прошло успешно", "Имя пользователя: ".$iname.(!empty($hash) ? "<br />Новый пароль: ".$ipass : "").(!empty($imail) ? "<br />Новая почта: ".$imail : ""));

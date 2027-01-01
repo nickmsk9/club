@@ -98,9 +98,9 @@ if ($_GET['action'] == 'writeboard') {
 	$name = "Unknown".rand(0,999);
 
     $sql = getUserDetails($userid);
-	$result = mysql_query($sql);
+	$result = sql_query($sql);
 	
-	if($row = mysql_fetch_array($result)) {
+	if($row = mysqli_fetch_array($result)) {
 		
 		if (function_exists('processName')) {
 			$row['username'] = processName($row['username']);

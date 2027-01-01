@@ -358,53 +358,13 @@ function uploadpluginprocess() {
 	global $navigation;
 	global $plugins;
 
-	$extension = '';
-	$error = '';
+	$pluginname = installChatPackage('plugins', $_FILES['file'] ?? []);
+    if ($pluginname === null) {
+        $_SESSION['cometchat']['error'] = 'Unable to install package.';
+        header("Location: ?module=plugins&action=uploadplugin");
+        exit;
+    }
 
-	if (!empty($_FILES["file"]["size"])) {
-		if ($_FILES["file"]["error"] > 0) {
-			$error = "Plugin corrupt. Please try again.";
-		} else {
-			if (file_exists(dirname(dirname(__FILE__))."/temp/" . $_FILES["file"]["name"])) {
-				unlink(dirname(dirname(__FILE__))."/temp/" . $_FILES["file"]["name"]);
-			}
-
-			if (!move_uploaded_file($_FILES["file"]["tmp_name"], dirname(dirname(__FILE__))."/temp/" . $_FILES["file"]["name"])) {
-				$error = "Unable to copy to temp folder. Please CHMOD temp folder to 777.";
-			}
-		}
-	} else {
-		$error = "Plugin not found. Please try again.";
-	}
-	
-	if (!empty($error)) {
-		$_SESSION['cometchat']['error'] = $error;
-		header("Location: ?module=plugins&action=uploadplugin");
-		exit;
-	}
-
-	require_once('pclzip.lib.php');
-
-	$filename = $_FILES['file']['name'];
-
-	$archive = new PclZip(dirname(dirname(__FILE__))."/temp/" . $_FILES["file"]["name"]);
-	$pluginname = basename($filename, ".zip");
-
-	if (is_dir(dirname(dirname(__FILE__))."/plugins/".$pluginname)) {
-		deletedirectory(dirname(dirname(__FILE__))."/plugins/".$pluginname);
-	}
-
-	if ($archive->extract(PCLZIP_OPT_PATH, dirname(dirname(__FILE__))."/plugins") == 0) {
-		$error = "Unable to unzip archive. Please manually upload the contents of the zip file to plugins folder.";
-	}
-
-	if (!empty($error)) {
-		$_SESSION['cometchat']['error'] = $error;
-		header("Location: ?module=plugins&action=uploadplugin");
-		exit;
-	}
-
-	unlink(dirname(dirname(__FILE__))."/temp/" . $_FILES["file"]["name"]);
 
 	
 
@@ -414,7 +374,7 @@ function uploadpluginprocess() {
 		$plugindata .= "'$plugin',";
 	}
 
-	$plugindata .= "'{$filename}',";
+	$plugindata .= "'{$pluginname}',";
 	$plugindata = substr($plugindata,0,-1).');';
 	
 	configeditor('PLUGINS',$plugindata);

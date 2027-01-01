@@ -14,8 +14,8 @@
 	    // <![CDATA[
 	    var so = new SWFObject("google/swf/amline.swf", "google/swf", "815", "400", "8", "#FFFFFF");
 	    so.addVariable("path", "./google/swf/");
-	    so.addVariable("settings_file", escape("google/settings/visitors_3_settings.xml?<?php echo mktime();?>"));
-	    so.addVariable("data_file", escape("google/csv/visitors_3.csv?<?php echo mktime();?>"));
+	    so.addVariable("settings_file", escape("google/settings/visitors_3_settings.xml?<?php echo time();?>"));
+	    so.addVariable("data_file", escape("google/csv/visitors_3.csv?<?php echo time();?>"));
 	    so.addVariable("preloader_color", "#BBBBBB");
 	    so.write("visitors_3");
 	    // ]]>
@@ -30,8 +30,8 @@
 	    // <![CDATA[
 	    var so = new SWFObject("google/swf/amline.swf", "google/swf/amline_chart", "815", "400", "8", "#FFFFFF");
 	    so.addVariable("path", "./amline/");
-	    so.addVariable("settings_file", escape("google/settings/visitors_settings.xml?<?php echo mktime();?>"));
-	    so.addVariable("data_file", escape("google/csv/visitors.csv?<?php echo mktime();?>"));
+	    so.addVariable("settings_file", escape("google/settings/visitors_settings.xml?<?php echo time();?>"));
+	    so.addVariable("data_file", escape("google/csv/visitors.csv?<?php echo time();?>"));
 	    so.addVariable("preloader_color", "#BBBBBB");
 	    so.write("visitors");
 	    // ]]>
@@ -46,8 +46,8 @@
 	    // <![CDATA[
 	    var so = new SWFObject("google/swf/ampie.swf", "google/swf", "407", "500", "8", "#FFFFFF");
 	    so.addVariable("path", "./google/swf/");
-	    so.addVariable("settings_file", escape("google/settings/country_settings.xml?<?php echo mktime();?>"));
-	    so.addVariable("data_file", escape("google/csv/country.csv?<?php echo mktime();?>"));
+	    so.addVariable("settings_file", escape("google/settings/country_settings.xml?<?php echo time();?>"));
+	    so.addVariable("data_file", escape("google/csv/country.csv?<?php echo time();?>"));
 	    so.addVariable("preloader_color", "#BBBBBB");
 	    so.write("country");
 	    // ]]>
@@ -59,8 +59,8 @@
 	    // <![CDATA[
 	    var so = new SWFObject("google/swf/ampie.swf", "google/swf", "407", "500", "8", "#FFFFFF");
 	    so.addVariable("path", "./google/swf/");
-	    so.addVariable("settings_file", escape("google/settings/city_settings.xml?<?php echo mktime();?>"));
-	    so.addVariable("data_file", escape("google/csv/city.csv?<?php echo mktime();?>"));
+	    so.addVariable("settings_file", escape("google/settings/city_settings.xml?<?php echo time();?>"));
+	    so.addVariable("data_file", escape("google/csv/city.csv?<?php echo time();?>"));
 	    so.addVariable("preloader_color", "#BBBBBB");
 	    so.write("city");
 	    // ]]>
@@ -74,8 +74,8 @@
 	    // <![CDATA[
 	    var so = new SWFObject("google/swf/ampie.swf", "google/swf", "407", "500", "8", "#FFFFFF");
 	    so.addVariable("path", "./google/swf/");
-	    so.addVariable("settings_file", escape("google/settings/browser_settings.xml?<?php echo mktime();?>"));
-	    so.addVariable("data_file", escape("google/csv/browser.csv?<?php echo mktime();?>"));
+	    so.addVariable("settings_file", escape("google/settings/browser_settings.xml?<?php echo time();?>"));
+	    so.addVariable("data_file", escape("google/csv/browser.csv?<?php echo time();?>"));
 	    so.addVariable("preloader_color", "#BBBBBB");
 	    so.write("browser");
 	    // ]]>
@@ -87,8 +87,8 @@
 	    // <![CDATA[
 	    var so = new SWFObject("google/swf/ampie.swf", "google/swf", "407", "500", "8", "#FFFFFF");
 	    so.addVariable("path", "./google/swf/");
-	    so.addVariable("settings_file", escape("google/settings/os_settings.xml?<?php echo mktime();?>"));
-	    so.addVariable("data_file", escape("google/csv/os.csv?<?php echo mktime();?>"));
+	    so.addVariable("settings_file", escape("google/settings/os_settings.xml?<?php echo time();?>"));
+	    so.addVariable("data_file", escape("google/csv/os.csv?<?php echo time();?>"));
 	    so.addVariable("preloader_color", "#BBBBBB");
 	    so.write("os");
 	    // ]]>
@@ -102,8 +102,8 @@
 	    // <![CDATA[
 	    var so = new SWFObject("google/swf/ampie.swf", "google/swf", "815", "500", "8", "#FFFFFF");
 	    so.addVariable("path", "./google/swf/");
-	    so.addVariable("settings_file", escape("google/settings/resolution_settings.xml?<?php echo mktime();?>"));
-	    so.addVariable("data_file", escape("google/csv/resolution.csv?<?php echo mktime();?>"));
+	    so.addVariable("settings_file", escape("google/settings/resolution_settings.xml?<?php echo time();?>"));
+	    so.addVariable("data_file", escape("google/csv/resolution.csv?<?php echo time();?>"));
 	    so.addVariable("preloader_color", "#BBBBBB");
 	    so.write("resolution");
 	    // ]]>
@@ -111,6 +111,6 @@
 	</td>
  </tr>
 </table>
-<?php 
+<?php
 end_main_frame();
 stdfoot(); ?>

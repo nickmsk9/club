@@ -14,13 +14,13 @@ if($_SERVER['HTTP_X_REQUESTED_WITH'] == 'XMLHttpRequest' && $_SERVER["REQUEST_ME
     print("<div class=\"kubas\" style=\"position:absolute;width: 857px; left: -50px\">\n");
     print("<table width=\"100%\" border=0 cellpadding=0 cellspacing=0><tr><td style=\"padding : 7px 7px 5px 7px; background: transparent url(pic/transpx.png) repeat scroll 0% 0%;\"><table style=\"border:1px solid #FFFFFF;width:100%;margin:0 auto 10px;\">");
     print("<tr><td style=\"background-color : #cdcdcd; padding:7px 3px;\"><span style=\"color:#666666; font-size:12pt\">Результаты быстрого поиска</span></td><td width=\"20\" align=\"right\" style=\"background-color : #CDCDCD;  padding:7px 3px;\"><a onclick=\"javascript: jQuery('#suggest').hide();\"><img src=\"pic/cross.png\" border=0 alt=\"Скрыть\"></a></td></tr>\n");
-    if(mysql_num_rows($res) < 1) {
+    if(mysqli_num_rows($res) < 1) {
        print("<tr style=\"background-color:#fffffc;\"><td style=\"border-bottom:1px solid #e5e5e5;padding:5px 3px;font-size:.9em;\" colspan=\"2\">Поиск не дал результатов</td></tr>\n");
        die();
     }
     else {
         $i = 1;
-        while ($row = mysql_fetch_array($res)) {
+        while ($row = mysqli_fetch_array($res)) {
           print("<tr style=\"background-color:#FAFAFA\"><td style=\"border-bottom:1px solid #e5e5e5;padding:5px 3px;font-size:.9em;\" colspan=\"2\" width=\"1%\">
           <table width=\"100%\" border=0 cellpadding=0 cellspacing=0><tr><td width=40><a href=\"browse.php?cat=" . $row["category"] . "\">
           <img src=\"pic/cats/" . $row["cat_pic"] . "\" title=\"" . $row["cat_name"] . "\" style=\"height:40px;border:none;\" /></a></td>
@@ -34,4 +34,4 @@ if($_SERVER['HTTP_X_REQUESTED_WITH'] == 'XMLHttpRequest' && $_SERVER["REQUEST_ME
 }
 else
     die("Прямой доступ закрыт.");
-?> 
+?>

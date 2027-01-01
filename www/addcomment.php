@@ -187,25 +187,6 @@ global $mcache;
 	$mcache->delete_value('messages_'.$owner);
 
 			 	
-			 /*
-			 //////////////////////////////////////////////////////////////////////////////////
-			 // Слежение за комментариями
-			 // Для работы раскомментируйте строки ниже (+2 лишних запроса => лишняя нагрузка)
-			 //////////////////////////////////////////////////////////////////////////////////
-			 */
-			 /*
-			 $commentName = @mysql_fetch_assoc(sql_query("SELECT name FROM torrents WHERE id = $torrentid"));
-			 $subject = sqlesc('Новый комментарий');
-			 $msg = sqlesc("Для торрента [url=details/id{$torrentid}&viewcomm={$ID}#comm{$ID}]".htmlspecialchars($commentName['name'])."[/url] добавился новый комментарий.");
-			 sql_query("INSERT INTO messages (sender, receiver, added, msg, poster, subject) SELECT 0, userid, NOW(), $msg, 0, $subject FROM checkcomm WHERE checkid = $torrentid AND torrent = 1 AND userid != $CURUSER[id]") or sqlerr(__FILE__,__LINE__);
-			 */
-			 /*
-			 /////////////////////////////////////////////////////////////////////////////////
-			 // Конец слежению за комментариями
-			 /////////////////////////////////////////////////////////////////////////////////
-			 */
-			 
-			 			 
 			 // Если успешно добавлен
 			 if($res) {
 

@@ -17,18 +17,18 @@ function sucs($msg) {
 	stdfoot();
 	exit;
 }
-if($_GET[del] >0){
+if($_GET['del'] >0){
 
-$id = $_GET[del];
+$id = $_GET['del'];
 $id = floor($id);
 $id = 0 + $id;
 stdhead("Фотография # ".$id."");
 if (!is_valid_id($id))
   bark($lang['invalid_id']);
   $check = sql_query("SELECT userid FROM album WHERE id = $id");
-  $row=mysql_fetch_array($check);
-  if($row[userid] == $CURUSER[id] || get_user_class() >=UC_MODERATOR){
-  $sql = mysql_query("DELETE FROM album WHERE id = $id");
+  $row=mysqli_fetch_array($check);
+  if($row['userid'] == $CURUSER['id'] || get_user_class() >=UC_MODERATOR){
+  $sql = sql_query("DELETE FROM album WHERE id = $id");
   if($sql){
   	sucs("Удачно удаленно вернутся <a href=allalbum.php>назад</a>");
   }}else{
@@ -39,20 +39,20 @@ if (!is_valid_id($id))
 stdhead("Фотография # ".$id."");
 begin_main_frame();
 
-$id = $_GET[id];
+$id = $_GET['id'];
 $id = floor($id);
 $id = 0 + $id;
 if (!is_valid_id($id))
   bark($lang['invalid_id']);
 
 $res = sql_query("SELECT album.*, users.username as username,users.class as class FROM album LEFT JOIN users ON users.id = album.userid WHERE album.id = ".sqlesc($id)."") or sqlerr(__FILE__, __LINE__);
-if(mysql_num_rows($res)==0){
+if(mysqli_num_rows($res)==0){
 	 bark("А фотки то нема!!! Вернутся <a href=allalbum.php>назад</a>.");
 }
-$row=mysql_fetch_array($res);
-$link = $row[link];
+$row=mysqli_fetch_array($res);
+$link = $row['link'];
 $res2 = sql_query("SELECT * FROM album WHERE id < ".sqlesc($id)." ORDER BY `id` DESC LIMIT 2 ") or sqlerr(__FILE__, __LINE__);
-$count = mysql_num_rows($res2);
+$count = mysqli_num_rows($res2);
 if($count != 2){
 $limit = 2-$count;
 $limits = 2+$limit;
@@ -60,7 +60,7 @@ $limits = 2+$limit;
 	$limits = 2;
 }
 $res1 = sql_query("SELECT * FROM album WHERE id > '".$id."' LIMIT $limits") or sqlerr(__FILE__, __LINE__);
-$count1 = mysql_num_rows($res1);
+$count1 = mysqli_num_rows($res1);
 if($count1 < 2){
 $limit = 2-$count1;
 $limits = 2+$limit;
@@ -75,17 +75,17 @@ $res2 = sql_query("SELECT * FROM album WHERE id < '".$id."'ORDER BY `id` DESC LI
 			});
 	</script>
 <link rel="stylesheet" type="text/css" href="fancybox/fancybox.css"/>
-<?
+<?php
 begin_frame("Фотография # ".$id."", true);
-while($row1=mysql_fetch_array($res1)){
-	$after .=" <a href=\"album.php?id=$row1[id]\"><img BORDER=\"0\" src =\"picturesize.php?image=".$row1[link]."&type=1\"></a> ";
+while($row1=mysqli_fetch_array($res1)){
+	$after .=" <a href=\"album.php?id=$row1[id]\"><img BORDER=\"0\" src =\"picturesize.php?image=".$row1['link']."&type=1\"></a> ";
 if($thing2 != 1){
 	$next = "<a href=\"album.php?id=$row1[id]\">Следущая</a>";
 	$thing2 = 1;
 }
 }
-while($row2=mysql_fetch_array($res2)){
-	$text = " <a href=\"album.php?id=$row2[id]\" ><img BORDER=\"0\" src =\"picturesize.php?image=".$row2[link]."&type=1\"></a> ";
+while($row2=mysqli_fetch_array($res2)){
+	$text = " <a href=\"album.php?id=$row2[id]\" ><img BORDER=\"0\" src =\"picturesize.php?image=".$row2['link']."&type=1\"></a> ";
 	$before = $text."".$before;
 if($thing != 1){
 	$pred = "<a href=\"album.php?id=$row2[id]\">Предыдущая</a>";
@@ -113,9 +113,9 @@ if($next ==''){
 $now = "<img BORDER=\"2\" src =\"picturesize.php?image=$link&type=1\">";
 print("<table border=1 width=99% cellspacing=0 cellpadding=5>");
 print("<tr align=center><td width=50%>$pred </td><td width=50%>$next</td><tr>");
-print("<tr align=center><td colspan=2><noindex><a href=\"".$row[link]."\" class=\"screen\"><img src =\"picturesize.php?image=".$link."\" border=0></a></noindex></td><tr>");
+print("<tr align=center><td colspan=2><noindex><a href=\"".$row['link']."\" class=\"screen\"><img src =\"picturesize.php?image=".$link."\" border=0></a></noindex></td><tr>");
 print("<tr align=center><td colspan=2><b>Залил:</b> $user</td><tr>");
-if(strlen($row[text]) > 0){
+if(strlen($row['text']) > 0){
 print("<tr align=center><td colspan=2><b>Описание:</b> $row[text]</td><tr>");
 }
 if($CURUSER["id"] == $row['userid'] || get_user_class() >=UC_MODERATOR){
@@ -127,9 +127,9 @@ print("<tr align=center valign=\"MIDDLE\" ><td align=center colspan=2>".$before.
 print("</table>");
 
 
- $subres = mysql_query("SELECT COUNT(*) FROM comments WHERE galary = $id");
+ $subres = sql_query("SELECT COUNT(*) FROM comments WHERE galary = $id");
 if($subres){
-        $subrow = mysql_fetch_array($subres);
+        $subrow = mysqli_fetch_array($subres);
         $countcom = $subrow[0];
 }
         $limited = 10;
@@ -166,7 +166,7 @@ if (!$countcom) {
                   "u.username, u.title, u.class, u.donor, u.downloaded, u.uploaded, u.gender, u.last_access, e.username AS editedbyname FROM comments AS c LEFT JOIN users AS u ON c.user = u.id LEFT JOIN users AS e ON c.editedby = e.id WHERE galary = " .
                   "$id ORDER BY c.id $limit") or sqlerr(__FILE__, __LINE__);
                 $allrows = array();
-                while ($subrow = mysql_fetch_array($subres))
+                while ($subrow = mysqli_fetch_array($subres))
                         $allrows[] = $subrow;
 
 

@@ -55,7 +55,7 @@ THE SOFTWARE.
 
 include_once dirname(dirname(__FILE__)).DIRECTORY_SEPARATOR."config.php";
 include_once dirname(dirname(__FILE__)).DIRECTORY_SEPARATOR."cometchat_shared.php";
-include_once dirname(dirname(__FILE__)).DIRECTORY_SEPARATOR."php4functions.php";
+
 
 $menuoptions = array("Dashboard","Announcements","Chatrooms","Spy","Modules","Plugins","Extensions","Themes","Language","Settings","Logs","Logout");
 
@@ -66,40 +66,13 @@ if (!session_id()) {
 	session_start();
 } 
 
-if(get_magic_quotes_runtime()) { 
-    set_magic_quotes_runtime(false); 
-}
-
-error_reporting(E_ALL);
-ini_set('display_errors','On');
-
 include_once dirname(__FILE__)."/shared.php";
-
-function stripSlashesDeep($value) {
-	$value = is_array($value) ? array_map('stripSlashesDeep', $value) : stripslashes($value);
-	return $value;
-}
-
-if (get_magic_quotes_gpc() || (defined('FORCE_MAGIC_QUOTES') && FORCE_MAGIC_QUOTES == 1)) {
-	$_GET = stripSlashesDeep($_GET);
-	$_POST = stripSlashesDeep($_POST);
-	$_COOKIE = stripSlashesDeep($_COOKIE);
-}
 
 if (empty($_SESSION['cometchat']['timedifference'])) {
 	$_SESSION['cometchat']['timedifference'] = 0;
 }
 
-$dbh = mysql_connect(DB_SERVER.':'.DB_PORT,DB_USERNAME,DB_PASSWORD);
-if (!$dbh) {
-	echo "<h3>Unable to connect to database. Please check details in configuration file.</h3>";
-	exit();
-}
-
-mysql_selectdb(DB_NAME,$dbh);
-mysql_query("SET NAMES utf8");
-mysql_query("SET CHARACTER SET utf8");
-mysql_query("SET COLLATION_CONNECTION = 'utf8_general_ci'");  
+$dbh = database();
 
 $usertable = TABLE_PREFIX.DB_USERTABLE;
 $usertable_username = DB_USERTABLE_NAME;
@@ -144,8 +117,8 @@ function onlineusers() {
 
 	$sql = ("select count(distinct(cometchat.from)) users from cometchat where ('".getTimeStamp()."'-cometchat.sent)<300");
 
-	$query = mysql_query($sql); 
-	$chat = mysql_fetch_array($query);
+	$query = sql_query($sql);
+	$chat = mysqli_fetch_array($query);
 
 	return $chat['users'];
 }

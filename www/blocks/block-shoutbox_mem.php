@@ -33,7 +33,7 @@ font-size:15px;
 }
 
 </style>
-<?
+<?php
 $blocktitle = "Чат <span id=\"loading-chat\"></span>";
 
 
@@ -63,4 +63,3 @@ $content .="
 ";
 
 ?>
-

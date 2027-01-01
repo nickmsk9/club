@@ -5,14 +5,17 @@ declare(strict_types=1);
 #        by n-sw-bit
 #
 #
-require_once dirname(__DIR__, 2) . '/include/bittorrent.php';
+if (PHP_SAPI !== 'cli') {
+    http_response_code(404);
+    exit;
+}
+require_once dirname(__DIR__) . '/include/bittorrent.php';
 dbconn();
 gensitemap_articles();
 
 
 function gensitemap_articles() {
-    $baseUrl = (isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] === 'on' ? 'https' : 'http')
-        . '://' . ($_SERVER['HTTP_HOST'] ?? '');
+    $baseUrl = rtrim(getenv('SITE_URL') ?: 'http://localhost:8080', '/');
     $txt  = '<?xml version="1.0" encoding="UTF-8"?>' . PHP_EOL;
     $txt .= '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" '
          . 'xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" '

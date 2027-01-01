@@ -1,104 +1,48 @@
 <?php
-if (!defined('IN_TRACKER'))
-    die('Hacking attempt!');
+declare(strict_types=1);
 
-// Подключаем файл с настройками доступа к БД
-require_once(__DIR__ . '/secrets.php');
-
-function docleanup()
-{
-    global $mysqli, $torrent_dir, $signup_timeout, $max_dead_torrent_time, $autoclean_interval, $points_per_cleanup, $lang, $dooptimizedb;
-
-    @set_time_limit(0);
-    @ignore_user_abort(1);
-
-    require_once __DIR__.'/tracker_cleanup.php';
-    trackerCleanup($mysqli, (int)deadtime());
-
-    $torrents = array();
-    $res = $mysqli->query("SELECT torrent, COUNT(*) AS c FROM comments GROUP BY torrent");
-    while ($row = $res->fetch_assoc()) {
-        $torrents[$row["torrent"]]["comments"] = $row["c"];
-    }
-
-    $fields = ['comments'];
-    $res = $mysqli->query("SELECT id, comments FROM torrents");
-    while ($row = $res->fetch_assoc()) {
-        $id = $row["id"];
-        $torr = isset($torrents[$id]) ? $torrents[$id] : array();
-        foreach ($fields as $field) {
-            if (!isset($torr[$field]))
-                $torr[$field] = 0;
-        }
-        $update = array();
-        foreach ($fields as $field) {
-            if ($torr[$field] != $row[$field])
-                $update[] = "$field = " . $torr[$field];
-        }
-        if (count($update))
-            $mysqli->query("UPDATE torrents SET " . implode(", ", $update) . " WHERE id = $id");
-    }
-
-    $secs = 5 * 86400;
-    $dt = sqlesc(time() - $secs);
-    $mysqli->query("DELETE FROM shoutbox WHERE date < $dt");
-
-    // Очистка временных банов
-    $mysqli->query("DELETE FROM bans WHERE until<>'0000-00-00 00:00:00' AND until < NOW()");
-
-    // Пересчёт количества тэгов
-    $mysqli->query('UPDATE tags AS t SET t.howmuch = (SELECT COUNT(*) FROM torrents AS ts WHERE ts.tags LIKE CONCAT(\'%\', t.name, \'%\') AND ts.category = t.category)');
-    $mysqli->query('DELETE FROM tags WHERE howmuch = 0');
-    forgetBlocks('tags');
-
-    // Пересчёт постов и топиков на форуме
-    $forums = $mysqli->query("SELECT id FROM forums");
-    while ($forum = $forums->fetch_assoc()) {
-        $postcount = 0;
-        $topiccount = 0;
-        $topics = $mysqli->query("SELECT id FROM topics WHERE forumid=" . $forum['id']);
-        while ($topic = $topics->fetch_assoc()) {
-            $res = $mysqli->query("SELECT count(*) FROM posts WHERE topicid=" . $topic['id']);
-            $arr = $res->fetch_row();
-            $postcount += $arr[0];
-            ++$topiccount;
-        }
-        $mysqli->query("UPDATE forums SET postcount=$postcount, topiccount=$topiccount WHERE id=" . $forum['id']);
-    }
-
-    // Проверка и оптимизация таблиц запускаются только во время cleanup,
-    // а не при каждом подключении файла. Это убирает сильные тормоза
-    // при первом открытии сайта после старта контейнера.
-    if (!empty($dooptimizedb)) {
-        $alltables = $mysqli->query("SHOW TABLES");
-        while ($table = $alltables->fetch_assoc()) {
-            foreach ($table as $tablename) {
-                $tablename = trim((string)$tablename);
-                if ($tablename === '') {
-                    continue;
-                }
-
-                $sql = "REPAIR TABLE `" . $mysqli->real_escape_string($tablename) . "`";
-                @$mysqli->query($sql) or die("<b>Что-то пошло не так!</b><br />Запрос: $sql<br />Ошибка: (" . $mysqli->errno . ") " . htmlspecialchars($mysqli->error));
-            }
-        }
-        $alltables->free();
-
-        $alltables = $mysqli->query("SHOW TABLES");
-        while ($table = $alltables->fetch_assoc()) {
-            foreach ($table as $tablename) {
-                $tablename = trim((string)$tablename);
-                if ($tablename === '') {
-                    continue;
-                }
-
-                $sql = "OPTIMIZE TABLE `" . $mysqli->real_escape_string($tablename) . "`";
-                @$mysqli->query($sql) or die("<b>Что-то пошло не так!</b><br />Запрос: $sql<br />Ошибка: (" . $mysqli->errno . ") " . htmlspecialchars($mysqli->error));
-            }
-        }
-        $alltables->free();
-    }
+if (!defined('IN_TRACKER')) {
+    exit;
 }
 
-// Проверка и оптимизация таблиц
-write_log("Очистка системы была успешно произведена @ " . date("F j, Y, g:i a"), "green", "system");
+require_once __DIR__ . '/tracker_cleanup.php';
+
+function docleanup(): void
+{
+    global $dooptimizedb;
+
+    $db = database();
+    trackerCleanup($db, (int) deadtime());
+    $db->query('UPDATE torrents t LEFT JOIN (
+        SELECT torrent, COUNT(*) AS total FROM comments GROUP BY torrent
+    ) c ON c.torrent = t.id SET t.comments = COALESCE(c.total, 0)
+    WHERE t.comments <> COALESCE(c.total, 0)');
+
+    $db->execute_query('DELETE FROM shoutbox WHERE date < ?', [time() - 5 * 86400]);
+    // Permanent bans in the legacy schema have a zero timestamp.
+    $db->query('DELETE FROM bans WHERE YEAR(until) > 0 AND until < NOW()');
+    $db->query("UPDATE tags t SET t.howmuch = (SELECT COUNT(*) FROM torrents s
+        WHERE s.tags LIKE CONCAT('%', t.name, '%') AND s.category = t.category)");
+    $db->query('DELETE FROM tags WHERE howmuch = 0');
+    forgetBlocks('tags');
+
+    $db->query('UPDATE forums f LEFT JOIN (
+        SELECT t.forumid, COUNT(DISTINCT t.id) AS topics, COUNT(p.topicid) AS posts
+        FROM topics t LEFT JOIN posts p ON p.topicid = t.id GROUP BY t.forumid
+    ) totals ON totals.forumid = f.id
+    SET f.postcount = COALESCE(totals.posts, 0), f.topiccount = COALESCE(totals.topics, 0)');
+
+    if (!empty($dooptimizedb)) {
+        foreach ($db->query('SHOW TABLE STATUS') as $table) {
+            $name = '`' . str_replace('`', '``', $table['Name']) . '`';
+            if ($table['Engine'] === 'MyISAM') {
+                $db->query("REPAIR TABLE $name");
+            }
+            if ($table['Engine'] !== null) {
+                $db->query("OPTIMIZE TABLE $name");
+            }
+        }
+    }
+
+    write_log('Очистка системы завершена', 'green', 'system');
+}

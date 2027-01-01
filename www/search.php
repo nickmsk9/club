@@ -13,7 +13,7 @@ begin_frame(); ?>
 
 <div id="yandex-results-outer" onclick="return {encoding: 'utf-8'}"></div><script type="text/javascript" src="http://site.yandex.net/load/site.js" charset="utf-8"></script>
 
-<?php 
+<?php
 
 end_frame();
 

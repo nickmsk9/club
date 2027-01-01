@@ -11,7 +11,7 @@ function cleanit($array, $index, $maxlength)
    if (isset($array["{$index}"]))
    {
       $input = substr($array["{$index}"], 0, $maxlength);
-      $input = $mysqli->real_escape_string($input);
+      $input = database()->real_escape_string($input);
       return ($input);
    }
    return NULL;

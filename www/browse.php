@@ -172,7 +172,7 @@ if (isset($cleantagstr))
 }
 if (isset($letter))
 {
-$letter=mysql_escape_string($letter);
+$letter=database()->real_escape_string($letter);
         $wherea[] = "torrents.name LIKE BINARY '$letter%'";
         $addparam .= "letter=" . urlencode($letter) . "&amp;";
 } 

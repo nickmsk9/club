@@ -1,4 +1,4 @@
-<?
+<?php
 require_once("include/bittorrent.php");
 dbconn(false);
 loggedinorreturn();
@@ -9,7 +9,7 @@ stdhead($lang['upload_torrent']);
 <style>
 .cats{cursor:pointer;}
 </style>
-<?
+<?php
 include("upload_new_func.php");
 	begin_main_frame();
     begin_frame("Загрузка нового торрента <span id=\"loading\"></span>", true);
@@ -27,7 +27,7 @@ sql_query("UPDATE users SET passkey='$CURUSER[passkey]' WHERE id=$CURUSER[id]");
 }
 ?>
 <noscript>
-<?
+<?php
 stdmsg("Внимание! В Вашем браузере отключена функция JavaScript!!!", "<br>Пожалуйста включите JavaScript, затем обновите страницу.", 'error');
 ?>
 </noscript>
@@ -150,7 +150,7 @@ print"<script language=\"javascript\" type=\"text/javascript\" src=\"js/show_hid
 			<span style="cursor: pointer;" onclick="javascript: show_hide('s')">
 			<b><font color="blue"><u>[Подсказки]</u></font></b></span>
 			<span id="ss" style="display: none;">
-			<?
+			<?php
 			begin_frame('Подсказка по описанию');
 begin_table();
 ?> 
@@ -163,7 +163,7 @@ begin_table();
 <p>В полях "Постер" и "Скриншоты" указывайте ссылки на картинки со стороннего фото-хостинга. Ссылка должна выглядеть примерно так - http://www.animeclub.lv/poster.jpg</p>
 
 
-<?
+<?php
 end_table();
 end_frame();
 
@@ -198,7 +198,7 @@ begin_table();
 <img src="/pic/thq/ssub_eng.png" alt="Изображение"> - *ssub_eng*<br>
 <img src="/pic/thq/ssub_lv.png" alt="Изображение"> - *ssub_lv*<br>
 <img src="/pic/thq/ssub_other.png" alt="Изображение"> - *ssub_other*
-</td></tr><?
+</td></tr><?php
 end_table();
 end_frame();
 ?>
@@ -226,12 +226,12 @@ end_frame();
 			<span style="cursor: pointer;" onclick="javascript: show_hide('s')">
 			<b><font color="blue"><u>[Подсказки]</u></font></b></span>
 			<span id="ss" style="display: none;">
-			<?
+			<?php
 			begin_frame('Подсказка по описанию');
 begin_table();
 ?> 
 
-<?
+<?php
 end_table();
 end_frame();
 
@@ -242,7 +242,7 @@ begin_frame('Тэги иконок для описания');
 begin_table();
 ?>
 
-<?
+<?php
 end_table();
 end_frame();
 ?>
@@ -254,7 +254,7 @@ end_frame();
 <div id="upload_form">
 <h1>Выберите категорию !</h1>
 </div>
-<? } else 
+<?php  } else
 echo "<h1>Загрузка отключена Администрацией! <br /> Обратитесь за помощью на форум .</h1>";
 end_frame();
 end_main_frame();

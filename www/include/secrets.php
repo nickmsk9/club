@@ -1,33 +1,8 @@
 <?php
+declare(strict_types=1);
 
-$mysql_host = "db";
-$mysql_user = "root";
-$mysql_pass = "root";
-$mysql_db = "555";
-$mysql_charset = "utf8";
-$cookie_domain = 'animeclub.local'; // или '127.0.0.1', или 'animeclub.local' домен для кукиз - печеньки
+$mysql_db = getenv('DB_NAME') ?: '555';
+$cookie_domain = getenv('COOKIE_DOMAIN') ?: 'animeclub.local';
 
-// Подключение к MySQL
-$mysqli = new mysqli($mysql_host, $mysql_user, $mysql_pass, $mysql_db);
-if($mysqli->connect_error) {
-    die("MySQL connection failed: " . $mysqli->connect_error);
-}
-$mysqli->set_charset($mysql_charset);
-
-// Включение ошибок как можно раньше
-//ini_set('display_errors', '1');
-//ini_set('display_startup_errors', '1');
-//error_reporting(E_ALL);
-
-
-
-///////////////SMARTY//////////////////////
-
-
-
-
-////////////////////////////////////////////
-
-
-
-?>
+require_once __DIR__ . '/database.php';
+$mysqli = database();

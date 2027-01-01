@@ -1,5 +1,4 @@
 <?php
-file_put_contents($_SERVER['DOCUMENT_ROOT'] . '/logs/cometchat_debug.log', "→ cometchat.php подключен\n", FILE_APPEND);
 // Initialize callback function safely
 $callbackfn = '';
 if (isset($_REQUEST['callbackfn']) && $_REQUEST['callbackfn'] !== '') {

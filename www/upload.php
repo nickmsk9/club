@@ -1,4 +1,4 @@
-<?
+<?php
 require_once("include/bittorrent.php");
 dbconn(false);
 loggedinorreturn();
@@ -14,7 +14,7 @@ stdhead($lang['upload_torrent']);
   margin: 4px;
 }
 </style>
-<?
+<?php
 include("upload_new_func.php");
 	begin_main_frame();
     begin_frame("Загрузка нового торрента <span id=\"loading\"></span>", true);
@@ -32,7 +32,7 @@ sql_query("UPDATE users SET passkey='$CURUSER[passkey]' WHERE id=$CURUSER[id]");
 }
 ?>
 <noscript>
-<?
+<?php
 stdmsg("Внимание! В Вашем браузере отключена функция JavaScript!!!", "<br>Пожалуйста включите JavaScript, затем обновите страницу.", 'error');
 ?>
 </noscript>
@@ -157,7 +157,7 @@ print"<script language=\"javascript\" type=\"text/javascript\" src=\"js/show_hid
     <b><font color="blue"><u>[Подсказки]</u></font></b></span>
 </div>
 <span id="ss" style="display: none;">
-<?
+<?php
 begin_frame('Подсказка по описанию');
 begin_table();
 ?> 
@@ -168,7 +168,7 @@ begin_table();
 <p>Для успешного оформления, внимательно изучите шаблон.</p>
 
 <p>В полях "Постер" и "Скриншоты" указывайте ссылки на картинки со стороннего фото-хостинга. Ссылка должна выглядеть примерно так - http://www.animeclub.lv/poster.jpg</p>
-<?
+<?php
 end_table();
 end_frame();
 
@@ -218,7 +218,7 @@ begin_table();
 <img src="/pic/thq/ssub_other.png" alt="Изображение"> - *ssub_other*
 </td>
 </tr>
-<?
+<?php
 end_table();
 end_frame();
 ?>
@@ -241,7 +241,7 @@ end_frame();
 <div style="text-align:center;" id="upload_form">
 <h1>Выберите категорию !</h1>
 </div>
-<? } else 
+<?php  } else
 echo "<h1>Загрузка отключена Администрацией! <br /> Обратитесь за помощью на форум .</h1>";
 end_frame();
 end_main_frame();

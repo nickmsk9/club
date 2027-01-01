@@ -1,4 +1,4 @@
-<?
+<?php
 
 
 require "include/bittorrent.php";
@@ -11,9 +11,9 @@ if ($_SERVER["REQUEST_METHOD"] == "POST")
     stderr($lang['error'], "Заполните форму корректно.");
   $res = sql_query("SELECT * FROM users WHERE username=" . sqlesc($username) .
   " AND passhash=md5(concat(secret,concat(" . sqlesc($password) . ",secret)))") or sqlerr(__FILE__, __LINE__);
-  if (mysql_num_rows($res) != 1)
+  if (mysqli_num_rows($res) != 1)
     stderr($lang['error'], "Неверное имя пользователя или пароль. Проверьте введеную информацию.");
-  $arr = mysql_fetch_assoc($res);
+  $arr = mysqli_fetch_assoc($res);
 
   $id = $arr['id'];
   $res = sql_query("DELETE FROM users WHERE id = $id") or sqlerr(__FILE__, __LINE__);
@@ -23,7 +23,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST")
   sql_query("DELETE FROM blocks WHERE userid = $id") or sqlerr(__FILE__,__LINE__);
   sql_query("DELETE FROM blocks WHERE blockid = $id") or sqlerr(__FILE__,__LINE__);
   sql_query("DELETE FROM peers WHERE userid = $id") or sqlerr(__FILE__,__LINE__);
-  if (mysql_affected_rows() != 1)
+  if (database()->affected_rows != 1)
     stderr($lang['error'], "Невозможно удалить аккаунт.");
   stderr($lang['success'], "Аккаунт удален.");
 }
@@ -38,6 +38,6 @@ stdhead("Удалить аккаунт");
 <tr><td colspan="2" align="center"><input type="submit" class="btn" value="Удалить"></td></tr>
 </form>
 </table>
-<?
+<?php
 stdfoot();
 ?>

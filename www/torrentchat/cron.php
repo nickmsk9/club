@@ -63,12 +63,12 @@ echo "-------------------------------------------\r\n";
 echo " Executing job: core\r\n";
 
 $sql = ("delete from cometchat where (cometchat.read = 1 and ('".getTimeStamp()."'-cometchat.sent)>604800) OR (('".getTimeStamp()."'-cometchat.sent)>604800)");
-$query = mysql_query($sql);
-if (defined('DEV_MODE') && DEV_MODE == '1') { echo mysql_error(); }
+$query = sql_query($sql);
+if (defined('DEV_MODE') && DEV_MODE == '1') { echo database()->error; }
 
 $sql = ("delete from cometchat_apehistory where (('".getTimeStamp()."'-cometchat_apehistory.sent)>10800)");
-$query = mysql_query($sql);
-if (defined('DEV_MODE') && DEV_MODE == '1') { echo mysql_error(); }
+$query = sql_query($sql);
+if (defined('DEV_MODE') && DEV_MODE == '1') { echo database()->error; }
 
 $lccsexecuted = false;
 

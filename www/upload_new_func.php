@@ -1,4 +1,4 @@
-<?
+<?php
 global $lang;
 $trtd = "<tr><td class=\"heading\" valign=\"top\" align=\"right\">";
 $tdtd = "</td><td valign=\"top\" align=left>";

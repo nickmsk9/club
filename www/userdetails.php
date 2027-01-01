@@ -180,7 +180,7 @@ begin_frame(get_user_class_color($user['class'], $user['username']) . get_user_i
         </td>
     </tr>
 </table>
-<?
+<?php
 end_frame();
 if ($CURUSER){
 if ($user['id'] != $CURUSER['id'])
@@ -226,7 +226,7 @@ if (!empty($user['telegram']) || !empty($user['vk'])) {
 <link rel="stylesheet" type="text/css" href="<?=$DEFAULTBASEURL?>/fancybox/fancybox.css"/>
 
 
-<? 
+<?php
 
 if ($user["photo"])
 {
@@ -261,7 +261,7 @@ begin_frame("Информация");
         <td class=rowhead>Активность:</td>
         <td align=left><?=$lastseen?></td>
     </tr>
-<?
+<?php
 
 if (get_user_class() >= UC_MODERATOR) {
 	print("<tr><td class=\"rowhead\">Email:</td><td align=\"left\"><a href=\"mailto:$user[email]\">$user[email]</a></td></tr>\n");
@@ -424,7 +424,7 @@ if ($CURUSER['id'] !== $user['id']){
 		</form>
 		</div>	
 
-		<?
+		<?php
 		} else {
 ?>
 
@@ -440,7 +440,7 @@ if ($CURUSER['id'] !== $user['id']){
 		</table>
 			</form>
 		</div>
-<?
+<?php
 }
 }
 }
@@ -451,4 +451,3 @@ prof_guest($CURUSER['id'], $id, time());
 stdfoot();
 
 ?>
-

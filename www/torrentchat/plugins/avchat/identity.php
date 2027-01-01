@@ -64,8 +64,8 @@ if ($userid == 0) {
 
 if (!empty($_GET['username']) && $_GET['identity'] == '0') {
 
-	$sql = "insert into cometchat_videochatsessions (username,identity,timestamp) values ('".mysql_real_escape_string($_GET['username'])."','0','".getTimeStamp()."')";
- 	$query = mysql_query($sql);
+	$sql = "insert into cometchat_videochatsessions (username,identity,timestamp) values ('".database()->real_escape_string($_GET['username'])."','0','".getTimeStamp()."')";
+	$query = sql_query($sql);
 	
 	print "Content-type: text/plain\n\n<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<result>";
 	print "\t<update>true</update>";
@@ -75,13 +75,13 @@ if (!empty($_GET['username']) && $_GET['identity'] == '0') {
 
 if (!empty($_GET['identity']) && $_GET['identity'] != '0') {
 
-	$sql = "insert into cometchat_videochatsessions (username,identity,timestamp) values ('".mysql_real_escape_string($_GET['username'])."','".mysql_real_escape_string($_GET['identity'])."','".getTimeStamp()."')";
-	$query = mysql_query($sql);
+	$sql = "insert into cometchat_videochatsessions (username,identity,timestamp) values ('".database()->real_escape_string($_GET['username'])."','".database()->real_escape_string($_GET['identity'])."','".getTimeStamp()."')";
+	$query = sql_query($sql);
 
-	$sql = "update cometchat_videochatsessions set identity = ('".mysql_real_escape_string($_GET['identity'])."') where username = ('".mysql_real_escape_string($_GET['username'])."')";
- 	$query = mysql_query($sql);
+	$sql = "update cometchat_videochatsessions set identity = ('".database()->real_escape_string($_GET['identity'])."') where username = ('".database()->real_escape_string($_GET['username'])."')";
+	$query = sql_query($sql);
 
-	if (defined('DEV_MODE') && DEV_MODE == '1') { echo mysql_error(); }
+	if (defined('DEV_MODE') && DEV_MODE == '1') { echo database()->error; }
 	
 	print "Content-type: text/plain\n\n<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<result>";
 	print "\t<update>true</update>";
@@ -92,12 +92,12 @@ if (!empty($_GET['identity']) && $_GET['identity'] != '0') {
 if (!empty($_GET['friends'])) {
 
 	$friend = $_GET['friends'];
-	$sql = "select * from cometchat_videochatsessions where username = '".mysql_real_escape_string($_GET['friends'])."'";
- 	$query = mysql_query($sql);
+	$sql = "select * from cometchat_videochatsessions where username = '".database()->real_escape_string($_GET['friends'])."'";
+	$query = sql_query($sql);
 
-	if (defined('DEV_MODE') && DEV_MODE == '1') { echo mysql_error(); }
+	if (defined('DEV_MODE') && DEV_MODE == '1') { echo database()->error; }
 	
-	$chat = mysql_fetch_array($query);
+	$chat = mysqli_fetch_array($query);
 
 	print "Content-type: text/plain\n\n<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<result>";
 	print "\t<friend>\n\t\t<user>{$friend}</user>";

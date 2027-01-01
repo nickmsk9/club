@@ -24,7 +24,7 @@ loggedinorreturn();
 <td class=colhead align=center>Зарегистрирован</td>
 
 </tr>
-<?
+<?php
     $num = 0;
     while ($a = mysqli_fetch_assoc($res))
     {
@@ -68,7 +68,7 @@ loggedinorreturn();
 <td class=colhead align=right>Всего</td>
 
 </tr>
-<?
+<?php
   
     while ($a = mysqli_fetch_assoc($res))
     {
@@ -86,8 +86,29 @@ loggedinorreturn();
 
 
 
+  function countriestable(mysqli_result $rows, string $caption, string $label): void
+  {
+      begin_frame($caption, true);
+      begin_table();
+      echo "<tr><th>Место</th><th>Страна</th><th>$label</th></tr>";
+      $rank = 0;
+      foreach ($rows as $row) {
+          $value = match (true) {
+              isset($row['num']) => $row['num'],
+              array_key_exists('r', $row) => number_format((float) $row['r'], 2),
+              default => mksize($row['ul'] ?? $row['ul_avg'] ?? 0),
+          };
+          $country = htmlspecialchars($row['name'] ?? '—');
+          ++$rank;
+          echo "<tr><td>$rank</td><td>$country</td><td>$value</td></tr>";
+      }
+      end_table();
+      end_frame();
+  }
+
   function peerstable($res, $frame_caption)
   {
+    global $CURUSER;
     begin_frame($frame_caption, true);
     begin_table();
 
@@ -226,26 +247,26 @@ loggedinorreturn();
 
    	if ($limit == 10 || $subtype == "us")
    	{
-		  $r = sql_query("SELECT name, flagpic, COUNT(users.country) as num FROM countries LEFT JOIN users ON users.country = countries.id GROUP BY name ORDER BY num DESC LIMIT $limit") or sqlerr(__FILE__, __LINE__);
-		  countriestable($r, "Топ $limit по Сранам <font class=small> (пользователей)</font>" . ($limit == 10 && $pu ? " <font class=small> - [<a href=topten.php?type=3&amp;lim=25&amp;subtype=us>Топ 25</a>]</font>" : ""),"Пользователи");
+		  $r = sql_query("SELECT name, flagpic, COUNT(users.country) as num FROM countries LEFT JOIN users ON users.country = countries.id GROUP BY countries.id, name, flagpic ORDER BY num DESC LIMIT $limit") or sqlerr(__FILE__, __LINE__);
+		  countriestable($r, "Топ $limit по Странам <font class=small> (пользователей)</font>" . ($limit == 10 && $pu ? " <font class=small> - [<a href=topten.php?type=3&amp;lim=25&amp;subtype=us>Топ 25</a>]</font>" : ""),"Пользователи");
     }
 
    	if ($limit == 10 || $subtype == "ul")
    	{
-	  	$r = sql_query("SELECT c.name, c.flagpic, sum(u.uploaded) AS ul FROM users AS u LEFT JOIN countries AS c ON u.country = c.id WHERE u.enabled = 'yes' GROUP BY c.name ORDER BY ul DESC LIMIT $limit") or sqlerr(__FILE__, __LINE__);
+		$r = sql_query("SELECT c.name, c.flagpic, sum(u.uploaded) AS ul FROM users AS u LEFT JOIN countries AS c ON u.country = c.id WHERE u.enabled = 'yes' GROUP BY c.id, c.name, c.flagpic ORDER BY ul DESC LIMIT $limit") or sqlerr(__FILE__, __LINE__);
 		  countriestable($r, "Топ $limit по Странам<font class=small> (Всего роздано)</font>" . ($limit == 10 && $pu ? " <font class=small> - [<a href=topten.php?type=3&amp;lim=25&amp;subtype=ul>Топ 25</a>]</font>" : ""),"Раздача");
     }
 
 		if ($limit == 10 || $subtype == "avg")
 		{
-		  $r = sql_query("SELECT c.name, c.flagpic, sum(u.uploaded)/count(u.id) AS ul_avg FROM users AS u LEFT JOIN countries AS c ON u.country = c.id WHERE u.enabled = 'yes' GROUP BY c.name HAVING sum(u.uploaded) > 1099511627776 AND count(u.id) >= 100 ORDER BY ul_avg DESC LIMIT $limit") or sqlerr(__FILE__, __LINE__);
+		  $r = sql_query("SELECT c.name, c.flagpic, sum(u.uploaded)/count(u.id) AS ul_avg FROM users AS u LEFT JOIN countries AS c ON u.country = c.id WHERE u.enabled = 'yes' GROUP BY c.id, c.name, c.flagpic HAVING sum(u.uploaded) > 1099511627776 AND count(u.id) >= 100 ORDER BY ul_avg DESC LIMIT $limit") or sqlerr(__FILE__, __LINE__);
 		  countriestable($r, "Топ $limit по Странам<font class=small> (минимум 1TB розданного или 100 пользователей)</font>" . ($limit == 10 && $pu ? " <font class=small> - [<a href=topten.php?type=3&amp;lim=25&amp;subtype=avg>Топ 25</a>]</font>" : ""),"Среднее");
     }
 
 		if ($limit == 10 || $subtype == "r")
 		{
-		  $r = sql_query("SELECT c.name, c.flagpic, sum(u.uploaded)/sum(u.downloaded) AS r FROM users AS u LEFT JOIN countries AS c ON u.country = c.id WHERE u.enabled = 'yes' GROUP BY c.name HAVING sum(u.uploaded) > 1099511627776 AND sum(u.downloaded) > 1099511627776 AND count(u.id) >= 100 ORDER BY r DESC LIMIT $limit") or sqlerr(__FILE__, __LINE__);
-		  countriestable($r, "Топ $limit по Странам<font class=small> (рейтинг 1TB розданного, 1TB скаченного или 100 пользоватей)</font>" . ($limit == 10 && $pu ? " <font class=small> - [<a href=topten.php?type=3&amp;lim=25&amp;subtype=r>Топ 25</a>]</font>" : ""),"Рейитнг");
+		  $r = sql_query("SELECT c.name, c.flagpic, sum(u.uploaded)/sum(u.downloaded) AS r FROM users AS u LEFT JOIN countries AS c ON u.country = c.id WHERE u.enabled = 'yes' GROUP BY c.id, c.name, c.flagpic HAVING sum(u.uploaded) > 1099511627776 AND sum(u.downloaded) > 1099511627776 AND count(u.id) >= 100 ORDER BY r DESC LIMIT $limit") or sqlerr(__FILE__, __LINE__);
+		  countriestable($r, "Топ $limit по Странам<font class=small> (рейтинг 1TB розданного, 1TB скаченного или 100 пользоватей)</font>" . ($limit == 10 && $pu ? " <font class=small> - [<a href=topten.php?type=3&amp;lim=25&amp;subtype=r>Топ 25</a>]</font>" : ""),"Рейтинг");
 	  }
   }
 	elseif ($type == 4)
@@ -279,5 +300,3 @@ loggedinorreturn();
   //print("<p><font class=small>Started recording account xfer stats on 2003-08-31</font></p>");
   stdfoot();
 ?>
-
-

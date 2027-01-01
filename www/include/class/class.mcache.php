@@ -7,40 +7,40 @@
 class CACHE {
 
     // Включено ли кэширование
-    var $isEnabled = 0;
+    public $isEnabled = 0;
 
     // Флаг принудительной очистки кэша
-    var $clearCache = 0;
+    public $clearCache = 0;
 
     // Язык текущей сессии/страницы
-    var $language = 'en';
+    public $language = 'en';
 
     // Структура данных для кэширования страниц (таблицы)
-    var $Page = [];
+    public $Page = [];
 
     // Номер текущей строки (строка может содержать несколько "частей")
-    var $Row = 1;
+    public $Row = 1;
 
     // Номер части внутри строки
-    var $Part = 0;
+    public $Part = 0;
 
     // Ключ, по которому сохраняется страница в Redis
-    var $MemKey = "";
+    public $MemKey = "";
 
     // Время жизни кэша (секунды)
-    var $Duration = 0;
+    public $Duration = 0;
 
     // Статистика: сколько раз читался кэш
-    var $cacheReadTimes = 0;
+    public $cacheReadTimes = 0;
 
     // Статистика: сколько раз писался кэш
-    var $cacheWriteTimes = 0;
+    public $cacheWriteTimes = 0;
 
     // Массив с количеством обращений к ключам
-    var $keyHits = ['read' => [], 'write' => []];
+    public $keyHits = ['read' => [], 'write' => []];
 
     // Используется для мультиязычного контента
-    var $languageFolderArray = [];
+    public $languageFolderArray = [];
 
     private ?Redis $redis = null;
 

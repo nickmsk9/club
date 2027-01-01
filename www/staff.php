@@ -131,7 +131,7 @@ table.inlay p {
 <?= $staff_table[UC_MODERATOR] ?? "" ?>
 </tr>
 </table>
-<?
+<?php
 end_frame();
 end_main_frame();
 stdfoot();

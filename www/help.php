@@ -16,7 +16,7 @@ begin_table();
 <p></p>
 <p></p>
 <p></p>
-<?
+<?php
 end_table();
 end_frame();
 
@@ -53,7 +53,7 @@ begin_table();
 <img src="/pic/thq/ssub_eng.png" alt="Изображение"> - *ssub_eng*<br>
 <img src="/pic/thq/ssub_lv.png" alt="Изображение"> - *ssub_lv*<br>
 <img src="/pic/thq/ssub_other.png" alt="Изображение"> - *ssub_other*
-</td></tr><?
+</td></tr><?php
 end_table();
 end_frame();
 end_main_frame();

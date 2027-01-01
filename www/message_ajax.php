@@ -1,32 +1,28 @@
- <meta http-equiv="Content-Type" content="text/html; charset=UTF-8" />
- <?php
- //Srinivas Tamada http://9lessons.info
-//Load latest update 
-require_once 'include/bittorrent.php';
+<?php
+require_once __DIR__ . '/include/bittorrent.php';
 
 dbconn();
+loggedinorreturn();
 include_once 'include/Wall_Updates.php';
-include_once 'include/tolink.php';
 include_once 'include/textlink.php';
-include_once 'include/htmlcode.php';
 include_once 'include/Expand_URL.php';
 
-$Wall = new Wall_Updates();
-if(isSet($_POST['update']))
+$Wall = new Wall_Updates(database());
+if(is_string($_POST['update'] ?? null) && is_string($_POST['uploads'] ?? ''))
 {
-$update=mysql_real_escape_string($_POST['update']);
-$uploads=$_POST['uploads'];
-$data=$Wall->Insert_Update($CURUSER["id"],$update,$uploads);
+$update=$_POST['update'];
+$uploads=$_POST['uploads'] ?? '';
+$data=$Wall->insertUpdate($CURUSER["id"],$update,$uploads);
 
 if($data)
 {
 $msg_id=$data['msg_id'];
 $orimessage=$data['message'];
-$message=tolink(htmlcode($data['message']));
+$message=format_comment($data['message']);
 $time=$data['created'];
 $uid=$data['uid_fk'];
 $username=$data['username'];
-$face=$Wall->Profile_Pic($uid);
+$face=$Wall->profilePic($uid);
   // End Avatar
 ?>
 <div class="stbody" id="stbody<?php echo $msg_id;?>">
@@ -35,17 +31,17 @@ $face=$Wall->Profile_Pic($uid);
 </div> 
 <div class="sttext">
 <a class="stdelete" href="#" id="<?php echo $msg_id;?>" title='Удалить'></a>
-<b><a href="<?php echo $DEFAULTBASEURL."/user/id".$uid; ?>"><?php echo $username;?></a></b> <?php echo clear($message);  ?> 
+<b><a href="<?php echo $DEFAULTBASEURL."/user/id".$uid; ?>"><?php echo $username;?></a></b> <?php echo $message;  ?>
 <?php
- if($uploads)
+ if (!empty($data["uploads"]))
 {
 echo "<div style='margin-top:10px'>";
-$uploads_array=explode(',',$uploads);
+$uploads_array=explode(',', $data['uploads']);
 $uploads=implode(',',array_unique($uploads_array));
 $s = explode(",", $uploads);
 foreach($s as $a)
 {
- $newdata=$Wall->Get_Upload_Image_Id($a);
+ $newdata=$Wall->image($uid, (int) $a);
  if($newdata)
 echo "<img src='uploads/".$newdata['image_path']."' class='imgpreview'/>";
 }
@@ -55,7 +51,7 @@ echo "</div>";
 <div class="sttime"><?php echo om_ago($time);?> | <a href='#' class='commentopen' id='<?php echo $msg_id;?>' title='Comment'>Комментировать </a></div> 
 <div id="stexpandbox">
 <div id="stexpand">
-	<?
+	<?php
 	if(textlink($orimessage))
 	{
 	$link =textlink($orimessage);
@@ -66,7 +62,7 @@ echo "</div>";
 </div>
 </div>
 <div class="commentcontainer" id="commentload<?php echo $msg_id;?>">
-<?php// include('load_comments.php') ?>
+
 </div>
 <div class="commentupdate" style='display:none' id='commentbox<?php echo $msg_id;?>'>
 <div class="stcommentimg">

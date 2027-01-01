@@ -3,8 +3,6 @@
 require_once("include/bittorrent.php");
 require_once("include/functions_global.php");
 require_once("include/class/class.redis_chat.php");
-// legacy jSEND больше не используем, чат работает через обычный UTF-8 POST
-$logFile = __DIR__ . '/logs/chat.log';  // <--- добавь сюда путь к логу
 // Подключение к БД и gzip
 gzip();
 dbconn();
@@ -32,51 +30,23 @@ $chat = new RedisChat($redis);
 
 header("Content-Type: text/html; charset=utf-8");
 
-
-// Функция для логирования с меткой времени
-function chat_log(string $message)
-{
-    global $logFile;
-    $time = date('Y-m-d H:i:s');
-    // Кодируем в UTF-8 на всякий случай, добавляем новую строку
-    file_put_contents($logFile, "[$time] $message\n", FILE_APPEND | LOCK_EX);
-}
-
 $action = $_REQUEST['action'] ?? '';
 
 if ($action === 'add') {
     $rawText = $_POST['text'] ?? '';
-
-    // Логируем сырой ввод в hex и как строку (для диагностики)
-    chat_log("RAW input (hex): " . bin2hex($rawText));
-    chat_log("RAW input (string): " . $rawText);
-
-    // Читаем сообщение как обычный UTF-8 POST без legacy jSEND
-    $decodedText = trim((string)$rawText);
-    chat_log("After direct UTF-8 read: " . $decodedText);
-
-    // Если строка пришла не в UTF-8, пробуем мягко привести кодировку
-    if (function_exists('mb_check_encoding') && !mb_check_encoding($decodedText, 'UTF-8')) {
-        if (function_exists('mb_convert_encoding')) {
-            $decodedText = mb_convert_encoding($decodedText, 'UTF-8', 'UTF-8, Windows-1251, ISO-8859-1');
-            chat_log("After mb_convert_encoding fallback: " . $decodedText);
-        }
+    if (!is_string($rawText)) {
+        http_response_code(400);
+        exit;
     }
-
+    $decodedText = trim($rawText);
+    if (!mb_check_encoding($decodedText, 'UTF-8')) {
+        $decodedText = mb_convert_encoding($decodedText, 'UTF-8', 'Windows-1251, ISO-8859-1');
+    }
     // Удаляем управляющие символы
     $decodedText = preg_replace('/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/u', '', $decodedText);
-    chat_log("After removing control chars: " . $decodedText);
 
-    // Ограничиваем длину сообщения
-    if (function_exists('mb_substr')) {
-        $decodedText = mb_substr($decodedText, 0, 500, 'UTF-8');
-    } else {
-        $decodedText = substr($decodedText, 0, 500);
-    }
-    chat_log("After length limit (500 chars max): " . $decodedText);
-
+    $decodedText = mb_substr($decodedText, 0, 500, 'UTF-8');
     if ($decodedText === '') {
-        chat_log("Empty message after normalization, skip insert.");
         exit;
     }
 
@@ -85,12 +55,10 @@ if ($action === 'add') {
         $bb = ["#\\[img\\]([^?](?:[^\\[]+|\\[(?!url)).(gif|jpg|jpeg|png))\\[/img\\]#i"];
         $html = ["*[url=\\1]картинка[/url]*"];
         $decodedText = preg_replace($bb, $html, $decodedText);
-        chat_log("After removing [img] tags for weak class: " . $decodedText);
     }
 
     // Форматируем текст (например, bbcode, html)
     $formattedMessage = format_comment($decodedText);
-    chat_log("After format_comment(): " . strip_tags($formattedMessage));
 
     // Собираем данные пользователя и сообщение
     $userData = [
@@ -106,17 +74,12 @@ if ($action === 'add') {
         'message' => $formattedMessage
     ];
 
-    // Логируем окончательное сообщение, которое уйдёт в чат и базу
-    chat_log("FINAL message for chat and DB: " . strip_tags($userData['message']));
-
     // Добавление в базу
-    $values = array_map('sqlesc', $userData);
-    $sql = "INSERT INTO shoutbox (userid, username, class, warned, donor, gender, parked, enabled, text, date)
-            VALUES ({$values['user']}, {$values['username']}, {$values['class']}, {$values['warned']},
-                    {$values['donor']}, {$values['gender']}, {$values['parked']}, {$values['enabled']},
-                    {$values['message']}, {$values['time']})";
-    sql_query($sql) or sqlerr(__FILE__, __LINE__);
-    chat_log("Message inserted into DB.");
+    $mysqli->execute_query(
+        'INSERT INTO shoutbox (userid, username, class, warned, donor, gender, parked, enabled, date, text)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+        array_values($userData)
+    );
     $userData['id'] = $mysqli->insert_id;
     try {
         $chat->add($userData);
@@ -136,7 +99,7 @@ if ($action === 'delete') {
         }
         if ($removed) {
             sql_query("DELETE FROM shoutbox WHERE id = $id AND date = $tid") or sqlerr(__FILE__, __LINE__);
-            chat_log("Deleted message with id $id.");
+
         }
     } else {
         die("Нет прав на удаление сообщений.");

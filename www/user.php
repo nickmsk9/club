@@ -29,7 +29,7 @@ if($_SERVER['HTTP_X_REQUESTED_WITH'] == 'XMLHttpRequest' && $_SERVER["REQUEST_ME
 
     function maketable($res)
     {
-        global $lang;
+        global $lang, $CURUSER;
         $ret = "<table class=\"tt\">\n
             <tr><td class=\"tt\" style=\"padding:0px;margin:0px;width:50px;\" align=\"center\"><img src=\"pic/genre.gif\" title=\"Категория\" alt=\"\" /></td><td class=\"tt\"><img src=\"pic/release.gif\" title=\"Название\" alt=\"\" /></td><td class=\"tt\" align=\"center\"><img src=\"pic/mb.gif\" title=\"Размер\" alt=\"\" /></td><td class=\"tt\" width=\"30\" align=\"center\"><img src=\"pic/seeders.gif\" title=\"Раздают\" alt=\"\" /></td><td class=\"tt\" width=\"30\" align=\"center\"><img src=\"pic/leechers.gif\" title=\"Качают\" alt=\"\" /></td><td class=\"tt\" align=\"center\"><img src=\"pic/uploaded.gif\" title=\"Раздал\" alt=\"\" /></td>\n
             <td class=\"tt\" align=\"center\"><img src=\"pic/downloaded.gif\" title=\"Скачал\" alt=\"\" /></td><td class=\"tt\" align=\"center\"><img src=\"pic/ratio.gif\" title=\"Рейтинг\" alt=\"\" /></td></tr>\n";
@@ -388,7 +388,7 @@ if($_SERVER['HTTP_X_REQUESTED_WITH'] == 'XMLHttpRequest' && $_SERVER["REQUEST_ME
 
 </script>
 
-<?
+<?php
 $res = sql_query ( "
 SELECT 
 podarok.id, 
@@ -405,7 +405,7 @@ print ( "<div class=\"smilies\" ><a href=\"".$BASEURL.$arr['picp']."\" title=\""
 </td><td align="right">
 <a class="podarki" href="podarok.php?userid=<?=$id?>" title="Все подарки">Все подарки пользователя</a>
 </td></tr></table>
-<?
+<?php
 	
 	}elseif ($act == "guests"){ 
 	$res = sql_query("SELECT prof_guest.*, users.id, users.username, users.avatar, users.class FROM prof_guest LEFT JOIN users ON prof_guest.uid = users.id WHERE profid = $id ORDER BY time DESC LIMIT 10") or sqlerr(__FILE__,__LINE__);

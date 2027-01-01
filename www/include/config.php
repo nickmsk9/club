@@ -7,7 +7,7 @@ if(!defined('IN_TRACKER') && !defined('IN_ANNOUNCE'))
 //$FUNDS = "$2,610.31";
 
 $SITE_ONLINE = true;
-//$SITE_ONLINE = local_user();
+
 //$SITE_ONLINE = false;
 
 $max_torrent_size = 1024*1024*2;
@@ -57,8 +57,8 @@ $showforumstats = "yes";
 $use_wait = 1;
 $allow_block_hide = true; // Разрешить сворачивание блоков
 
-$ano_site_address = $_SERVER['HTTP_HOST'];
-$ano_site_host = $_SERVER['HTTP_HOST'];
+$ano_site_address = $_SERVER['HTTP_HOST'] ?? 'localhost';
+$ano_site_host = $_SERVER['HTTP_HOST'] ?? 'localhost';
 $ano_ignore_proto = 'ftp';
 $ano_white_list = '';
 $ano_set_nofollow = 0;

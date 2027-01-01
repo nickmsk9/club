@@ -105,4 +105,4 @@ if ($_POST["action"] == "email"){
     elseif (validemail($email))
         ajaxsucc("Вы можете использовать этот e-mail адрес", "294");
 }
-?> 
+?>

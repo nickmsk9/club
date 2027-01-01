@@ -1,4 +1,4 @@
-<?
+<?php
 $lang['block_rel'] = 'Новинки';
 $lang['comment'] = 'Комментарии : ';
 $lang['readfull'] = 'Читать далее ...';

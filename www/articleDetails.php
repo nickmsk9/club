@@ -1,4 +1,4 @@
-<?
+<?php
 
 # +
 # +---------------------------------+
@@ -20,7 +20,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST")
 	if($action == "newcomment")
 	{
 		$ch = sql_query("SELECT id FROM articles WHERE id = '".$id."' LIMIT 1") or sqlerr(__FILE__, __LINE__);
-		if(mysql_num_rows($ch) <> 1)
+		if(mysqli_num_rows($ch) <> 1)
 		{
 			stderr("Ошибка", "Этой статьи не существует");
 			die;
@@ -40,7 +40,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST")
 if((int)$_GET["comment"]  > 0 && $action == "deletecomment")
 {
 	$ch = sql_query("SELECT userid FROM article_comments WHERE id = '".((int)(0+$_GET["comment"]))."' AND articleid = '".(int)$_GET["article"]."' LIMIT 1") or sqlerr(__FILE__, __LINE__);
-	if(mysql_num_rows($ch) <> 1)
+	if(mysqli_num_rows($ch) <> 1)
 	{
 		stderr("Ошибка", "Этот комментарий не существует");
 		die;
@@ -58,12 +58,12 @@ if($id <= 0 ||!$id)
 }
 
 $aId = sql_query("SELECT a.*, u.class, u.username, (SELECT COUNT(id) FROM article_comments WHERE articleid = '".$id."') as comments FROM articles a LEFT JOIN users u ON u.id = a.userid WHERE a.id = '".$id."' LIMIT 1") or sqlerr(__FILE__, __LINE__);
-if(mysql_num_rows($aId) <> 1)
+if(mysqli_num_rows($aId) <> 1)
 {
 	stderr("Ошибка", "Этой статьи не существует");
 	die;
 }
-$aA = mysql_fetch_array($aId);
+$aA = mysqli_fetch_array($aId);
 
 //$aaCats = explode(",", $aA["categories"]);
 //foreach($aaCats as $c)
@@ -71,7 +71,7 @@ $aA = mysql_fetch_array($aId);
 //       $aC[] = $c;
 
 $row = sql_query("SELECT id, enname, name FROM article_categories WHERE id IN(".substr($aA["categories"], 1, -1).") ORDER BY id") or sqlerr(__FILE__, __LINE__);
-while($cats = mysql_fetch_array($row))
+while($cats = mysqli_fetch_array($row))
 {
 	$cat[$cats["id"]] = array (
 							"id" => $cats["id"],
@@ -96,7 +96,7 @@ jQuery(document).ready(function() {
  });
 
 </script>
-<?
+<?php
 begin_main_frame();
 
 $tab = "";
@@ -166,7 +166,7 @@ if ($aA["comments"] > 0)
 	list($pagertop, $pagerbottom, $limit) = pager($commentsPerPage, $aA["comments"], "articleDetails.php?article=".$id."&");
 	$com = sql_query("SELECT c.*, u.username, u.class, u.avatar FROM article_comments c LEFT JOIN users u ON u.id = c.userid WHERE c.articleid = '".$id."' ORDER BY c.added DESC " . $limit) or sqlerr(__FILE__, __LINE__);
 	print("<br /><table class=\"inlay\" width=\"100%\" align=\"center\">\n");
-	while ($c = mysql_fetch_assoc($com))
+	while ($c = mysqli_fetch_assoc($com))
 	{
 		print("<tr valign=\"top\">
 				<td width=\"63\">

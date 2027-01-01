@@ -228,7 +228,7 @@ if ($action == "viewmessage") {
         <TD align="right" colspan=2>[ <A href="message.php?action=deletemessage&id=<?=$pm_id?>">Удалить</A> ]<?=$reply?> [ <A href="message.php?action=forward&id=<?=$pm_id?>">Переслать</A> ]</TD>
         </TR>
 		</table>
-        <?
+        <?php
 		end_main_frame();
         stdfoot();
 }
@@ -292,16 +292,16 @@ if ($action == "sendmessage") {
         <INPUT name="subject" type="text" size="60" value="<?=$subject?>" maxlength="255"></TD>
         </TR>
         <tr><td <?=$replyto?" colspan=2":""?>>
-        <?
+        <?php
         textbbcode("message","msg","$body");
         ?>
 
         </td></tr>
         <tr>
-        <? if ($replyto) { ?>
+        <?php  if ($replyto) { ?>
         <td align=center><input type=checkbox name='delete' value='yes' <?=$CURUSER['deletepms'] == 'yes'?"checked":""?>>Удалить сообщение после ответа
         <input type=hidden name=origmsg value=<?=$replyto?>></td>
-        <? } ?>
+        <?php  } ?>
         <td align=center><input type=checkbox name='save' value='yes' <?=$CURUSER['savepms'] == 'yes'?"checked":""?>>Сохранить сообщение в отправленных</td></tr>
         <tr><td <?=$replyto?" colspan=2":""?> style=text-align:center;>
 		<input type=submit value="Отправить!" class="btn">
@@ -315,7 +315,7 @@ if ($action == "sendmessage") {
 		
 
         </div></td></tr></table>
-        <?
+        <?php
 		end_main_frame();
         stdfoot();
 }
@@ -354,7 +354,7 @@ if ($action == 'takemessage') {
         {
             $res2 = sql_query("SELECT * FROM blocks WHERE userid=$receiver AND blockid=" . $CURUSER["id"]) or sqlerr(__FILE__, __LINE__);
             if (mysqli_num_rows($res2) == 1)
-                sttderr("Отклонено", "Этот пользователь добавил вас в черный список.");
+                stderr("Отклонено", "Этот пользователь добавил вас в черный список.");
         }
         elseif ($user["acceptpms"] == "friends")
         {
@@ -434,9 +434,9 @@ if ($action == 'mass_pm') {
         <tr><td class=embedded><div align=center>
         <form id=message method=post action=<?=$_SERVER['PHP_SELF']?> name=message>
         <input type=hidden name=action value=takemass_pm>
-        <? if ($_SERVER["HTTP_REFERER"]) { ?>
+        <?php  if ($_SERVER["HTTP_REFERER"]) { ?>
         <input type=hidden name=returnto value="<?=htmlspecialchars($_SERVER["HTTP_REFERER"]);?>">
-        <? } ?>
+        <?php  } ?>
         <table border=1 cellspacing=0 cellpadding=5>
         <tr><td class=colhead colspan=2>Массовая рассылка для <?=$n_pms?> пользовате<?=($n_pms>1?"лей":"ля")?></td></tr>
         <TR>
@@ -466,7 +466,7 @@ if ($action == 'mass_pm') {
         </td>
         </tr>
 </table>
-        <?
+        <?php
 		end_main_frame();
         stdfoot();
 
@@ -700,7 +700,7 @@ if ($action == "forward") {
                 <TD colspan="2" align="center">Сохранить сообщение <INPUT type="checkbox" name="save" value="1"<?=$CURUSER['savepms'] == 'yes'?" checked":""?>>&nbsp;<INPUT type="submit" value="Переслать"></TD>
                 </TR>
 		</TABLE>
-                </FORM><?
+                </FORM><?php
 				end_main_frame();
                 stdfoot();
         }
@@ -716,11 +716,11 @@ if ($action == "forward") {
                         stderr($lang['error'], "У вас нет разрешения пересылать это сообщение.");
                 }
 
-                if (mysql_num_rows($res) == 0) {
+                if (mysqli_num_rows($res) == 0) {
                         stderr($lang['error'], "У вас нет разрешения пересылать это сообщение.");
                 }
 
-                $message = mysql_fetch_assoc($res);
+                $message = mysqli_fetch_assoc($res);
                 $subject = (string) $_POST['subject'];
                 $username = strip_tags($_POST['to']);
 

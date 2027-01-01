@@ -15,5 +15,3 @@ end_main_frame();
 stdfoot();
 
 ?>
-
-

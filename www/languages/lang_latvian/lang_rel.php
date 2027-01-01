@@ -1,4 +1,4 @@
-<?
+<?php
 $lang['block_rel'] = 'Jaunumi';
 $lang['comment'] = 'Kommentāri : ';
 $lang['readfull'] = 'Lasīt tālāk ...';

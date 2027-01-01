@@ -1,4 +1,4 @@
-<?
+<?php
 require_once("include/bittorrent.php");
 dbconn();
 loggedinorreturn();
@@ -12,4 +12,4 @@ sql_query("DELETE FROM comments WHERE id IN (".implode(", ", $_POST['delmp']).")
 
 //goback();
 header("Refresh: 0; url=/commentslast.php");
-?> 
+?>

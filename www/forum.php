@@ -502,7 +502,7 @@ function insert_compose_frame($id, $newtopic = true, $quote = false)
 
       @sql_query("INSERT INTO topics (userid, forumid, subject) VALUES($userid, $forumid, $subject)") or sqlerr(__FILE__, __LINE__);
 
-      $topicid = mysqli_insert_id() or stderr("Error", "No topic ID returned");
+      $topicid = database()->insert_id or stderr("Error", "No topic ID returned");
           }
     else
     {
@@ -533,7 +533,7 @@ function insert_compose_frame($id, $newtopic = true, $quote = false)
 	      loggedinorreturn();
 
 			@sql_query("INSERT INTO posts (topicid, userid, added, body) VALUES($topicid, $userid, $added, $body)") or sqlerr(__FILE__, __LINE__);
-			$postid = mysqli_insert_id() or die("Post id n/a");
+			$postid = database()->insert_id or die("Post id n/a");
 			update_topic_last_post($topicid);
 
 	}
@@ -695,10 +695,10 @@ function do_rate(rate,id,what) {
 		<tr>
 			<td align="left" width="80%" style="border:none;">
 			    <h1><a href="/forum" title="На главную форума">Форум</a> - <a href="/forum/view/forum/id<?php echo $forumid; ?>"><?php echo $forum; ?></a> - <?php echo htmlspecialchars($subject); ?></h1>
-</td> <? if ($CURUSER){ ?>
+</td> <?php  if ($CURUSER){ ?>
 			<td align="right" width="17%" style="border:none;">
 			<?php print(getRate($topicid,"topic")); visitorsHistory($topicid,5);?>
-			</td> <? } ?>
+			</td> <?php  } ?>
 		</tr>
 	</table><?php
 	$res = sql_query(
@@ -799,8 +799,8 @@ if (get_user_class() >= UC_SYSOP || !$locked && $CURUSER)
 <tr><td id="no_border">
 <center><form name='compose' id='compose' method='post' action='/forum'  enctype='multipart/form-data'>
 <input type="hidden" name="action" value="post" />
-<input type=hidden name=topicid value=<? echo $topicid;?>>
-<?
+<input type=hidden name=topicid value=<?php  echo $topicid;?>>
+<?php
 textbbcode("compose","body","", 1)
 ?>
 <center><input type=submit class=gobutton value="Добавить ответ">
@@ -809,7 +809,7 @@ textbbcode("compose","body","", 1)
 </form>
 </td></tr>
 </table>
-<?
+<?php
 print(visitorsList("<table width=\"100%\" class=\"tt\" cellpadding=\"5\">\n<tr> <td class=\"colhead\" colspan=\"12\"><b>Сейчас эту страницу просматривают </b></td></tr>
   <tr><td align=\"rowhead\" bgcolor=\"#F4F4F0\" colspan=\"3\"><div id=\"visitors\">[VISITORS]</div></td></tr></table>\n", $VISITORS));
 }
@@ -849,7 +849,7 @@ print(visitorsList("<table width=\"100%\" class=\"tt\" cellpadding=\"5\">\n<tr> 
 
 	    print("<form method=post action=forum?action=movetopic&topicid=$topicid>\n");
 	    print("<tr><td class=embedded>Переместить на:&nbsp;</td><td class=embedded><select name=forumid>");
-		$res = mysql_query("SELECT id, name FROM forums ORDER BY name") or sqlerr(__FILE__, __LINE__);
+		$res = sql_query("SELECT id, name FROM forums ORDER BY name") or sqlerr(__FILE__, __LINE__);
 	    while ($arr = mysqli_fetch_assoc($res))
 	      if ($arr["id"] != $forumid)
 	        print("<option value=" . $arr["id"] . ">" . $arr["name"] . "\n");
@@ -1053,7 +1053,7 @@ print(visitorsList("<table width=\"100%\" class=\"tt\" cellpadding=\"5\">\n<tr> 
  <tr><td id="no_border">
    <center><form name=edit id=edit method=post action="<?=$DEFAULTBASEURL?>/forum?action=editpost&postid=<?=$postid?>">
   <input type=hidden name=returnto value="<?=htmlspecialchars($HTTP_SERVER_VARS["HTTP_REFERER"])?>">
- <?
+ <?php
    textbbcode("edit","body",htmlspecialchars(unesc($arr["body"])));
    ?>
 <input type=submit class=gobutton value="Сохранить">
@@ -1061,7 +1061,7 @@ print(visitorsList("<table width=\"100%\" class=\"tt\" cellpadding=\"5\">\n<tr> 
 <input type="button" value="Смайлы2" onClick="javascript:winop2()" />
 </form>
    </td></tr>
-<?	end_main_frame();
+<?php 	end_main_frame();
        stdfoot();
 
   	die;
@@ -1479,7 +1479,7 @@ if ($action == "search") //-------- Action: Search
 }
 -->
 </style>
-<?
+<?php
 begin_frame("Поиск по форуму",70);
 ?>
 <center>
@@ -1490,7 +1490,7 @@ begin_frame("Поиск по форуму",70);
 			<input name="keywords" type="text" value="<?=$keywords?>" size="65" />
             <input type=submit value=Поиск class=gobutton>
     </form>
-<?
+<?php
 	end_frame();
 		$error = false;
 	$found = '';

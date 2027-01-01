@@ -76,5 +76,3 @@ send_mime_mail('AnimeClub Mail Robot',
  echo 'NO';
  }
 ?>
-
-

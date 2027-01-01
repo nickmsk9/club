@@ -1,4 +1,4 @@
-<?
+<?php
 
 # +
 # +---------------------------------+
@@ -50,7 +50,7 @@ function getMainForm($catArray, $data = array(), $error = "")
      <img src="pic/loading.gif" border="0" />
 </div>
 <br />
-	<?
+	<?php
 
 	tr("Предосмотр","<div id=\"preview\" style=\"width:100%;\"></div>",1);
 	print("</table></form>\n");
@@ -66,8 +66,8 @@ if ($_SERVER["REQUEST_METHOD"] == "POST")
 		
 		if(!is_array($categories))
 		{
-			$row = sql_query("SELECT id, name FROM article_categories ORDER BY id") or die(mysql_error());
-			while($cats = mysql_fetch_assoc($row))
+			$row = sql_query("SELECT id, name FROM article_categories ORDER BY id") or die(database()->error);
+			while($cats = mysqli_fetch_assoc($row))
 				$categories[] = array("id" => $cats["id"], "name" => $cats["name"]);
 		}
 
@@ -132,12 +132,12 @@ if ($_SERVER["REQUEST_METHOD"] == "POST")
 				die;
 			}
 			$aId = sql_query("SELECT id, userid FROM articles WHERE id = '".$id."' LIMIT 1");
-			if(mysql_num_rows($aId) <> 1)
+			if(mysqli_num_rows($aId) <> 1)
 			{
 				stderr("Ошибка", "Этой статьи не существует");
 				die;
 			}
-			$aIdA = mysql_fetch_array($aId);
+			$aIdA = mysqli_fetch_array($aId);
 			if($aIdA["userid"] <> $CURUSER["id"] && get_user_class() < UC_MODERATOR)
 			{
 				stderr("Ошибка", "Вы не имеите права редактировать эту статью!");
@@ -149,13 +149,13 @@ if ($_SERVER["REQUEST_METHOD"] == "POST")
 		
 		if($action == "edit")
 		{
-			sql_query("UPDATE articles SET text = ".$data["text"].", name = ".$data["name"].", categories = ',".$data["cat"].",', images = ".$data["images"].", mainimage = ".$data["mainimage"]." WHERE id = ".$id." LIMIT 1") or die(mysql_error());
+			sql_query("UPDATE articles SET text = ".$data["text"].", name = ".$data["name"].", categories = ',".$data["cat"].",', images = ".$data["images"].", mainimage = ".$data["mainimage"]." WHERE id = ".$id." LIMIT 1") or die(database()->error);
 			header("Location: $DEFAULTBASEURL/articleDetails.php?article=".$id);
 		}
 		else
 		{
-			sql_query("INSERT INTO articles (userid, name, text, categories, added, images, mainimage) VALUES ('".$CURUSER["id"]."', ".$data["name"].", ".$data["text"].", ',".$data["cat"].",', '".get_date_time()."', ".$data["images"].", ".$data["mainimage"].")") or die(mysql_error());
-			header("Location: $DEFAULTBASEURL/articleDetails.php?article=".mysql_insert_id());
+			sql_query("INSERT INTO articles (userid, name, text, categories, added, images, mainimage) VALUES ('".$CURUSER["id"]."', ".$data["name"].", ".$data["text"].", ',".$data["cat"].",', '".get_date_time()."', ".$data["images"].", ".$data["mainimage"].")") or die(database()->error);
+			header("Location: $DEFAULTBASEURL/articleDetails.php?article=".database()->insert_id);
 		}
 	}
  
@@ -167,8 +167,8 @@ if($action == "add")
 	$title = "Добавить статью";
 	stdhead($title);
 	begin_main_frame();
-	$row = sql_query("SELECT id, name FROM article_categories ORDER BY id") or die(mysql_error());
-	while($cats = mysql_fetch_assoc($row))
+	$row = sql_query("SELECT id, name FROM article_categories ORDER BY id") or die(database()->error);
+	while($cats = mysqli_fetch_assoc($row))
 		$catArray[] = array("id" => $cats["id"], "name" => $cats["name"], "checked" => false);
 	print(getMainForm($catArray));
 	end_main_frame();
@@ -184,12 +184,12 @@ elseif($action == "edit")
 		die;
 	}
 	$aId = sql_query("SELECT * FROM articles WHERE id = '".$id."' LIMIT 1");
-	if(mysql_num_rows($aId) <> 1)
+	if(mysqli_num_rows($aId) <> 1)
 	{
 		stderr("Ошибка", "Этой статьи не существует");
 		die;
 	}
-	$aIdA = mysql_fetch_array($aId);
+	$aIdA = mysqli_fetch_array($aId);
 	if($aIdA["userid"] <> $CURUSER["id"] && get_user_class() < UC_MODERATOR)
 	{
 		stderr("Ошибка", "Вы не имеите права редактировать эту статью!");
@@ -207,8 +207,8 @@ elseif($action == "edit")
 	
 	$curCats = explode(",", $aIdA["categories"]);
 	unset($cat);
-	$cat = sql_query("SELECT id, name FROM article_categories ORDER BY id") or die(mysql_error());
-	while($v = mysql_fetch_assoc($cat))
+	$cat = sql_query("SELECT id, name FROM article_categories ORDER BY id") or die(database()->error);
+	while($v = mysqli_fetch_assoc($cat))
 		$catA[] = array("id" => $v["id"], "name" => $v["name"], "checked" => (in_array($v["id"], $curCats) ? true : false));
 	
 	stdhead("Редактирование статьи");
@@ -228,19 +228,19 @@ elseif($action == "delete")
 		die;
 	}
 	$aId = sql_query("SELECT id, userid FROM articles WHERE id = '".$id."' LIMIT 1");
-	if(mysql_num_rows($aId) <> 1)
+	if(mysqli_num_rows($aId) <> 1)
 	{
     	stderr("Ошибка", "Этой статьи не существует");
 		die;
 	}
-	$aIdA = mysql_fetch_array($aId);
+	$aIdA = mysqli_fetch_array($aId);
 	if($aIdA["userid"] <> $CURUSER["id"] && get_user_class() < UC_MODERATOR)
 	{	
         stderr("Ошибка", "Вы не имеите права удалить эту статью!");
     	die;
 	}
         
-	sql_query("DELETE FROM articles WHERE id = ".$id." LIMIT 1") or die(mysql_error());
+	sql_query("DELETE FROM articles WHERE id = ".$id." LIMIT 1") or die(database()->error);
 	header("Location: $DEFAULTBASEURL/articles.php");
 }
 

@@ -1,18 +1,16 @@
- <?php
- //Srinivas Tamada http://9lessons.info
-//Load latest update 
-require_once 'include/bittorrent.php';
+<?php
+require_once __DIR__ . '/include/bittorrent.php';
 
 dbconn();
+loggedinorreturn();
 
 include_once 'include/Wall_Updates.php';
-include_once 'include/tolink.php';
 
-$Wall = new Wall_Updates();
+$Wall = new Wall_Updates(database());
 if(isSet($_POST['msg_id']))
 {
-$msg_id=mysql_real_escape_string($_POST['msg_id']);
-$data=$Wall->Delete_Update($CURUSER["id"],$msg_id);
+$msg_id = (int) ($_POST['msg_id'] ?? 0);
+$data=$Wall->deleteUpdate($CURUSER["id"],$msg_id);
 echo $data;
 
 }

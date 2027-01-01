@@ -18,47 +18,7 @@ jQuery(document).ready(function() {
  });
 
 </script>
-<?
-/*
-	begin_frame("Анкеты участниц конкурса \"Мисс AnimeClub.Lv 2011\"", true);
-	$mem_get_r = $mcache->get_value('konkurs');
-if ($mem_get_r === false) {
-$res1 = sql_query("SELECT COUNT(*) FROM konkurs"); 
-$row1 = mysql_fetch_array($res1); 
-$count = $row1[0]; 
-$mcache->cache_value('konkurs', $count, 3600);
-} else $count = $mem_get_r;
- 
-	$perpage = 9;
-	list($pagertop, $pagerbottom, $limit) = pager($perpage, $count, $_SERVER["PHP_SELF"] . "?" ); 
-
-	echo $pagertop; 
-	$res = sql_query("SELECT * FROM konkurs $limit") or sqlerr(__FILE__, __LINE__);
-	$perrow = 3; // Количество картинок в ряду
-	$i = 0;
-	echo '<table width="100%" cellspacing="5" cellpadding="5"><tr>';
-	while($row=mysql_fetch_array($res)){
-
-	echo "<td valign='center' align='center' class='brd' style='width:30%;padding:5px;'><noindex><a class=\"screen\" href=\"".$row['photo1']."\"  >
-	<img border=0 style='max-width:200px; max-height:160px' src=\"".$row['photo1']."\" /></a></noindex><br>
-	 ". htmlspecialchars_uni($row["name"]). " (".$row['age']." лет)";
-	 	
-	 echo " <br /> <a href='/anketa.php?id=".$row['id']."'>Смотреть</a>";
-	 echo "</td>";
-
-$i++;
-    if ($i == $perrow)
-      {
-        echo "</tr><tr>";
-        $i = 0;
-      }
-
-}
-echo '</tr></table>';
-    echo $pagerbottom; 
-end_frame();
-
-*/
+<?php
 begin_frame("Таблица лидеров голосования");
 
 print "<table width=\"100%\" id=\"no_border\" cellspacing=\"0\" cellpadding=\"8\"><tr><td><b>Место</b></td><td><b>Участница</b></td><td><b>Голосов</b></td>";
@@ -71,7 +31,7 @@ print "<table width=\"100%\" id=\"no_border\" cellspacing=\"0\" cellpadding=\"8\
 $res = sql_query("SELECT konkurs.id, konkurs.uid, konkurs.name, konkurs.age, konkurs.from , (SELECT COUNT(*) FROM vote WHERE konkurs.id = vote.anketid) as count ,
  users.id as uids, users.username, users.class FROM `konkurs` LEFT JOIN users ON konkurs.uid = users.id ORDER BY count DESC")or sqlerr(__FILE__, __LINE__);
     $vote_cache = array();
-    while ($cache_data = mysql_fetch_array($res))
+    while ($cache_data = mysqli_fetch_array($res))
         $vote_cache[] = $cache_data;
 
     cache_write("vote", $vote_cache);

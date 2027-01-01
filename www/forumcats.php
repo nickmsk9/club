@@ -73,16 +73,16 @@ function confirm_delete(id)
 {
    if(confirm('Вы уверены что хотите удалить категорию ?'))
    {
-      self.location.href='<? $PHP_SELF; ?>?act=del&id='+id;
+      self.location.href='<?php  $PHP_SELF; ?>?act=del&id='+id;
    }
 }
 //-->
 </script>
-<?
+<?php
 echo '<table width="100%"  border="0" align="center" cellpadding="2" cellspacing="0">';
 echo "<tr><td class=colhead align=left>Название</td><td class=colhead>Действие</td></tr>";
 $result = sql_query ("SELECT  * FROM overforums ORDER BY sort ASC");
-if ($row = mysql_fetch_array($result)) {
+if ($row = mysqli_fetch_array($result)) {
 do {
 
 
@@ -90,7 +90,7 @@ echo "<tr><td><a href=forum.php?action=forumview&forid=".$row["id"]."><b>".htmls
 echo "<td align=center nowrap><b><a href=\"".$PHP_SELF."?act=editforum&id=".$row["id"]."\">Редактировать</a>&nbsp;|&nbsp;<a href=\"javascript:confirm_delete('".$row["id"]."');\"><font color=red>Удалить</font></a></b></td></tr>";
 
 
-} while($row = mysql_fetch_array($result));
+} while($row = mysqli_fetch_array($result));
 } else {print "<tr><td>Sorry, no records were found!</td></tr>";}
 echo "</table>";
 ?>
@@ -108,9 +108,9 @@ echo "</table>";
     <td><b>Сортировка </td>
     <td>
     <select name=sort>
-    <?
+    <?php
 $res = sql_query ("SELECT sort FROM overforums");
-$nr = mysql_num_rows($res);
+$nr = mysqli_num_rows($res);
 	    $maxclass = $nr + 1;
 	  for ($i = 0; $i <= $maxclass; ++$i)
 	    print("<option value=$i>$i \n");
@@ -126,18 +126,18 @@ $nr = mysql_num_rows($res);
   </tr>
 </table>
 
-<?
+<?php
 
 print("<tr><td align=center colspan=1><form method=\"get\" action=\"forummanage.php#add\"></form><form method=\"get\" action=\"forummanage.php#add\"><input type=\"submit\" value=\"Форумы\" style='height: 18px' /></form></td></tr>\n");
 end_frame(); }?>
 
-<? if ($act == "editforum") {
+<?php  if ($act == "editforum") {
 
 //EDIT PAGE FOR THE FORUMS
 $id = 0+$_GET["id"];
 begin_frame("Edit Overforum");
 $result = sql_query ("SELECT * FROM overforums where id = '$id'");
-if ($row = mysql_fetch_array($result)) {
+if ($row = mysqli_fetch_array($result)) {
 
 // Get OverForum Name - To Be Written
 
@@ -157,9 +157,9 @@ do {
     <td><b>Сортировка </td>
     <td>
     <select name=sort>
-    <?
+    <?php
 $res = sql_query ("SELECT sort FROM overforums");
-$nr = mysql_num_rows($res);
+$nr = mysqli_num_rows($res);
 	    $maxclass = $nr + 1;
 	  for ($i = 0; $i <= $maxclass; ++$i)
 	    print("<option value=$i" . ($row["sort"] == $i ? " selected" : "") . ">$i \n");
@@ -175,14 +175,14 @@ $nr = mysql_num_rows($res);
   </tr>
 </table>
 
-<?
-} while($row = mysql_fetch_array($result));
+<?php
+} while($row = mysqli_fetch_array($result));
 } else {print "Sorry, no records were found!";}
 
 print("<tr><td align=center colspan=1><form method=\"get\" action=\"forumcats.php#add\"><input type=\"submit\" value=\"Вернуться\" style='height: 18px' /></form></td></tr>\n");
 end_frame(); }?>
 
-<?
+<?php
 end_main_frame();
 stdfoot();
 ?>

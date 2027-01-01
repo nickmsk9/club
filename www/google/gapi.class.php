@@ -274,6 +274,7 @@ class gapi
       $report_root_parameters[$key] = intval($open_search_result);
     }
     
+    $google_results = $xml->children('http://schemas.google.com/analytics/2009');
     $account_root_parameters['startDate'] = strval($google_results->startDate);
     $account_root_parameters['endDate'] = strval($google_results->endDate);
     
@@ -508,7 +509,7 @@ class gapi
     $response = curl_exec($ch);
     $code = curl_getinfo($ch,CURLINFO_HTTP_CODE);
     
-    curl_close($ch);
+    unset($ch);
     
     return array('body'=>$response,'code'=>$code);
   }

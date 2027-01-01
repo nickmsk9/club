@@ -67,7 +67,7 @@ while ($ct_a = mysqli_fetch_array($ct_r))
 <input type="text" size="60" name="email" id="email" onblur="signup_check('email'); return false;" required="required" /><div id="check_email"></div>
 </td></tr>
 <tr><td align="right" class="heading"><?=$lang['signup_gender'];?></td><td align=left><input type=radio name=gender value=1><?=$lang['signup_male'];?><input type=radio name=gender value=2><?=$lang['signup_female'];?></td></tr>
-<?
+<?php
 $year = "";
 $month = "";
 $day = "";
@@ -135,7 +135,7 @@ echo '<tr><td align="right" class="heading">Код</td><td>
 
 </table>
 </form>
-<?
+<?php
 print("<div id='loading-layer'></div>");
 end_main_frame();
 stdfoot();

@@ -1,4 +1,4 @@
-<?
+<?php
 require_once("include/bittorrent.php");
 dbconn();
 GLOBAL $SITENAME ;
@@ -23,7 +23,7 @@ print ("<table border='0' cellspacing='0' width='100%' cellpadding='5'>
 if ($count)
 {
 
-   while(list($id, $userid, $added, $body, $subject,$comments) = mysql_fetch_array($resource))
+   while(list($id, $userid, $added, $body, $subject,$comments) = mysqli_fetch_array($resource))
    {
 
      $date = date("d.m.Y",strtotime($added));

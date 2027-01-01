@@ -21,16 +21,16 @@ if (!file_exists(dirname(__FILE__)."/themes/".$theme."/announcements".$rtl.".css
 $extra = "";
 
 if (!empty($userid)) {
-	$extra = "`to` = '".mysql_real_escape_string($userid)."'";
+	$extra = "`to` = '".database()->real_escape_string($userid)."'";
 }
 
 $sql = ("select id,announcement,time,`to` from cometchat_announcements where ".$extra." order by id desc limit ".$noOfAnnouncements);
-$query = mysql_query($sql);
-if (defined('DEV_MODE') && DEV_MODE == '1') { echo mysql_error(); }
+$query = sql_query($sql);
+if (defined('DEV_MODE') && DEV_MODE == '1') { echo database()->error; }
 
 $announcementdata = '';
 
-while ($announcement = mysql_fetch_array($query)) {
+while ($announcement = mysqli_fetch_array($query)) {
     
 	$time = gmdate("d.m H:i",$announcement['time'] + ($CURUSER["timezone"] + $CURUSER['dst']) * 60);
 

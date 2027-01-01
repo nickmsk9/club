@@ -1,4 +1,4 @@
-<?
+<?php
 require "include/bittorrent.php";
 
 dbconn(false);
@@ -30,7 +30,7 @@ stdhead("Смена класса");
 <input type=hidden name='returnto' value='user/id<?=$CURUSER['id']?>'> <!-- Change to any page you want -->
 <table width=150 border=2 cellspacing=5 cellpadding=5>
 <tr><td>Класс</td><td align=left><select name=class> <!-- Populate drop down box with all lower classes -->
-<?
+<?php
 foreach (array_filter(array_keys(trackerClasses()), "canAssignClass") as $i)
 print("<option value=$i" .">" . get_user_class_name($i) . "\n");
 ?>
@@ -40,6 +40,6 @@ print("<option value=$i" .">" . get_user_class_name($i) . "\n");
 </form>
 </table>
 <br />
-<?
+<?php
 stdfoot();
 ?>

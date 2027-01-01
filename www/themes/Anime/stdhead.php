@@ -44,7 +44,7 @@ gzip(true);
  <div id="message_box"><img id="close_message" style="float:right;cursor:pointer"  src="<?=$DEFAULTBASEURL?>/pic/12-em-cross.png" />
        <a href="<?=$DEFAULTBASEURL?>/message.php"><font color=#e30e2c><?=sprintf($lang['new_pms'],$unread)?></font></a>
                    </div>
-      <?
+      <?php
     } 
 $uped = mksize($CURUSER['uploaded']);
 $downed = mksize($CURUSER['downloaded']);
@@ -82,9 +82,9 @@ $ratio = "---";
 <a href="http://vkontakte.ru/animeclublv" target="_blank"><img src="<?=$DEFAULTBASEURL?>/pic/vkont.png" alt="" title="<?=$lang['vkontakte']?>" class="brd" /></a>&nbsp;
 <a href="http://<?php echo $_SERVER['HTTP_HOST']; ?>/forum/view/topic/id1492&amp;page=1"><img src="<?=$DEFAULTBASEURL?>/pic/cash.png" alt="" title="<?=$lang['helpus']?>" class="brd" /></a>&nbsp;
 <a href="http://<?php echo $_SERVER['HTTP_HOST']; ?>/forum/view/topic/id1578&amp;page=1"><img src="<?=$DEFAULTBASEURL?>/pic/info.png" alt="" title="<?=$lang['how_to']?>" class="brd" /></a>&nbsp;
-<? if ($CURUSER) { ?>
+<?php  if ($CURUSER) { ?>
 <a href="<?=$DEFAULTBASEURL?>/logout.php"><img src="<?=$DEFAULTBASEURL?>/pic/exit.png" alt="" title="<?=$lang['logout']?>" class="brd" /></a>
-<? } ?>
+<?php  } ?>
 </div>
 </div></noindex>
 
@@ -93,10 +93,10 @@ $ratio = "---";
 <table width="1000px" align="center" border="0" cellspacing="0" cellpadding="0"><tr><td class="t_space"></td>
 
 <td class="brd" width="270px" style="padding:6px;">
-<? if ($CURUSER) { ?>
+<?php  if ($CURUSER) { ?>
 <table width="270px" border="0" cellspacing="0" cellpadding="0"><tr><td class="c_1">&nbsp;</td><td class="c_2">&nbsp;</td><td class="c_3">&nbsp;</td></tr><tr><td class="c_l">&nbsp;</td><td id="table_color" class="brd">
 <table width="100%" border="0" cellspacing="0" cellpadding="0" class="user"><tr><td class="brd">
-<? 
+<?php
 $currentdate = date("Y-m-d");
 
 // Убедись, что переменные существуют
@@ -112,7 +112,7 @@ print "<font color=\"#c26458\">".$lang['ratio'].":</font>&nbsp;&nbsp;<font color
 <font color=\"#c26458\">Репутация:</font>&nbsp;&nbsp;&nbsp;<font color=\"#000000\">".$CURUSER['karma']."</font>";
 ?>
 </td><td class="brd">
-<?
+<?php
 print ("<center>".$lang['welcome_back'].( $CURUSER ? "<nobr><a href=\"$DEFAULTBASEURL/user/id" . $CURUSER["id"] . "\">" . get_user_class_color($CURUSER["class"],$CURUSER["username"]) . "</a></nobr>" : "гость" ) ."");  
 print ("<br /><a href=\"$DEFAULTBASEURL/my.php\"><img src=\"" . ( $CURUSER["avatar"] ? $CURUSER["avatar"] : "$DEFAULTBASEURL/themes/$ss_uri/images/default_avatar.gif" ) . "\" width=\"86px\" height=\"86px\" title=\"Это мой аватар . Я горжусь им .\" title=\"Это мой аватар . Я горжусь им .\" border=\"0\" /></a></center>");
 ?>
@@ -120,12 +120,12 @@ print ("<br /><a href=\"$DEFAULTBASEURL/my.php\"><img src=\"" . ( $CURUSER["avat
 </table>
 
 
-<? } else { ?>
+<?php  } else { ?>
 <form style="padding-top:20px;" method="post" action="<?=$DEFAULTBASEURL?>/takelogin.php"><table width="300" border="0" cellspacing="0" cellpadding="0" align="center"><tr><td class="f_u"><?=$lang['username'];?>:</td><td class="form_1"><input id="form_1" type="text" size="20" name="username" required="required" /></td></tr>
 <tr><td class="f_p"><?=$lang['password'];?>:</td><td class="form_2"><input id="form_2" type="password" size="20" name="password" required="required" /><input type="submit" value="" class="log_btn"/></td></tr></form>
 <tr><td colspan="2" class="link_form"><div id="link_form"><a href="<?=$DEFAULTBASEURL?>/signup.php"><?=$lang['signup']?></a>&nbsp; &nbsp; 
 &nbsp;<a href="<?=$DEFAULTBASEURL?>/recover.php"><?=$lang['lost_paswd']?></a></div></td></tr></table>
-<? } ?>  
+<?php  } ?>
 </td>
 
 <td class="brd" align="center"><a href="<?php echo $DEFAULTBASEURL;?>" title="<?=$SITENAME?>"><div class="name">&nbsp;</div></a>
@@ -144,16 +144,16 @@ print ("<br /><a href=\"$DEFAULTBASEURL/my.php\"><img src=\"" . ( $CURUSER["avat
 <?php if(!$CURUSER)
 { ?>
 <a class="menu_text" href="<?=$DEFAULTBASEURL?>/signup.php" title="Регистрация"><b>Регистрация</b></a>&nbsp;
-<? } ?>
+<?php  } ?>
 <a class="menu_text" href="<?=$DEFAULTBASEURL?>/browse" title="<?=$lang['browse_a']?>"><?=$lang['browse']?> / Поиск</a>&nbsp;
 <a class="menu_text" href="<?=$DEFAULTBASEURL?>/blogs.php" title="Блоги">Блоги</a>&nbsp;
 <a class="menu_text" href="<?=$DEFAULTBASEURL?>/forum" title="<?=$lang['forum_a']?>"><?=$lang['forum']?></a>&nbsp;
 <!--<a class="menu_text" href="<?=$DEFAULTBASEURL?>/articles.php" title="<?=$lang['articles_a']?>"><?=$lang['articles']?></a>-->&nbsp;
-<? if ($CURUSER){?>
+<?php  if ($CURUSER){?>
 
 <!--<a class="menu_text" href="<?=$DEFAULTBASEURL?>/vip_donate.php" title="Покупка VIP аккаунтов / Пожертвование"><b>VIP</b></a>&nbsp;-->
 <a class="menu_text" href="<?=$DEFAULTBASEURL?>/vip_shop.php" title="Пожертвование / VIP Магазин"><b>VIP / Donate</b></a>&nbsp;
-<a class="menu_text" href="<?=$DEFAULTBASEURL?>/upload.php" title="<?=$lang['upload_new_a']?>"><?=$lang['upload_new']?></a>&nbsp;<?
+<a class="menu_text" href="<?=$DEFAULTBASEURL?>/upload.php" title="<?=$lang['upload_new_a']?>"><?=$lang['upload_new']?></a>&nbsp;<?php
 }?>
 <a class="menu_text" href="<?=$DEFAULTBASEURL?>/topten.php" title="<?=$lang['topten']?>"><?=$lang['topten']?></a>&nbsp;
 
@@ -168,7 +168,7 @@ $w = "width=\"1000px\"";
 <table <?=$w; ?>  border="0" cellspacing="0" cellpadding="0" align="center"><tr><td class="brd">
 <!--CONTENT-->
 <table width="100%" border="0" cellspacing="0" cellpadding="0" align="center"><tr><td id="foot_bg">&nbsp;</td>
-<? $fn = substr($_SERVER['PHP_SELF'], strrpos($_SERVER['PHP_SELF'], "/") + 1); ?>
+<?php  $fn = substr($_SERVER['PHP_SELF'], strrpos($_SERVER['PHP_SELF'], "/") + 1); ?>
 <td align="center" valign="top" id="main" style="padding-top: 5px; padding-bottom: 5px">
 <?php
 
@@ -191,7 +191,7 @@ if (isset($CURUSER) && is_array($CURUSER) && isset($CURUSER['leechwarn']) && $CU
 
 
 <br>
-<?
+<?php
  show_blocks('c');
  
  show_blocks('l');

@@ -1,4 +1,4 @@
-<?
+<?php
 require_once("include/bittorrent.php");
 
 dbconn(false);
@@ -9,7 +9,7 @@ stdhead("Мои торренты",'all');
 begin_main_frame();
 $where = "WHERE owner = " . $CURUSER["id"] . " AND banned != 'yes'";
 $res = sql_query("SELECT COUNT(*) FROM torrents $where");
-$row = mysql_fetch_array($res);
+$row = mysqli_fetch_array($res);
 $count = $row[0];
 
 if (!$count) {
@@ -21,7 +21,7 @@ else {
 ?>
 <table class="embedded" cellspacing="0" cellpadding="3" width="100%">
 <tr><td class="colhead" align="center" colspan="12">Мои торренты</td></tr>
-<?
+<?php
 
 	list($pagertop, $pagerbottom, $limit) = pager(20, $count, "mytorrents.php?");
 $res = array();
@@ -29,7 +29,7 @@ $res = array();
         $query = "SELECT torrents.* FROM torrents $where ORDER BY id DESC $limit";
 
 	$result_res = sql_query($query) or sqlerr(__FILE__, __LINE__);
-	while ($result_row = mysql_fetch_assoc($result_res))
+	while ($result_row = mysqli_fetch_assoc($result_res))
 	{
 		$res[]=$result_row;
 		$torrents_name[]=$result_row["name"];

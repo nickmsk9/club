@@ -4,19 +4,14 @@
 require_once 'include/bittorrent.php';
 
 dbconn();
+loggedinorreturn();
 include_once 'include/Wall_Updates.php';
-include_once 'include/tolink.php';
-include_once 'include/htmlcode.php';
 include_once 'include/textlink.php';
 
-$Wall = new Wall_Updates();
+$Wall = new Wall_Updates(database());
 
-if (isset($_POST['msg_id'])) {
-    global $mysqli;
-    $msg_id = mysqli_real_escape_string(
-        $mysqli,
-        filter_input(INPUT_POST, 'msg_id', FILTER_SANITIZE_STRING)
-    );
+$msg_id = filter_input(INPUT_POST, 'msg_id', FILTER_VALIDATE_INT);
+if ($msg_id > 0) {
     $x = 0;
     include_once('load_comments.php');
 }

@@ -1,38 +1,12 @@
 <?php
 declare(strict_types=1);
-require_once dirname(__DIR__, 2) . '/include/bittorrent.php';
+if (PHP_SAPI !== 'cli') {
+    http_response_code(404);
+    exit;
+}
+require_once dirname(__DIR__) . '/include/bittorrent.php';
 
 dbconn();
-
-//delete inactive user accounts
-/*$secs = 92*86400;
-$dt = sqlesc(get_date_time(gmtime() - $secs));
-$maxclass = UC_POWER_USER;
-$res = sql_query("SELECT id, username FROM users WHERE status='confirmed' AND class <= $maxclass AND last_access < $dt AND last_access <> '0000-00-00 00:00:00'") or sqlerr(__FILE__,__LINE__);
-while ($arr = mysql_fetch_assoc($res)) {
-    sql_query("DELETE FROM users WHERE id = ".sqlesc($arr["id"])) or sqlerr(__FILE__,__LINE__);
-    sql_query("DELETE FROM messages WHERE receiver = ".sqlesc($arr["id"])) or sqlerr(__FILE__,__LINE__);
-    sql_query("DELETE FROM friends WHERE userid = ".sqlesc($arr["id"])) or sqlerr(__FILE__,__LINE__);
-    sql_query("DELETE FROM friends WHERE friendid = ".sqlesc($arr["id"])) or sqlerr(__FILE__,__LINE__);
-    sql_query("DELETE FROM blocks WHERE userid = ".sqlesc($arr["id"])) or sqlerr(__FILE__,__LINE__);
-    sql_query("DELETE FROM blocks WHERE blockid = ".sqlesc($arr["id"])) or sqlerr(__FILE__,__LINE__);
-    sql_query("DELETE FROM peers WHERE userid = ".sqlesc($arr["id"])) or sqlerr(__FILE__,__LINE__);
-    sql_query("DELETE FROM readtorrents WHERE userid = ".sqlesc($arr["id"])) or sqlerr(__FILE__,__LINE__);
-    sql_query("DELETE FROM checkcomm WHERE userid = ".sqlesc($arr["id"])) or sqlerr(__FILE__,__LINE__);
-    write_log("Пользователь $arr[id] ($arr[name]) был удален системой . Не посещал сайт 92 днея .","","tracker");
-}*/
-
-// email sender
-/*
-$secs = 30*86400;
-$dt = sqlesc(get_date_time(gmtime() - $secs));
-$res = sql_query("SELECT id , username , email FROM users WHERE last_access < $dt AND last_access <> '0000-00-00 00:00:00'") or sqlerr(__FILE__,__LINE__);
-while ($arr = mysql_fetch_assoc($res)) {
-    $msg = "Добрый день ! <br /> Вы получили это письмо , так как являтесь пользователем на сайте <a href=http://www.animeclub.lv>AnimeClub.Lv</a> и не посещали его больше чем 30 дней. <br /> Ваш логин - ".$arr['username']." <br /> Ваш пароль - <i>неуказывается</i> . <br /> Если Вы забыли пароль , воспользуйтесь формой восстановления пароля - http://www.animeclub.lv/recover.php .";
-    @sent_mail($arr['email'],$SITENAME,$SITEEMAIL,$SITENAME.' - Напоминает',$msg);
-    write_log("Пользователю ".$arr['username']." был отправлен э-маил . Не посещал сайт $dt дней .","","tracker");
-}
-*/
 
 // delete unconfirmed users if timeout.
 $deadtime = TIMENOW - $signup_timeout;

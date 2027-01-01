@@ -1,4 +1,4 @@
-<?
+<?php
 $lang['title'] = 'Anime Torrent Trekers . Lejuplādēt anime torrentus bez maksas . Anime Forums , Čats , afišas . ';
 $lang['welcome_back'] = 'Sveiki ,';
 $lang['ratio'] = 'Ratio';

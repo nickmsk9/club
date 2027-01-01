@@ -8,12 +8,12 @@ if($CURUSER['class']<UC_SYSOP)die();
 
 if(isset($_GET['del'])){
 	$del = (int) $_GET['del'];
-	mysql_query("DELETE FROM hackers WHERE id=".$del);
+	sql_query("DELETE FROM hackers WHERE id=".$del);
 	header("Location: /hackers.php");exit;
 }
 
 if(isset($_GET['truncate2'])){
-	mysql_query("TRUNCATE TABLE hackers");
+	sql_query("TRUNCATE TABLE hackers");
 	header("Location: /hackers.php");exit;
 }
 
@@ -22,7 +22,7 @@ stdhead("Хакеры");
 begin_main_frame("Хакеры");
 
 $q = sql_query("SELECT COUNT(*) FROM hackers");
-$q = mysql_fetch_row($q);
+$q = mysqli_fetch_row($q);
 $count = $q[0];
 
 if($count==0){
@@ -49,15 +49,15 @@ $q = sql_query("SELECT * FROM hackers ORDER BY id ".$limit);
 $allips = array();
 
 
-while($row = mysql_fetch_assoc($q)){
+while($row = mysqli_fetch_assoc($q)){
 	$ip=$row['ip'];
 	$addusers = array();	
 
-	$a = sql_query("SELECT users.id FROM users WHERE users.ip ='".$ip."' UNION SELECT userid AS id FROM peers WHERE peers.ip = '".$ip."'  ") or die(mysql_error());
-	if(mysql_num_rows($a)>0){
+	$a = sql_query("SELECT users.id FROM users WHERE users.ip ='".$ip."' UNION SELECT userid AS id FROM peers WHERE peers.ip = '".$ip."'  ") or die(database()->error);
+	if(mysqli_num_rows($a)>0){
 		$ip = "<a href=/usersearch.php?ip=".$ip." style=\"color:red;\">".$ip."</a>";
-		while($u=mysql_fetch_assoc($a)){
-			$k = sql_query("SELECT username,class FROM users WHERE id=".$u['id']);$k = mysql_fetch_assoc($k);
+		while($u=mysqli_fetch_assoc($a)){
+			$k = sql_query("SELECT username,class FROM users WHERE id=".$u['id']);$k = mysqli_fetch_assoc($k);
 			$addusers[] = '<a href="user/id'.$u['id'].'">'.get_user_class_color($k['class'],$k['username']).'</a>';
 		}
 	}else{

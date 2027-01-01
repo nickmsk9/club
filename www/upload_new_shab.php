@@ -1,4 +1,4 @@
-<?
+<?php
 require_once("include/bittorrent.php");
 global $lang;
 $charset = isset($lang['language_charset']) ? $lang['language_charset'] : 'UTF-8';
@@ -54,7 +54,7 @@ function ch_var(chk, id)
 }
 
 </script>
-<?
+<?php
 $shab_tags = (isset($form_add['tags']) ? $form_add['tags'] : '');
 if ($_GET['cats']=='AMV') {
 $shab .=<<<HTML

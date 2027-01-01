@@ -19,7 +19,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
 		die();
 	}
 	$res = sql_query("SELECT * FROM bonus WHERE id = $id") or sqlerr(__FILE__,__LINE__);
-	$arr = mysql_fetch_array($res);
+	$arr = mysqli_fetch_array($res);
 	$points = $arr["points"];
 	$type = $arr["type"];
 	if ($CURUSER["bonus"] < $points) {
@@ -102,7 +102,7 @@ function send(){
 <br />
 <div id="ajax">
 <table class="embedded" border="0" cellspacing="0" cellpadding="5">
-<?
+<?php
 	$my_points = $CURUSER["bonus"];
 	$res = sql_query("SELECT * FROM bonus") or sqlerr(__FILE__,__LINE__);
 	$output = '';
@@ -128,7 +128,7 @@ function send(){
 	</form>
 </table>
 </div>
-<?
+<?php
 end_main_frame();
 stdfoot();
 }

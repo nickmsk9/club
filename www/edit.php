@@ -39,7 +39,7 @@ jQuery('#descr').markItUp(mySettings);
 			<span style="cursor: pointer;" onclick="javascript: show_hide('s')">
 			<b><font color="blue"><u>[Подсказки]</u></font></b></span>
 			<span id="ss" style="display: none;">
-			<?
+			<?php
 			begin_frame('Подсказка по описанию');
 begin_table();
 ?> 
@@ -52,7 +52,7 @@ begin_table();
 <p>В полях "Постер" и "Скриншоты" указывайте ссылки на картинки со стороннего фото-хостинга. Ссылка должна выглядеть примерно так - http://<?php echo $_SERVER['HTTP_HOST']; ?>/poster.jpg</p>
 
 
-<?
+<?php
 end_table();
 end_frame();
 
@@ -87,12 +87,12 @@ begin_table();
 <img src="/pic/thq/ssub_eng.png" alt="Изображение"> - *ssub_eng*<br>
 <img src="/pic/thq/ssub_lv.png" alt="Изображение"> - *ssub_lv*<br>
 <img src="/pic/thq/ssub_other.png" alt="Изображение"> - *ssub_other*
-</td></tr><?
+</td></tr><?php
 end_table();
 end_frame();
 ?>
 			</span>
-<?
+<?php
 if (!classAllows('edit', (int)$row['owner'])) {
 
     stdmsg(isset($lang['error']) ? $lang['error'] : 'Ошибка', 'Вы не можете редактировать этот торрент.');
@@ -116,7 +116,7 @@ else
 
 	//textbbcode("edit","descr",htmlspecialchars($row["ori_descr"]));
 	?>
-<?
+<?php
 	print("</td></tr>\n");
 	tr($lang['scrshot'], "<input type=\"text\" value=\"" . htmlspecialchars($row["screen1"]) . "\" name=screen1 size=80> <br />", 1);
 	tr($lang['scrshot'], "<input type=\"text\" value=\"" . htmlspecialchars($row["screen2"]) . "\" name=screen2 size=80> <br />", 1);
@@ -153,7 +153,7 @@ else
           })(jQuery);
       </script>
 
-  <?
+  <?php
   $s = '<input type="hidden" name="oldtags" value="' . htmlspecialchars($row["tags"]) . '"><input type="text" id="tags" name="tags" value="'. htmlspecialchars($row["tags"]).'"'.($add_tag ? "" : " readonly=\"readonly\"").'>';
   $s .= '<div id="from">';
   $tags = taggenrelist($row["category"]);

@@ -1,4 +1,4 @@
-<?
+<?php
 //
 // Author: TracKer
 // E-Mail: tracker2k@gmail.com
@@ -225,5 +225,5 @@ $d_w=$digits_ini[$postfix."_w"];
 imagecopy($img, $digits_img, $counter_x, $download_y, $d_x, 0, $d_w, imagesy($digits_img));
 header("Content-type: image/png");
 imagepng($img);
-imagedestroy($img);
+unset($img);
 ?>

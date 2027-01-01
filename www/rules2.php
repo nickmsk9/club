@@ -1,4 +1,4 @@
-<?
+<?php
 require "include/bittorrent.php";
 
 gzip();
@@ -15,7 +15,7 @@ begin_main_frame();
 
 
 
-<? begin_frame("Загрузка торрентов"); ?>
+<?php  begin_frame("Загрузка торрентов"); ?>
 <ul>
 
 <b>На АнимеКлабе у каждого пользователя есть право загружать свои торренты, пока он придерживается пары простых правил.:</b>
@@ -33,7 +33,7 @@ begin_main_frame();
 <li>	<a href=http://www.animeclub.lv/forum/view/topic/id1514>Растановка значков в описании торрента</a> </li>
 
 
-<? end_frame();
+<?php  end_frame();
 
 
 

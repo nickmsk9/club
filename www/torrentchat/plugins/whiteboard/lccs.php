@@ -173,7 +173,7 @@ class RTCSession {
 
     function invalidate($baseURL, $authToken, $authHeaders) {
         $data = "action=delete&instance={$this->instance}&{$authToken}";
-        $res = RTC::http_post("${baseURL}app/session", $data, $authHeaders);
+        $res = RTC::http_post("{$baseURL}app/session", $data, $authHeaders);
 
         if (RTC::$DEBUG)
             echo $res;
@@ -225,6 +225,7 @@ class RTCItem {
  *
  */
 class RTCAccount {
+    public $roomInstance, $authHeaders;
     const ROOM_ITEMS = "meetings";
     const TEMPLATE_ITEMS = "templates";
 
@@ -365,7 +366,7 @@ class RTCAccount {
     function deleteTemplate($t, $list = FALSE) {
         if ($t == null)
             throw new RTCError("parameter-required");
-        return delete($t, RTCAccount::TEMPLATE_ITEMS, $list);
+        return $this->delete($t, RTCAccount::TEMPLATE_ITEMS, $list);
     }
 
     //
@@ -425,8 +426,8 @@ class RTCAccount {
                 $nodes = array (
                     $nodes
                 );
-            while (list ($i, $n) = each($nodes)) {
-                $params .= "&node={$v}";
+            foreach ($nodes as $i => $n) {
+                $params .= "&node={$n}";
             }
         }
         $data = "&instance=$instance&action=subscribe&$params&$this->authToken";
@@ -444,7 +445,7 @@ class RTCAccount {
                 $nodes = array (
                     $nodes
                 );
-            while (list ($i, $n) = each($nodes)) {
+            foreach ($nodes as $i => $n) {
                 $params .= "&node={$n}";
             }
         }
@@ -507,13 +508,13 @@ class RTCAccount {
     //
     function fetchItems($room, $coll, $node, $items = null) {
         $instance = str_replace("#room#", $room, $this->roomInstance);
-        $params = "instance={$instance}&collection=${coll}&node={$node}";
+        $params = "instance={$instance}&collection={$coll}&node={$node}";
         if ($items != null) {
             if (!is_array($items))
                 $items = array (
                     $items
                 );
-            while (list ($i, $it) = each($items)) {
+            foreach ($items as $i => $it) {
                 $params .= "&item={$it}";
             }
         }
@@ -629,7 +630,7 @@ class RTC {
     public static $USE_CURL = true;
     public static $VERSION = '$Revision: #1 $ - $Date: 2010/07/26 $';
 
-    function http_get($url, $headers = null) {
+    static function http_get($url, $headers = null) {
         if (RTC::$DEBUG) {
             echo "http_get: {$url}\n";
             if ($headers != null)
@@ -656,7 +657,7 @@ class RTC {
             else
                 $status = $error;
 
-            curl_close($req);
+            unset($req);
 
             if ($error != "" && $status != 200)
                 throw new RTCError($error);
@@ -704,7 +705,7 @@ class RTC {
         }
     }
 
-    function http_post($url, $params, $headers = null) {
+    static function http_post($url, $params, $headers = null) {
         
         
         if (is_array($params))
@@ -743,7 +744,7 @@ class RTC {
             else
                 $status = $error;
 
-            curl_close($req);
+            unset($req);
 
             if ($error != "" && $status != 200)
                 throw new RTCError($error);
@@ -792,7 +793,7 @@ class RTC {
         return $resp;
     }
 
-    function array_toXML($a, $root = null) {
+    static function array_toXML($a, $root = null) {
         $result = '';
         if ($root != null) {
             if ($root == 'item') {
@@ -928,7 +929,7 @@ if (!isset($_SERVER['QUERY_STRING'])) {
   $password = array_shift($args);
 
   $host = rtrim($host, '/');
-  $accountURL = "{$host}/${accountName}";
+  $accountURL = "{$host}/{$accountName}";
 
   try {
     $am = new RTCAccount($accountURL);
@@ -1053,4 +1054,4 @@ if (!isset($_SERVER['QUERY_STRING'])) {
   }
 }
 
-?>
+?>

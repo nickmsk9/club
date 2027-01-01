@@ -1,4 +1,4 @@
-<?
+<?php
 require_once("include/bittorrent.php");
 
 $action = $_GET["action"];
@@ -18,7 +18,7 @@ if ($action == "add")
   	if($_POST["gid"] > 0){
   $albumid = 0 + $_POST["gid"];
 $res = sql_query("SELECT * FROM album WHERE id = ".sqlesc($albumid)."") or sqlerr(__FILE__,__LINE__);
-$arr = mysql_fetch_array($res);
+$arr = mysqli_fetch_array($res);
 if (!$arr)
 stderr($lang['error'], "Нет такой фотографии!!!");
 $name = $arr[0];
@@ -31,7 +31,7 @@ $torrentid = 0;
 	  if (!is_valid_id($torrentid))
 			stderr($lang['error'], $lang['invalid_id']);
 		$res = sql_query("SELECT name FROM torrents WHERE id = $torrentid") or sqlerr(__FILE__,__LINE__);
-		$arr = mysql_fetch_array($res);
+		$arr = mysqli_fetch_array($res);
 		if (!$arr)
 		  stderr($lang['error'], $lang['no_torrent_with_such_id']);
 		$name = $arr[0];
@@ -44,7 +44,7 @@ $torrentid = 0;
 	      $CURUSER["id"] . ",$torrentid, '" . get_date_time() . "', " . sqlesc($text) .
 	       "," . sqlesc($text) . "," . sqlesc(getip()) . ",$albumid)")or sqlerr(__FILE__,__LINE__);
 
-	  $newid = mysql_insert_id();
+	  $newid = database()->insert_id;
   	if(!$_POST["gid"]){
 	  sql_query("UPDATE torrents SET comments = comments + 1 WHERE id = $torrentid");
   	}
@@ -61,7 +61,7 @@ $torrentid = 0;
 		stderr($lang['error'], $lang['invalid_id']);
 
 	$res = sql_query("SELECT name FROM torrents WHERE id = $torrentid") or sqlerr(__FILE__,__LINE__);
-	$arr = mysql_fetch_array($res);
+	$arr = mysqli_fetch_array($res);
 	if (!$arr)
 	  stderr($lang['error'], $lang['no_torrent_with_such_id']);
 
@@ -73,25 +73,25 @@ $torrentid = 0;
 	<table class=main border=0 cellspacing=0 cellpadding=3>
 	<tr>
 	<td class="colhead">
-<?
+<?php
 	print("".$lang['add_comment']." к \"" . htmlspecialchars($arr["name"]) . "\"");
 ?>
 	</td>
 	</tr>
 	<tr>
 	<td>
-<?
+<?php
 	textbbcode("comment","text","");
 ?>
 	</td></tr></table>
-<?
+<?php
 	//print("<textarea name=\"text\" rows=\"10\" cols=\"60\"></textarea></p>\n");
 	print("<p><input type=\"submit\" value=\"Добавить\" /></p></form>\n");
 
 	$res = sql_query("SELECT comments.id, text, comments.ip, comments.added, username, title, class, users.id as user, users.avatar, users.donor, users.enabled, users.warned, users.parked FROM comments LEFT JOIN users ON comments.user = users.id WHERE torrent = $torrentid ORDER BY comments.id DESC LIMIT 5");
 
 	$allrows = array();
-	while ($row = mysql_fetch_array($res))
+	while ($row = mysqli_fetch_array($res))
 	  $allrows[] = $row;
 
 	if (count($allrows)) {
@@ -109,7 +109,7 @@ elseif ($action == "quote")
 		stderr($lang['error'], $lang['invalid_id']);
 
   $res = sql_query("SELECT c.*, t.name, t.id AS tid, u.username FROM comments AS c LEFT JOIN torrents AS t ON c.torrent = t.id JOIN users AS u ON c.user = u.id WHERE c.id=$commentid") or sqlerr(__FILE__,__LINE__);
-  $arr = mysql_fetch_array($res);
+  $arr = mysqli_fetch_array($res);
   if (!$arr)
   	stderr($lang['error'], $lang['invalid_id']);
 
@@ -133,7 +133,7 @@ elseif ($action == "quote")
 	<table class=main border=0 cellspacing=0 cellpadding=3>
 	<tr>
 	<td class="colhead">
-<?
+<?php
 	if($arr["galary"] >0){
 		print("Редактирование комментария к фотографие № \"" . htmlspecialchars($arr["galary"]) . "\"");
 }else{
@@ -144,12 +144,12 @@ elseif ($action == "quote")
 	</tr>
 	<tr>
 	<td>
-<?
+<?php
 	textbbcode("comment","text",htmlspecialchars($text));
 ?>
 	</td></tr></table>
 
-<?
+<?php
 
 	print("<p><input type=\"submit\" value=\"Добавить\" /></p></form>\n");
 
@@ -163,7 +163,7 @@ elseif ($action == "edit")
 		stderr($lang['error'], $lang['invalid_id']);
 
   $res = sql_query("SELECT c.*, t.name, t.id AS tid FROM comments AS c LEFT JOIN torrents AS t ON c.torrent = t.id WHERE c.id=$commentid") or sqlerr(__FILE__,__LINE__);
-  $arr = mysql_fetch_array($res);
+  $arr = mysqli_fetch_array($res);
   if (!$arr)
   	stderr($lang['error'], $lang['invalid_id']);
 
@@ -207,7 +207,7 @@ if($arr["galary"] >0){
 	<table class=main border=0 cellspacing=0 cellpadding=3>
 	<tr>
 	<td class="colhead">
-<?
+<?php
 if($arr["galary"] >0){
 		print("Редактирование комментария к фотографие № \"" . htmlspecialchars($arr["galary"]) . "\"");
 }else{
@@ -218,12 +218,12 @@ if($arr["galary"] >0){
 	</tr>
 	<tr>
 	<td>
-<?
+<?php
 	textbbcode("comment","text",htmlspecialchars($arr["text"]));
 ?>
 	</td></tr></table>
 
-<?
+<?php
 
 	print("<p><input type=\"submit\" value=\"Отредактировать\" /></p></form>\n");
 
@@ -250,19 +250,19 @@ elseif ($action == "delete")
 
 
 	$res = sql_query("SELECT torrent, galary FROM comments WHERE id=$commentid")  or sqlerr(__FILE__,__LINE__);
-	$arr = mysql_fetch_array($res);
+	$arr = mysqli_fetch_array($res);
 	if ($arr)
 	$torrentid = $arr["torrent"];
 
 	sql_query("DELETE FROM comments WHERE id=$commentid") or sqlerr(__FILE__,__LINE__);
 	if($arr["galary"] > 0){
-		list($commentid) = mysql_fetch_row(sql_query("SELECT id FROM comments WHERE galary = ".$arr["galary"]." ORDER BY added DESC LIMIT 1"));
+		list($commentid) = mysqli_fetch_row(sql_query("SELECT id FROM comments WHERE galary = ".$arr["galary"]." ORDER BY added DESC LIMIT 1"));
 		$returnto = "album.php?id=$arr[galary]&viewcomm=$commentid#comm$commentid";
 	}else{
-	if ($torrentid && mysql_affected_rows() > 0)
+	if ($torrentid && database()->affected_rows > 0)
 	sql_query("UPDATE torrents SET comments = comments - 1 WHERE id = $torrentid");
 	
-	list($commentid) = mysql_fetch_row(sql_query("SELECT id FROM comments WHERE torrent = $torrentid ORDER BY added DESC LIMIT 1"));
+	list($commentid) = mysqli_fetch_row(sql_query("SELECT id FROM comments WHERE torrent = $torrentid ORDER BY added DESC LIMIT 1"));
 
 	$returnto = "details/id$torrentid&amp;viewcomm=$commentid#comm$commentid";
 	}
@@ -283,7 +283,7 @@ elseif ($action == "vieworiginal")
 		stderr($lang['error'], $lang['invalid_id']);
 
   $res = sql_query("SELECT c.*, t.name, t.id AS tid FROM comments AS c LEFT JOIN torrents AS t ON c.torrent = t.id WHERE c.id=$commentid") or sqlerr(__FILE__,__LINE__);
-  $arr = mysql_fetch_array($res);
+  $arr = mysqli_fetch_array($res);
   if (!$arr)
   	stderr($lang['error'], "Неверный идентификатор $commentid.");
 

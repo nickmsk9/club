@@ -1,1 +1,0 @@
-<?php 	$var = "No dragons here";

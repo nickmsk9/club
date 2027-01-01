@@ -32,7 +32,6 @@ $tz = array(
     "180"  => "GMT + 3:00 часа (MSK)",
     "210"  => "GMT + 3:30 часа (NST)",
     "240"  => "GMT + 4:00 часов (GST)",
-    "240"  => "GMT + 4:00 часов (MSK)",
     "300"  => "GMT + 5:00 часов (TMT)",
     "330"  => "GMT + 5:30 часов (IST)",
     "360"  => "GMT + 6:00 часов (BT)",
@@ -73,7 +72,7 @@ $idurl = base64_encode($CURUSER['id']);
 <td colspan="4">
 <form method="post" action="takeprofedit.php">
 <table border="1" cellspacing=0 cellpadding="5">
-<?
+<?php
 
 $countries = "<option value='0'>---- " . $lang['my_unset'] . " ----</option>\n";
 $ct_r = sql_query("SELECT id, name FROM countries ORDER BY name") or die(mysqli_error($GLOBALS["___mysqli_ston"]));
@@ -210,10 +209,6 @@ foreach (['telegram' => ['@username', 33], 'vk' => ['vk.com/username', 255]] as 
     tr("<label for='$service'>$label</label>", "<img src='/pic/contact/$service.svg' width='17' height='17' alt='' style='vertical-align:middle'> <input id='$service' name='$service' maxlength='$limit' placeholder='$example' value='$value'>", 1);
 }
 tr($lang['my_show_avatars'], "<input type=checkbox name=avatars" . ($CURUSER["avatars"] == "yes" ? " checked" : "") . "> (Пользователи с маленькими каналами могут отключить эту опцию)",1);
-// Ensure textbbcode() is loaded
-if (!function_exists('textbbcode')) {
-    require_once("include/bbcode_functions.php");
-}
 ob_start();
 textbbcode("profile", "info", $CURUSER["info"]);
 $bbcode_editor = ob_get_clean();
@@ -246,7 +241,7 @@ tr("Пароль еще раз", "<input type=\"password\" name=\"passagain\" si
 </td>
 </tr>
 </table><br /><br />
-<?
+<?php
 ///////////////////////////////////////////
 //////////////////////////////////////////
 echo "<table width=100%  cellpadding='5'>";
@@ -265,7 +260,7 @@ echo "<table width=100%  cellpadding='5'>";
 
     </script>
 <link rel="stylesheet" type="text/css" href="fancybox/fancybox.css"/>
-<? 
+<?php
            print "<a href=\"".$BASEURL."/photo/".$CURUSER["photo"]."\" class=\"screen\"><img border='0' alt='Фото by ".$CURUSER["username"]."' width=150 src='".$BASEURL."/photo/".$CURUSER["photo"]."' /></a> ";
            print "<p>Вы можете удалить текущую фотографию .</p>
 

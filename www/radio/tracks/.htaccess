@@ -1,0 +1,7 @@
+Options -Indexes
+<IfModule mod_headers.c>
+    Header set X-Content-Type-Options "nosniff"
+</IfModule>
+<FilesMatch "\.(json|lock|tmp)$">
+    Require all denied
+</FilesMatch>

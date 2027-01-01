@@ -1,4 +1,4 @@
-<?
+<?php
 require_once("include/bittorrent.php");
 dbconn(false);
 loggedinorreturn();
@@ -52,7 +52,7 @@ $sure = $_GET['sure'];
 if($sure == "yes") {
 $delid = $_GET['delid'];
 $query = "DELETE FROM countries WHERE id=" .sqlesc($delid) . " LIMIT 1";
-$sql = mysql_query($query);
+$sql = sql_query($query);
 echo("<strong>Страна успешно была удалёна! </strong>[ <a href='country.php'>На главную</a> ]");
 end_frame();
 stdfoot();
@@ -68,8 +68,8 @@ die();
 
 }
 
-$res = sql_query("SELECT COUNT(*) FROM countries") or die(mysql_error());
-$row = mysql_fetch_array($res);
+$res = sql_query("SELECT COUNT(*) FROM countries") or die(database()->error);
+$row = mysqli_fetch_array($res);
 $count = $row[0];
 $perpage = 100;
 $limit = 100;
@@ -80,7 +80,7 @@ echo("<table width=\"100%\" class=main cellspacing=0 cellpadding=5>");
 echo("<td>ID</td><td>Страна</td><td>Флаг</td><td>Редактировать</td><td>Удалить</td>");
 $query = "SELECT * FROM countries WHERE 1=1 ORDER BY ID DESC $limit";
 $sql = sql_query($query);
-while ($row = mysql_fetch_array($sql)) {
+while ($row = mysqli_fetch_array($sql)) {
 $ID = $row['id'];
 $name = $row['name'];
 $country_city = "<img src=/pic/flag/$row[flagpic] alt=\"$ct_a[name]\" style='margin-left: 8pt'>\n";

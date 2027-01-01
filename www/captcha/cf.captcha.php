@@ -74,5 +74,5 @@ function generate_captcha_image(): void {
     // Отдаём изображение
     header("Content-type: image/png");
     imagepng($image);
-    imagedestroy($image);
+    unset($image);
 }

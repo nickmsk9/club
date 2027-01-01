@@ -342,3 +342,11 @@
 [2027-01-01 08:22:53] After format_comment(): во как
 [2027-01-01 08:22:53] FINAL message for chat and DB: во как
 [2027-01-01 08:22:53] Message inserted into DB.
+[2027-01-01 12:07:30] RAW input (hex): 646a7261
+[2027-01-01 12:07:30] RAW input (string): djra
+[2027-01-01 12:07:30] After direct UTF-8 read: djra
+[2027-01-01 12:07:30] After removing control chars: djra
+[2027-01-01 12:07:30] After length limit (500 chars max): djra
+[2027-01-01 12:07:30] After format_comment(): djra
+[2027-01-01 12:07:30] FINAL message for chat and DB: djra
+[2027-01-01 12:07:30] Message inserted into DB.

@@ -25,7 +25,7 @@ begin_frame("Топ по оценкам");
 <td class="colhead" align="left" width="85%">Название</td>
 <td class="colhead" align="right"width="15%">Оценка</td>
 </tr>
-<?
+<?php
 $res5 = sql_query("SELECT bid,uid,subject, up,down FROM blogs$publicOnly ORDER BY up DESC LIMIT 5") or sqlerr(__FILE__, __LINE__);
     while ($arr5 = mysqli_fetch_assoc($res5))
     {
@@ -44,7 +44,7 @@ begin_frame("Топ по просмотрам");
 <td class="colhead" align="left" width="85%">Название</td>
 <td class="colhead" align="right"width="15%">Просмотров</td>
 </tr>
-<?
+<?php
 $res3 = sql_query("SELECT bid,uid,subject, views FROM blogs$publicOnly ORDER BY views DESC LIMIT 5") or sqlerr(__FILE__, __LINE__);
     while ($arr3 = mysqli_fetch_assoc($res3))
     {
@@ -62,7 +62,7 @@ begin_table(true);
 <td class="colhead" align="left" width="85%">Название</td>
 <td class="colhead" align="right"width="15%">Коммент.</td>
 </tr>
-<?
+<?php
 $res4 = sql_query("SELECT bid,uid,subject, comments FROM blogs$publicOnly ORDER BY comments DESC LIMIT 5") or sqlerr(__FILE__, __LINE__);
     while ($arr4 = mysqli_fetch_assoc($res4))
     {

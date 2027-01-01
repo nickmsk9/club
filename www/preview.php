@@ -10,7 +10,7 @@ $text = $_POST['data'];
 <link rel="stylesheet" type="text/css" href="<?=$DEFAULBASEURL?>/css/preview.css" />
 </head>
 <body>
-<?
+<?php
 echo format_comment($text);
 ?>
 </body>

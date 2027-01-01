@@ -1,5 +1,4 @@
 <?php
-//выаывааыва
 function benc($obj) {
 	if (!is_array($obj) || !isset($obj["type"]) || !isset($obj["value"]))
 		return;

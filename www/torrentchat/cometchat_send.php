@@ -55,11 +55,16 @@ THE SOFTWARE.
 
 include_once dirname(__FILE__)."/cometchat_init.php";
 
+if (!$userid) {
+    http_response_code(401);
+    exit;
+}
+
 if (!empty($_REQUEST['status'])) {
 	$message = $_REQUEST['status'];
-	$sql = ("insert into cometchat_status (userid,status) values ('".mysql_real_escape_string($userid)."','".mysql_real_escape_string(sanitize_core($message))."') on duplicate key update status = '".mysql_real_escape_string(sanitize_core($message))."'");
-	$query = mysql_query($sql);
-	if (defined('DEV_MODE') && DEV_MODE == '1') { echo mysql_error(); }
+	$sql = ("insert into cometchat_status (userid,status) values ('".database()->real_escape_string($userid)."','".database()->real_escape_string(sanitize_core($message))."') on duplicate key update status = '".database()->real_escape_string(sanitize_core($message))."'");
+	$query = sql_query($sql);
+	if (defined('DEV_MODE') && DEV_MODE == '1') { echo database()->error; }
 
 	if ($message == 'offline') {
 		$_SESSION['cometchat']['cometchat_sessionvars']['buddylist'] = 0;
@@ -85,9 +90,9 @@ if (!empty($_REQUEST['statusmessage'])) {
 
 	if (empty($_SESSION['cometchat']['statusmessage']) || ($_SESSION['cometchat']['statusmessage'] != $message)) {
 	
-		$sql = ("insert into cometchat_status (userid,message) values ('".mysql_real_escape_string($userid)."','".mysql_real_escape_string(sanitize_core($message))."') on duplicate key update message = '".mysql_real_escape_string(sanitize_core($message))."'");
-		$query = mysql_query($sql);
-		if (defined('DEV_MODE') && DEV_MODE == '1') { echo mysql_error(); }
+		$sql = ("insert into cometchat_status (userid,message) values ('".database()->real_escape_string($userid)."','".database()->real_escape_string(sanitize_core($message))."') on duplicate key update message = '".database()->real_escape_string(sanitize_core($message))."'");
+		$query = sql_query($sql);
+		if (defined('DEV_MODE') && DEV_MODE == '1') { echo database()->error; }
 
 		$_SESSION['cometchat']['statusmessage'] = $message;
 
@@ -122,7 +127,7 @@ if (!empty($_REQUEST['to']) && !empty($_REQUEST['message'])) {
 
 			if (USE_COMET == 1) {
 				
-				$comet = new Comet(KEY_A,KEY_B);
+				$comet = new Comet();
 				$info = $comet->publish(array(
 					'channel' => md5($to.KEY_A.KEY_B.KEY_C),
 					'message' => array ( "from" => $userid, "message" => sanitize($message), "sent" => getTimeStamp(), "self" => 0)
@@ -131,18 +136,18 @@ if (!empty($_REQUEST['to']) && !empty($_REQUEST['message'])) {
 				$insertedid = getTimeStamp().rand(0,1000000);
 
 				if (defined('SAVE_LOGS') && SAVE_LOGS == 1) {
-					$sql = ("insert into cometchat (cometchat.from,cometchat.to,cometchat.message,cometchat.sent,cometchat.read) values ('".mysql_real_escape_string($userid)."', '".mysql_real_escape_string($to)."','".mysql_real_escape_string(sanitize($message))."','".getTimeStamp()."',1)");
-					$query = mysql_query($sql);
-					$insertedid = mysql_insert_id();
+					$sql = ("insert into cometchat (cometchat.from,cometchat.to,cometchat.message,cometchat.sent,cometchat.read) values ('".database()->real_escape_string($userid)."', '".database()->real_escape_string($to)."','".database()->real_escape_string(sanitize($message))."','".getTimeStamp()."',1)");
+					$query = sql_query($sql);
+					$insertedid = database()->insert_id;
 				}
  
 			} else {
 
-				$sql = ("insert into cometchat (cometchat.from,cometchat.to,cometchat.message,cometchat.sent,cometchat.read) values ('".mysql_real_escape_string($userid)."', '".mysql_real_escape_string($to)."','".mysql_real_escape_string(sanitize($message))."','".getTimeStamp()."',0)");
-				$query = mysql_query($sql);
-				$insertedid = mysql_insert_id();
+				$sql = ("insert into cometchat (cometchat.from,cometchat.to,cometchat.message,cometchat.sent,cometchat.read) values ('".database()->real_escape_string($userid)."', '".database()->real_escape_string($to)."','".database()->real_escape_string(sanitize($message))."','".getTimeStamp()."',0)");
+				$query = sql_query($sql);
+				$insertedid = database()->insert_id;
 
-				if (defined('DEV_MODE') && DEV_MODE == '1') { echo mysql_error(); }
+				if (defined('DEV_MODE') && DEV_MODE == '1') { echo database()->error; }
 			
 				if (empty($_SESSION['cometchat']['cometchat_user_'.$to])) {
 					$_SESSION['cometchat']['cometchat_user_'.$to] = array();
@@ -160,9 +165,9 @@ if (!empty($_REQUEST['to']) && !empty($_REQUEST['message'])) {
 			}
 
 		} else {
-			$sql = ("insert into cometchat (cometchat.from,cometchat.to,cometchat.message,cometchat.sent,cometchat.read,cometchat.direction) values ('".mysql_real_escape_string($userid)."', '".mysql_real_escape_string($to)."','".mysql_real_escape_string(sanitize($bannedMessage))."','".getTimeStamp()."',0,2)");
-			$query = mysql_query($sql);
-			if (defined('DEV_MODE') && DEV_MODE == '1') { echo mysql_error(); }
+			$sql = ("insert into cometchat (cometchat.from,cometchat.to,cometchat.message,cometchat.sent,cometchat.read,cometchat.direction) values ('".database()->real_escape_string($userid)."', '".database()->real_escape_string($to)."','".database()->real_escape_string(sanitize($bannedMessage))."','".getTimeStamp()."',0,2)");
+			$query = sql_query($sql);
+			if (defined('DEV_MODE') && DEV_MODE == '1') { echo database()->error; }
 
 						
 			if (!empty($_GET['callback'])) {

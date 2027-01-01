@@ -1,9 +1,10 @@
-<?
+<?php
 if ($_SERVER['REQUEST_METHOD'] != 'POST') die("Direct access to this file not allowed."); 
 require_once("include/bittorrent.php");
 
 
 function bark($msg) {
+    global $lang;
   stdhead($lang['error']);
   stdmsg($lang['error'], $msg);
   stdfoot();
@@ -81,7 +82,7 @@ else
 ?>
 <h2>Торрент удален!</h2>
 <p><?= $ret ?></p>
-<?
+<?php
 
 stdfoot();
 

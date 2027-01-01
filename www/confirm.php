@@ -11,7 +11,7 @@ dbconn();
 
 
 $res = sql_query("SELECT passhash, editsecret, status FROM users WHERE id = $id");
-$row = mysql_fetch_array($res);
+$row = mysqli_fetch_array($res);
 
 if (!$row) 
 	die("error 1");
@@ -27,7 +27,7 @@ if ($md5 != md5($sec))
 
 sql_query("UPDATE users SET status='confirmed', editsecret='' WHERE id=$id AND status='pending'");
 
-if (!mysql_affected_rows())
+if (!database()->affected_rows)
 	die("error 3");
 
 

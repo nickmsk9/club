@@ -230,7 +230,7 @@ function doFejda(c)
 </script>
 
 
-<?
+<?php
 end_main_frame();
 stdfoot();
 

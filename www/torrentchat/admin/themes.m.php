@@ -612,48 +612,13 @@ function uploadthemeprocess() {
 	global $navigation;
 	global $themes;
 
-	$extension = '';
-	$error = '';
+	$themename = installChatPackage('themes', $_FILES['file'] ?? []);
+    if ($themename === null) {
+        $_SESSION['cometchat']['error'] = 'Unable to install package.';
+        header("Location: ?module=themes&action=uploadtheme");
+        exit;
+    }
 
-	if (!empty($_FILES["file"]["size"])) {
-		if ($_FILES["file"]["error"] > 0) {
-			$error = "Theme corrupted. Please try again.";
-		} else {
-			if (file_exists(dirname(dirname(__FILE__))."/temp/" . $_FILES["file"]["name"])) {
-				unlink(dirname(dirname(__FILE__))."/temp/" . $_FILES["file"]["name"]);
-			}
-
-			if (!move_uploaded_file($_FILES["file"]["tmp_name"], dirname(dirname(__FILE__))."/temp/" . $_FILES["file"]["name"])) {
-				$error = "Unable to copy to temp folder. Please CHMOD temp folder to 777.";
-			}
-		}
-	} else {
-		$error = "Theme not found. Please try again.";
-	}
-	
-	if (!empty($error)) {
-		$_SESSION['cometchat']['error'] = $error;
-		header("Location: ?module=themes&action=uploadtheme");
-		exit;
-	}
-
-	require_once('pclzip.lib.php');
-
-	$filename = $_FILES['file']['name'];
-
-	$archive = new PclZip(dirname(dirname(__FILE__))."/temp/" . $_FILES["file"]["name"]);
-
-	if ($archive->extract(PCLZIP_OPT_PATH, dirname(dirname(__FILE__))."/themes") == 0) {
-		$error = "Unable to unzip archive. Please upload the contents of the zip file to themes folder.";
-	}
-
-	if (!empty($error)) {
-		$_SESSION['cometchat']['error'] = $error;
-		header("Location: ?module=themes&action=uploadtheme");
-		exit;
-	}
-
-	unlink(dirname(dirname(__FILE__))."/temp/" . $_FILES["file"]["name"]);
 
 	header("Location: ?module=themes");
 	exit;

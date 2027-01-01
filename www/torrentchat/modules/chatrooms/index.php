@@ -127,9 +127,9 @@ EOD;
 }
 
 if (!empty($_GET['id'])) {
-	$sql = ("select id,name from cometchat_chatrooms where id = '".mysql_real_escape_string($_GET['id'])."' and type = '0' limit 1");
-	$query = mysql_query($sql);
-	$room = mysql_fetch_array($query);
+	$sql = ("select id,name from cometchat_chatrooms where id = '".database()->real_escape_string($_GET['id'])."' and type = '0' limit 1");
+	$query = sql_query($sql);
+	$room = mysqli_fetch_array($query);
 	
 	if ($room['id'] > 0) {
 	$roomname = base64_encode($room['name']);

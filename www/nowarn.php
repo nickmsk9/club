@@ -1,7 +1,8 @@
-<?
+<?php
 
 require_once("include/bittorrent.php");
 function bark($msg) {
+    global $lang;
 stdhead();
 stdmsg($lang['error'], $msg);
 stdfoot();

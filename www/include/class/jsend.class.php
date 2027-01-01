@@ -33,11 +33,11 @@ class jSEND
                 if ($ord2 !== 224) {
                     $data .= self::unichr($ord1 + 256 * $ord2);
                 } else {
-                    $data .= ($ord1 > 127) ? utf8_encode($char1) : $char1;
+                    $data .= ($ord1 > 127) ? mb_convert_encoding($char1, 'UTF-8', 'ISO-8859-1') : $char1;
                 }
             }
         } else {
-            $data = utf8_encode($tmp1);
+            $data = mb_convert_encoding($tmp1, 'UTF-8', 'ISO-8859-1');
         }
 
         // Замена ANSI символов (128-159) на корректные юникодные символы

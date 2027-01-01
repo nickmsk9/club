@@ -1,4 +1,4 @@
-<?
+<?php
 
 require "include/bittorrent.php";
 dbconn(false);
@@ -102,4 +102,4 @@ if ($type == "system")$printtype = "система";
   }
   end_main_frame();
   stdfoot();
-?> 
+?>

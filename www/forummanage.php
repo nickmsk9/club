@@ -65,12 +65,12 @@ function confirm_delete(id)
 {
    if(confirm('Вы уверены что хотите удалить форум ?'))
    {
-      self.location.href='<? $_SERVER["PHP_SELF"]; ?>?action=del&id='+id;
+      self.location.href='<?php  $_SERVER["PHP_SELF"]; ?>?action=del&id='+id;
    }
 }
 //-->
 </script>
-<?
+<?php
 echo '<table width="100%"  border="0" align="center" cellpadding="2" cellspacing="0">';
 echo "<tr><td class=colhead align=left>Название</td><td class=colhead>Категория</td><td class=colhead>Действия</td></tr>";
 $result = sql_query ("SELECT  * FROM forums ORDER BY sort ASC");
@@ -108,7 +108,7 @@ echo "</table>";
     <td><b>Категория</td>
     <td>
     <select name=overforums>
-    <?
+    <?php
 
             $forid = 0;
             $res = sql_query("SELECT * FROM overforums");
@@ -128,7 +128,7 @@ echo "</table>";
     <td><b>Сортировка</td>
     <td>
     <select name=sort>
-    <?
+    <?php
 $res = sql_query ("SELECT sort FROM forums");
 $nr = mysqli_num_rows($res);
             $maxclass = $nr + 1;
@@ -147,12 +147,12 @@ $nr = mysqli_num_rows($res);
 </table>
 </form>
 
-<?
+<?php
 
 print("<tr><td align=center colspan=1><form method=\"get\" action=\"forumcats.php#add\"></form><form method=\"get\" action=\"forumcats.php#add\"><input type=\"submit\" value=\"Создание Категорий\" class=\"btn\" /></form></td></tr>\n");
 end_frame(); 
 end_main_frame();?>
-<? if (($_GET['action'] ?? '') == "editforum") {
+<?php  if (($_GET['action'] ?? '') == "editforum") {
 
 //EDIT PAGE FOR THE FORUMS
 
@@ -185,7 +185,7 @@ do {
     <td><b>Категория </td>
     <td>
     <select name=overforums>
-    <?
+    <?php
 
             $forid = (int)$row["forid"];
             $res = sql_query("SELECT * FROM overforums");
@@ -208,7 +208,7 @@ do {
     <td><b>Сортировка </td>
     <td>
     <select name=sort>
-    <?
+    <?php
 $res = sql_query ("SELECT sort FROM forums");
 $nr = mysqli_num_rows($res);
             $maxclass = $nr + 1;
@@ -227,7 +227,7 @@ $nr = mysqli_num_rows($res);
 </table>
 </form>
 
-<?
+<?php
 } while($row = mysqli_fetch_array($result));
 } else {print "Sorry, no records were found!";}
 

@@ -55,7 +55,7 @@ THE SOFTWARE.
 
 class Comet {
 
-    function Comet() {
+    function __construct() {
     }
 
     function publish($args) {
@@ -66,8 +66,8 @@ class Comet {
 
         $channel = $args['channel'];
 
-		$sql = "insert into cometchat_apehistory (channel,message,sent) values ( '".mysql_real_escape_string($channel). "', '" . mysql_real_escape_string(serialize($args['message'])) . "','".getTimeStamp()."')";
-		mysql_query($sql);
+		$sql = "insert into cometchat_apehistory (channel,message,sent) values ( '".database()->real_escape_string($channel). "', '" . database()->real_escape_string(serialize($args['message'])) . "','".getTimeStamp()."')";
+		sql_query($sql);
 
 		$args['message']['message'] = str_replace("'",'%27',str_replace('"','%22',$args['message']['message']));
 		
@@ -87,10 +87,10 @@ class Comet {
 		
 		$response['messages'] = array();
 		$limit   = +$args['limit'] ? +$args['limit'] : 10;
-		$sql = "select message from cometchat_apehistory where channel = '".mysql_real_escape_string($args['channel'])."' order by id desc limit 0, ".$limit;
-		$result = mysql_query($sql);
+		$sql = "select message from cometchat_apehistory where channel = '".database()->real_escape_string($args['channel'])."' order by id desc limit 0, ".$limit;
+		$result = sql_query($sql);
 
-		while($row = mysql_fetch_array($result)) {
+		while($row = mysqli_fetch_array($result)) {
 			$response['messages'][] = unserialize($row['message']);
 		}
 
@@ -215,7 +215,7 @@ class Pusher
 
 		$response = curl_exec( $ch );
 
-		curl_close( $ch );
+		unset($ch);
 
 		if ( $response == "202 ACCEPTED\n" && $debug == false )
 		{

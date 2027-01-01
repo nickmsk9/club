@@ -7,6 +7,8 @@ $response = array();
 $messages = array();
 $lastPushedAnnouncement = 0;
 $processFurther = 1;
+$_REQUEST['initialize'] ??= 0;
+$_REQUEST['currenttime'] ??= time();
 
 $status['available'] = $language[30];
 $status['busy'] = $language[31];
@@ -41,11 +43,11 @@ if ($userid != 0) {
 			} else {
 
 				$sql = ("select id from cometchat order by id desc limit 1");
-				$query = mysql_query($sql);
-				if (defined('DEV_MODE') && DEV_MODE == '1') { echo mysql_error(); }
-				$result = mysql_fetch_array($query);
+				$query = sql_query($sql);
+				if (defined('DEV_MODE') && DEV_MODE == '1') { echo database()->error; }
+				$result = mysqli_fetch_array($query);
 
-				$response['initialize'] = $result['id'];
+				$response['initialize'] = $result['id'] ?? 0;
 			}
 
 			getStatus(); 
@@ -85,13 +87,13 @@ if ($userid != 0) {
 			$sql = updateGuestLastActivity($userid,$sql);
 		}
 
-		$query = mysql_query($sql);
-		if (defined('DEV_MODE') && DEV_MODE == '1') { echo mysql_error(); }
+		$query = sql_query($sql);
+		if (defined('DEV_MODE') && DEV_MODE == '1') { echo database()->error; }
 	
 		if (!empty($_REQUEST['typingto']) && $_REQUEST['typingto'] != 0 && DISABLE_ISTYPING != 1) {
-			$sql = ("insert into cometchat_status (userid,typingto,typingtime) values ('".mysql_real_escape_string($userid)."','".mysql_real_escape_string($_REQUEST['typingto'])."','".getTimeStamp()."') on duplicate key update typingto = '".mysql_real_escape_string($_REQUEST['typingto'])."', typingtime = '".getTimeStamp()."'");
-			$query = mysql_query($sql);
-			if (defined('DEV_MODE') && DEV_MODE == '1') { echo mysql_error(); }
+			$sql = ("insert into cometchat_status (userid,typingto,typingtime) values ('".database()->real_escape_string($userid)."','".database()->real_escape_string($_REQUEST['typingto'])."','".getTimeStamp()."') on duplicate key update typingto = '".database()->real_escape_string($_REQUEST['typingto'])."', typingtime = '".getTimeStamp()."'");
+			$query = sql_query($sql);
+			if (defined('DEV_MODE') && DEV_MODE == '1') { echo database()->error; }
 		}
 	}
 
@@ -109,10 +111,10 @@ function getStatus() {
 	global $processFurther;
 
 	$sql = getUserStatus($userid);
- 	$query = mysql_query($sql);
-	if (defined('DEV_MODE') && DEV_MODE == '1') { echo mysql_error(); }
+	$query = sql_query($sql);
+	if (defined('DEV_MODE') && DEV_MODE == '1') { echo database()->error; }
 
-	$chat = mysql_fetch_array($query);
+	$chat = mysqli_fetch_array($query);
 
 
 	if ($startOffline == 1 && empty($_SESSION['cometchat']['startoffline'])) {
@@ -150,9 +152,9 @@ function setStatus($message) {
 
 	global $userid;
 	
-	$sql = ("insert into cometchat_status (userid,status) values ('".mysql_real_escape_string($userid)."','".mysql_real_escape_string(sanitize_core($message))."') on duplicate key update status = '".mysql_real_escape_string(sanitize_core($message))."'");
-	$query = mysql_query($sql);
-	if (defined('DEV_MODE') && DEV_MODE == '1') { echo mysql_error(); }
+	$sql = ("insert into cometchat_status (userid,status) values ('".database()->real_escape_string($userid)."','".database()->real_escape_string(sanitize_core($message))."') on duplicate key update status = '".database()->real_escape_string(sanitize_core($message))."'");
+	$query = sql_query($sql);
+	if (defined('DEV_MODE') && DEV_MODE == '1') { echo database()->error; }
 
 	if (function_exists('hooks_activityupdate')) {
 		hooks_activityupdate($userid,$message);
@@ -179,11 +181,11 @@ function getLastTimestamp() {
 
 		if ($_REQUEST['timestamp'] == 0) {
 			$sql = ("select id from cometchat order by id desc limit 1");
-			$query = mysql_query($sql);
-			if (defined('DEV_MODE') && DEV_MODE == '1') { echo mysql_error(); }
-			$chat = mysql_fetch_array($query);
+			$query = sql_query($sql);
+			if (defined('DEV_MODE') && DEV_MODE == '1') { echo database()->error; }
+			$chat = mysqli_fetch_array($query);
 
-			$_REQUEST['timestamp'] = $chat['id'];
+			$_REQUEST['timestamp'] = $chat['id'] ?? 0;
 		}
 	}
 	
@@ -214,10 +216,10 @@ function getBuddyList() {
 
 			if (in_array('block',$plugins)) {
 			
-				$sql = "(select toid as id from cometchat_block where fromid = '".mysql_real_escape_string($userid)."') union (select fromid as id from cometchat_block where toid = '".mysql_real_escape_string($userid)."') ";
+				$sql = "(select toid as id from cometchat_block where fromid = '".database()->real_escape_string($userid)."') union (select fromid as id from cometchat_block where toid = '".database()->real_escape_string($userid)."') ";
 			
-				$query = mysql_query($sql);
-				while ($user = mysql_fetch_array($query)) {
+				$query = sql_query($sql);
+				while ($user = mysqli_fetch_array($query)) {
 					array_push($blockList,$user['id']);
 				}
 			}
@@ -228,14 +230,14 @@ function getBuddyList() {
 				$sql = getGuestsList($userid,$time,$sql);
 			}
  
-			$query = mysql_query($sql);
-			if (defined('DEV_MODE') && DEV_MODE == '1') { echo mysql_error(); }
+			$query = sql_query($sql);
+			if (defined('DEV_MODE') && DEV_MODE == '1') { echo database()->error; }
 
-			while ($chat = mysql_fetch_array($query)) {
+			while ($chat = mysqli_fetch_array($query)) {
 
 				if (!in_array($chat['userid'],$blockList)) {
 
-					if ((($time-processTime($chat['lastactivity'])) < ONLINE_TIMEOUT) && $chat['status'] != 'invisible' && $chat['status'] != 'offline') {
+					if ((($time-(int) $chat['lastactivity']) < ONLINE_TIMEOUT) && $chat['status'] != 'invisible' && $chat['status'] != 'offline') {
 						if ($chat['status'] != 'busy' && $chat['status'] != 'away') {
 							$chat['status'] = 'available';
 						}
@@ -291,11 +293,11 @@ function fetchMessages() {
 
 	if (USE_COMET == 1) { return; }
 	
-	$sql = ("select cometchat.id, cometchat.from, cometchat.to, cometchat.message, cometchat.sent, cometchat.read, cometchat.direction from cometchat where ((cometchat.to = '".mysql_real_escape_string($userid)."' and cometchat.direction <> 2) or (cometchat.from = '".mysql_real_escape_string($userid)."' and cometchat.direction <> 1)) and (cometchat.id > '".mysql_real_escape_string($_REQUEST['timestamp'])."' or (cometchat.to = '".mysql_real_escape_string($userid)."' and cometchat.read != 1)) order by cometchat.id");
-	$query = mysql_query($sql);
-	if (defined('DEV_MODE') && DEV_MODE == '1') { echo mysql_error(); }
+	$sql = ("select cometchat.id, cometchat.from, cometchat.to, cometchat.message, cometchat.sent, cometchat.read, cometchat.direction from cometchat where ((cometchat.to = '".database()->real_escape_string($userid)."' and cometchat.direction <> 2) or (cometchat.from = '".database()->real_escape_string($userid)."' and cometchat.direction <> 1)) and (cometchat.id > '".database()->real_escape_string($_REQUEST['timestamp'])."' or (cometchat.to = '".database()->real_escape_string($userid)."' and cometchat.read != 1)) order by cometchat.id");
+	$query = sql_query($sql);
+	if (defined('DEV_MODE') && DEV_MODE == '1') { echo database()->error; }
  
-	while ($chat = mysql_fetch_array($query)) {
+	while ($chat = mysqli_fetch_array($query)) {
 
 		$self = 0;
 		$old = 0;
@@ -329,9 +331,9 @@ function fetchMessages() {
 	}	
 
 	if (!empty($messages)) {
-		$sql = ("update cometchat set cometchat.read = '1' where cometchat.to = '".mysql_real_escape_string($userid)."' and cometchat.id <= '".mysql_real_escape_string($timestamp)."'");
-		$query = mysql_query($sql);
-		if (defined('DEV_MODE') && DEV_MODE == '1') { echo mysql_error(); }
+		$sql = ("update cometchat set cometchat.read = '1' where cometchat.to = '".database()->real_escape_string($userid)."' and cometchat.id <= '".database()->real_escape_string($timestamp)."'");
+		$query = sql_query($sql);
+		if (defined('DEV_MODE') && DEV_MODE == '1') { echo database()->error; }
 			
 	}
 }
@@ -345,11 +347,11 @@ function typingTo() {
 
 	if (USE_COMET == 1) { return; }
 	
-	$sql = ("select GROUP_CONCAT(userid, ',') from cometchat_status where typingto = '".mysql_real_escape_string($userid)."' and ('".getTimeStamp()."'-typingtime < 10)");
-	$query = mysql_query($sql);
-	if (defined('DEV_MODE') && DEV_MODE == '1') { echo mysql_error(); }
+	$sql = ("select GROUP_CONCAT(userid, ',') from cometchat_status where typingto = '".database()->real_escape_string($userid)."' and ('".getTimeStamp()."'-typingtime < 10)");
+	$query = sql_query($sql);
+	if (defined('DEV_MODE') && DEV_MODE == '1') { echo database()->error; }
  
-	$chat = mysql_fetch_array($query);
+	$chat = mysqli_fetch_array($query);
 
 	if (!empty($chat[0])) {
 		$response['tt'] = $chat[0];
@@ -371,21 +373,21 @@ function checkAnnoucements() {
 	
 	if ($notificationsFeature) {
 
-		$sql = ("select count(id) as count from cometchat_announcements where `to` = '".mysql_real_escape_string($userid)."' and  `recd` = '0'");
-		$query = mysql_query($sql);
-		if (defined('DEV_MODE') && DEV_MODE == '1') { echo mysql_error(); }
-		$count = mysql_fetch_array($query);
+		$sql = ("select count(id) as count from cometchat_announcements where `to` = '".database()->real_escape_string($userid)."' and  `recd` = '0'");
+		$query = sql_query($sql);
+		if (defined('DEV_MODE') && DEV_MODE == '1') { echo database()->error; }
+		$count = mysqli_fetch_array($query);
 		$count = $count['count'];
 			
 		if ($count > 0) {
-			$sql = ("select id,announcement from cometchat_announcements where `to` = '".mysql_real_escape_string($userid)."' and  `recd` = '0' order by id desc limit 1");
-			$query = mysql_query($sql);
-			if (defined('DEV_MODE') && DEV_MODE == '1') { echo mysql_error(); }
-			$announcement = mysql_fetch_array($query);
+			$sql = ("select id,announcement from cometchat_announcements where `to` = '".database()->real_escape_string($userid)."' and  `recd` = '0' order by id desc limit 1");
+			$query = sql_query($sql);
+			if (defined('DEV_MODE') && DEV_MODE == '1') { echo database()->error; }
+			$announcement = mysqli_fetch_array($query);
 
 			if (!empty($announcement[1])) {
-				$sql = ("update cometchat_announcements set `recd` = '1' where `id` <= '".mysql_real_escape_string($announcement[0])."'");
-				$query = mysql_query($sql);
+				$sql = ("update cometchat_announcements set `recd` = '1' where `id` <= '".database()->real_escape_string($announcement[0])."'");
+				$query = sql_query($sql);
 
 				$response['an'] = array('id' => $announcement[0], 'm' => $announcement[1], 'o' => $count);
 				return;
@@ -395,10 +397,10 @@ function checkAnnoucements() {
 	}
  	
 	$sql = ("select id,announcement from cometchat_announcements where `to` = '0' or `to` = '-1' order by id desc limit 1");
-	$query = mysql_query($sql);
-	if (defined('DEV_MODE') && DEV_MODE == '1') { echo mysql_error(); }
+	$query = sql_query($sql);
+	if (defined('DEV_MODE') && DEV_MODE == '1') { echo database()->error; }
  
-	$announcement = mysql_fetch_array($query);
+	$announcement = mysqli_fetch_array($query);
 
 	if (!empty($announcement[1]) && (empty($_COOKIE[$cookiePrefix.'an']) || (!empty($_COOKIE[$cookiePrefix.'an']) && $_COOKIE[$cookiePrefix.'an'] < $announcement[0]))) {
 		$response['an'] = array('id' => $announcement[0], 'm' => $announcement[1]);

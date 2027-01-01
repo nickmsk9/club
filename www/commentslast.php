@@ -1,4 +1,4 @@
-<?
+<?php
 require "include/bittorrent.php";
 dbconn(false);
 loggedinorreturn();
@@ -31,7 +31,7 @@ if ($count){
 <script language="Javascript" type="text/javascript">
 var checkflag = "false";var marked_row = new Array;function check(field){if (checkflag == "false"){for (i = 0; i < field.length; i++){field[i].checked = true;}checkflag = "true";}else{for (i = 0; i < field.length; i++){field[i].checked = false;}checkflag = "false";}}
 </script>
-<?
+<?php
 $perpage = 25;//комментариев на страницу
 
 list($pagertop, $pagerbottom, $limit) = pager($perpage, $count, $_SERVER["PHP_SELF"] ."?sort=".$sort."&amp;abc=".$abc."&amp;");

@@ -76,9 +76,9 @@ if (!empty($_GET['action']) && $_GET['action'] == 'block') {
 	
 	$id = $_GET['to'];
 
-	$sql = "insert into cometchat_block (fromid, toid) values ('".mysql_real_escape_string($userid)."','".mysql_real_escape_string($id)."')";
-	$query = mysql_query($sql);
-	if (defined('DEV_MODE') && DEV_MODE == '1') { echo mysql_error(); }
+	$sql = "insert into cometchat_block (fromid, toid) values ('".database()->real_escape_string($userid)."','".database()->real_escape_string($id)."')";
+	$query = sql_query($sql);
+	if (defined('DEV_MODE') && DEV_MODE == '1') { echo database()->error; }
 
 	if (!empty($_GET['callback'])) {
 		header('content-type: application/json; charset=utf-8');
@@ -89,9 +89,9 @@ if (!empty($_GET['action']) && $_GET['action'] == 'block') {
 	
 	$id = $_GET['id'];
 
-	$sql = "delete from cometchat_block where toid = '".mysql_real_escape_string($id)."' and fromid = '".mysql_real_escape_string($userid)."'";
-	$query = mysql_query($sql);
-	if (defined('DEV_MODE') && DEV_MODE == '1') { echo mysql_error(); }
+	$sql = "delete from cometchat_block where toid = '".database()->real_escape_string($id)."' and fromid = '".database()->real_escape_string($userid)."'";
+	$query = sql_query($sql);
+	if (defined('DEV_MODE') && DEV_MODE == '1') { echo database()->error; }
 	
 	header("Location: index.php?basedata={$_REQUEST['basedata']}\r\n");
 	exit;
@@ -104,11 +104,11 @@ if (!empty($_GET['action']) && $_GET['action'] == 'block') {
 	$body = '';
 	$number = 0;
 
-	$sql = ("select distinct(m.$usertable_userid) `id`, m.$usertable_username `name` from cometchat_block, $usertable m where m.$usertable_userid = toid and fromid = '".mysql_real_escape_string($userid)."'");
+	$sql = ("select distinct(m.$usertable_userid) `id`, m.$usertable_username `name` from cometchat_block, $usertable m where m.$usertable_userid = toid and fromid = '".database()->real_escape_string($userid)."'");
 
-	$query = mysql_query($sql);
+	$query = sql_query($sql);
 	
-	while ($chat = mysql_fetch_array($query)) {
+	while ($chat = mysqli_fetch_array($query)) {
 		if (function_exists('processName')) {
 			$chat['name'] = processName($chat['name']);
 		}

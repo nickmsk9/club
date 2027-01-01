@@ -210,7 +210,7 @@ function ShowEpisodes(n){jQuery('div[id^="row_'+n+'_"]').each(function(){if(jQue
 .brontv {width: 150px;}
 .brd1 {min-height:200px;padding: 0px 0px 0px 220px;}
 </STYLE>
-<?
+<?php
 begin_main_frame();
 begin_frame ( "Подаренные пользователю - вернуться <a href=\"/user/id". $id ."\"><u>в профиль</u></a>" );
 print ( "<div class='win_post'>" );
@@ -298,7 +298,7 @@ while ( $arr = mysqli_fetch_assoc ( $res ) ) {
 <tr><td width="50">URL</td><td><input type="text"  name="url" value="<?=$arr['pic']?>"></td></tr>
 <tr><td>Бонус</td><td><input type="text"  name="bonus" value="<?=$arr['bonus']?>"></td></tr>
 </table><input type="submit" value=" Отредактировать подарок "></form>
-<?}
+<?php }
 print ( "</div>" );
 end_frame();
 end_main_frame();
@@ -336,7 +336,7 @@ function ShowEpisodes(n){jQuery('div[id^="row_'+n+'_"]').each(function(){if(jQue
 .brontv {width: 150px;}
 .brd1 {min-height:200px;padding: 0px 0px 0px 220px;}
 </STYLE>
-<?
+<?php
     // Пагинация
     $perpage = 20;
     $page    = isset($_GET['page']) ? max(1, (int)$_GET['page']) : 1;
@@ -404,7 +404,7 @@ print ( "<div class='win_info'><div class='win_infot'></div>" );
 print ( "<table width=100% height=20><tr><td width='50%' align='left'>$browsemenul</td><td width='50%' align='right'>$browsemenur</td></tr></table>" );
 ?>
 <script language="javascript" type="text/javascript">
-var Paginator = function(paginatorHolderId, pagesTotal, pagesSpan, pageCurrent, baseUrl){if(!document.getElementById(paginatorHolderId) || !pagesTotal || !pagesSpan) return false;this.inputData = {paginatorHolderId: paginatorHolderId,pagesTotal: pagesTotal,pagesSpan: pagesSpan < pagesTotal ? pagesSpan : pagesTotal,pageCurrent: pageCurrent,baseUrl: baseUrl ? baseUrl : '<? print ( "?c=all&page=" ); ?>'};this.html = {holder: null,table: null,trPages: null,trScrollBar: null,tdsPages: null,scrollBar: null,scrollThumb: null,pageCurrentMark: null};this.prepareHtml();this.initScrollThumb();this.initPageCurrentMark();this.initEvents();this.scrollToPageCurrent();}
+var Paginator = function(paginatorHolderId, pagesTotal, pagesSpan, pageCurrent, baseUrl){if(!document.getElementById(paginatorHolderId) || !pagesTotal || !pagesSpan) return false;this.inputData = {paginatorHolderId: paginatorHolderId,pagesTotal: pagesTotal,pagesSpan: pagesSpan < pagesTotal ? pagesSpan : pagesTotal,pageCurrent: pageCurrent,baseUrl: baseUrl ? baseUrl : '<?php  print ( "?c=all&page=" ); ?>'};this.html = {holder: null,table: null,trPages: null,trScrollBar: null,tdsPages: null,scrollBar: null,scrollThumb: null,pageCurrentMark: null};this.prepareHtml();this.initScrollThumb();this.initPageCurrentMark();this.initEvents();this.scrollToPageCurrent();}
 Paginator.prototype.prepareHtml = function(){this.html.holder = document.getElementById(this.inputData.paginatorHolderId);this.html.holder.innerHTML = this.makePagesTableHtml();this.html.table = this.html.holder.getElementsByTagName('table')[0];var trPages = this.html.table.getElementsByTagName('tr')[0];this.html.tdsPages = trPages.getElementsByTagName('td');this.html.scrollBar = getElementsByClassName(this.html.table, 'div', 'scroll_bar')[0];this.html.scrollThumb = getElementsByClassName(this.html.table, 'div', 'scroll_thumb')[0];this.html.pageCurrentMark = getElementsByClassName(this.html.table, 'div', 'current_page_mark')[0];if(this.inputData.pagesSpan == this.inputData.pagesTotal){addClass(this.html.holder, 'fullsize');}}
 Paginator.prototype.makePagesTableHtml = function(){var tdWidth = (100 / this.inputData.pagesSpan) + '%';var html = ''+'<table width="100%">'+'<tr>';for (var i=1; i<=this.inputData.pagesSpan; i++){html += '<td width="' + tdWidth + '"></td>';}html += ''+'</tr>'+'<tr>'+'<td colspan="'+ this.inputData.pagesSpan + '">'+'<div class="scroll_bar">'+'<div class="scroll_trough"></div>'+'<div class="scroll_thumb">'+'<div class="scroll_knob"> </div>'+'</div>'+'<div class="current_page_mark"></div>'+'</div>'+'</td>'+'</tr>'+'</table>';return html;}
 Paginator.prototype.initScrollThumb = function(){this.html.scrollThumb.widthMin = '8';this.html.scrollThumb.widthPercent = this.inputData.pagesSpan/this.inputData.pagesTotal * 100;this.html.scrollThumb.xPosPageCurrent = (this.inputData.pageCurrent - Math.round(this.inputData.pagesSpan/2))/this.inputData.pagesTotal * this.html.table.offsetWidth;this.html.scrollThumb.xPos = this.html.scrollThumb.xPosPageCurrent;this.html.scrollThumb.xPosMin = 0;this.html.scrollThumb.xPosMax;this.html.scrollThumb.widthActual;this.setScrollThumbWidth();}
@@ -433,8 +433,8 @@ function getPageY( oElement ) {var iPosY = oElement.offsetTop;while ( oElement.o
 .paginator .current_page_mark {position:absolute;z-index:1;top:0; left:0;width:0; height:3px;overflow:hidden;background:#ff0000;}
 .fullsize .scroll_thumb {display:none;}
 </STYLE>
-<div class="paginator" id="paginator_b"></div><script type="text/javascript">pag1 = new Paginator('paginator_b', <? print ( "$pages" ); ?>, 20, <? print ( "$page" ); ?>, "");</script>
-<?
+<div class="paginator" id="paginator_b"></div><script type="text/javascript">pag1 = new Paginator('paginator_b', <?php  print ( "$pages" ); ?>, 20, <?php  print ( "$page" ); ?>, "");</script>
+<?php
 print ( "</div>" );
 end_frame ();
 end_main_frame();
@@ -474,7 +474,7 @@ print ( "<div class='win_post' align='center'>" );
 <tr><td>Бонус</td><td><input type="text"  name="bonus" value=""></td></tr>
 </table><input type="submit" value=" Создать новый подарок "></form>
 <a class="podarki" href="podarok.php?c=all" title="Все подарки">Подаренные</a> <a class="podarki" href="podarok.php?c=trun" title="Очистка всех подарков">Очистка всех подарков для генерации из папки</a> <a class="podarki" href="podarok.php?c=genere" title="Поиск и генерация подарков">Поиск и генерация подарков в папке</a><br/>
-<?
+<?php
 $res = sql_query("SELECT * FROM podarki") or sqlerr(__FILE__, __LINE__);
 while ( $arr = mysqli_fetch_assoc ( $res ) ) {
 print ( "<div class=\"smilies\"><div><a href=\"{$arr['pic']}\" onclick=\"return hs.expand(this)\"><img src=\"{$arr['pic']}\" alt=\"{$arr['bonus']}\" title=\"{$arr['bonus']}\"/></a></div>

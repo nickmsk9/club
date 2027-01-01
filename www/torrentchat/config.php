@@ -13,8 +13,20 @@ define('DO_NOT_START_SESSION', '0');
 // Основной URL для скриптов
 define('BASE_URL', '/torrentchat/');
 
+define('USE_COMET', 0);
+define('CROSS_DOMAIN', 0);
+define('BAR_DISABLED', false);
+define('DISABLE_ISTYPING', 0);
+define('ONLINE_TIMEOUT', 180);
+define('REFRESH_BUDDYLIST', 30);
+$bannedWords = [];
+$guestsMode = false;
+$rtl = false;
+
 // Язык панели чата
 $chat_language = 'en';
+$cookiePrefix = 'cc_';
+require __DIR__ . '/lang/en.php';
 
 // Иконки в панели (по умолчанию пусто)
 $trayicon = [];

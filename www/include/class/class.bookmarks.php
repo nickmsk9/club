@@ -98,9 +98,6 @@ print('</a>');
             $dispname = $row['name'];
 
             print('<td colspan="10" align="left"><a ' . ($img_tor ? 'onmouseover="Tip(\'<img src=' . htmlspecialchars($img_tor) . ' width=200>\', 300, 600, PADDING, 1, \'red\', \'red\');" onmouseout="UnTip();"' : '') . ' href="details/');
-            if (isset($variant) && $variant === 'mytorrents') {
-                print('returnto=' . urlencode($_SERVER['REQUEST_URI']) . '&amp;');
-            }
             print('id' . htmlspecialchars($id));
             print('"><b>' . htmlspecialchars($dispname) . '</b></a> ' . "\n");
             print('</td></tr><tr>');

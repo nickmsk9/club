@@ -74,16 +74,16 @@ if (!file_exists(dirname(__FILE__)."/themes/".$theme."/announcements".$rtl.".css
 $extra = "";
 
 if (!empty($userid)) {
-	$extra = "or `to` = '0' or `to` = '".mysql_real_escape_string($userid)."'";
+	$extra = "or `to` = '0' or `to` = '".database()->real_escape_string($userid)."'";
 }
 
 $sql = ("select id,announcement,time,`to` from cometchat_announcements where `to` = '-1' ".$extra." order by id desc limit ".$noOfAnnouncements);
-$query = mysql_query($sql);
-if (defined('DEV_MODE') && DEV_MODE == '1') { echo mysql_error(); }
+$query = sql_query($sql);
+if (defined('DEV_MODE') && DEV_MODE == '1') { echo database()->error; }
 
 $announcementdata = '';
 
-while ($announcement = mysql_fetch_array($query)) {
+while ($announcement = mysqli_fetch_array($query)) {
 	$time = date('g:iA M dS', $announcement['time']+$_SESSION['cometchat']['timedifference']);
 	
 	$class = 'highlight';

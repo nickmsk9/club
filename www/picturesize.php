@@ -1,22 +1,22 @@
 <?php
 
 # Constants
-if($_GET[type]==1){
+if($_GET['type']==1){
 define(MAX_WIDTH, 150);
 define(MAX_HEIGHT, 80);
-}elseif($_GET[type]==2){
+}elseif($_GET['type']==2){
 define(MAX_WIDTH, 230);
 define(MAX_HEIGHT, 340);
-}elseif($_GET[type]==3){
+}elseif($_GET['type']==3){
 define(MAX_WIDTH, 300);
 define(MAX_HEIGHT, 440);
-}elseif($_GET[type]==4){
+}elseif($_GET['type']==4){
 define(MAX_WIDTH, 180);
 define(MAX_HEIGHT, 100);
-}elseif($_GET[type]==5){
+}elseif($_GET['type']==5){
 define(MAX_WIDTH, 140);
 define(MAX_HEIGHT,190);	
-} elseif ($_GET[type]==6){
+} elseif ($_GET['type']==6){
 define(MAX_WIDTH, 200);
 define(MAX_HEIGHT,160);
 }
@@ -25,7 +25,7 @@ define(MAX_WIDTH, 500);
 define(MAX_HEIGHT,400);	
 }
 # Get image location
-$image_file = $_GET[image];
+$image_file = $_GET['image'];
 $image_path = "$image_file";
 # Load image
 $img = null;
@@ -57,7 +57,7 @@ $tmp_img = imagecreatetruecolor($new_width, $new_height);
 # Copy and resize old image into new image
 imagecopyresampled($tmp_img, $img, 0, 0, 0, 0,
 $new_width, $new_height, $width, $height);
-imagedestroy($img);
+unset($img);
 $img = $tmp_img;
 }
 }else{
@@ -79,5 +79,5 @@ header("Content-type: image/jpeg");
 header('Content-Disposition: inline; filename='.str_replace('/','',$image_path));
 
 imagejpeg($img);
-imagedestroy($img);
+unset($img);
 ?>

@@ -1,5 +1,5 @@
 <?php
-require "/include/bittorrent.php";
+require_once dirname(__DIR__, 2) . '/include/bittorrent.php';
 
 $text = $_POST['data'];
 ?>
@@ -10,7 +10,7 @@ $text = $_POST['data'];
 <link rel="stylesheet" type="text/css" href="~/templates/preview.css" />
 </head>
 <body>
-<?
+<?php
 echo format_comment($text);
 ?>
 </body>

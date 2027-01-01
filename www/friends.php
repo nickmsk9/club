@@ -201,7 +201,7 @@ if ($_SERVER["REQUEST_METHOD"] == "GET" && in_array($action, array('accept', 'su
                     };
                     /*]]>*/
                   </script>
-                <?
+                <?php
                 $res = sql_query("SELECT f.friendid as id, u.username AS name, u.class, u.avatar, u.gender, u.title, u.donor, u.warned, u.enabled, u.last_access FROM friends AS f LEFT JOIN users as u ON f.friendid = u.id WHERE f.userid=$id AND f.status = 'yes' ORDER BY class DESC") or sqlerr(__FILE__, __LINE__);
                 if (mysqli_num_rows($res) > 0)
                 {

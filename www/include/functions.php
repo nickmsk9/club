@@ -1,93 +1,34 @@
 <?php
+if (!defined('IN_TRACKER')) {
+    exit;
+}
 
-# IMPORTANT: Do not edit below unless you know what you are doing!
-	if(!defined('IN_TRACKER'))
-  die('Hacking attempt!');
+require_once __DIR__ . '/database.php';
+require_once __DIR__ . '/functions_global.php';
+require_once __DIR__ . '/functions_blogs.php';
 
-	require_once($rootpath . 'include/functions_global.php');
-	require_once($rootpath . 'include/functions_blogs.php');
-
-if (!function_exists('getlang')) {
-    function getlang(string $name = 'main'): void {
-        global $lang;
-
-        if (!isset($lang) || !is_array($lang)) {
-            $lang = [];
-        }
-
-        if (!defined('ROOT_PATH')) {
-            define('ROOT_PATH', $_SERVER['DOCUMENT_ROOT'] . '/');
-        }
-
-        $language = 'lang_russian';
-        $langfile = ROOT_PATH . "languages/$language/lang_{$name}.php";
-
-        if (file_exists($langfile)) {
-            include_once $langfile;
-        } else {
-            error_log("Языковой файл не найден: $langfile", 3, ROOT_PATH . 'logs/lang_errors.log');
-        }
+function getlang(string $name = 'main'): void
+{
+    global $lang;
+    $lang ??= [];
+    $file = ROOT_PATH . "languages/lang_russian/lang_{$name}.php";
+    if (is_file($file)) {
+        require_once $file;
+    } else {
+        error_log("Языковой файл не найден: $file");
     }
 }
 
-// Проверка: функция уже объявлена?
-if (!function_exists('local_user')) {
-    /**
-     * Определяет, является ли пользователь локальным (например, работает на localhost)
-     *
-     * @return bool
-     */
-    function local_user(): bool {
-        return ($_SERVER["SERVER_ADDR"] ?? '') === ($_SERVER["REMOTE_ADDR"] ?? '');
-    }
-}
-
-function sql_query($query) {
-    global $mysqli, $queries, $query_stat, $querytime;
-
-    $queries++;
-    $query_start_time = microtime(true);
-
-    $result = $mysqli->query($query);
-
-    if (!$result) {
-        error_log("SQL error " . $mysqli->errno);
-        return false;
-    }
-
-    $query_end_time = microtime(true);
-    $query_time = $query_end_time - $query_start_time;
-    $querytime += $query_time;
-
-    $query_stat[] = [
-        "seconds" => number_format($query_time, 8),
-        "query" => $query
-    ];
-
-    return $result;
-}
-
-function dbconn($autoclean = false, $lightmode = false) {
-    global $mysql_host, $mysql_user, $mysql_pass, $mysql_db, $mysql_charset, $mysqli;
-
-    $mysqli = new mysqli($mysql_host, $mysql_user, $mysql_pass, $mysql_db);
-    if ($mysqli->connect_error) {
-        die("dbconn: mysqli_connect_error: " . $mysqli->connect_error);
-    }
-    if (!$mysqli->set_charset($mysql_charset)) {
-        die("dbconn: set_charset: " . $mysqli->error);
-    }
+function dbconn($autoclean = false, $lightmode = false): mysqli
+{
+    static $scheduled = false;
     userlogin($lightmode);
-    if (basename($_SERVER['SCRIPT_FILENAME']) === 'index.php') {
-        register_shutdown_function("autoclean");
+    if (!$scheduled && basename($_SERVER['SCRIPT_FILENAME']) === 'index.php') {
+        register_shutdown_function('autoclean');
+        $scheduled = true;
     }
-    register_shutdown_function(function() use ($mysqli) {
-        $mysqli->close();
-    });
-    
-    return $mysqli;
+    return database();
 }
-
 
 function userlogin(bool $lightmode = false): void {
     global $SITE_ONLINE, $default_language, $lang, $use_lang, $use_ipbans, $mcache, $mysqli;
@@ -419,24 +360,13 @@ function sent_mail($to,$subject,$body,$fromemail) {
 	return $result;
 }
 
-function sqlesc($value, $mysqli = null) {
-    // Если значение является числом, возвращаем его без изменений
+function sqlesc($value, ?mysqli $mysqli = null)
+{
     if (is_numeric($value)) {
         return $value;
     }
-
-    // Если объект mysqli не передан, используем глобальный
-    if ($mysqli === null) {
-        global $mysqli;
-    }
-
-    // Экранируем значение с помощью mysqli_real_escape_string
-    $value = "'" . $mysqli->real_escape_string($value) . "'";
-    return $value;
+    return "'" . ($mysqli ?? database())->real_escape_string((string) $value) . "'";
 }
-
-// Обязательно нужно глобальное подключение к MySQL через mysqli
-// Пример: $mysqli = new mysqli("localhost", "user", "pass", "db");
 
 function sqlwildcardesc($x) {
     global $mysqli;
@@ -460,11 +390,6 @@ function parsedescr($d, $html = false) {
         $d = nl2br($d); // заменяет \n на <br>
     }
     return $d;
-}
-
-// Примерная реализация htmlspecialchars_uni, если у тебя ее нет
-function htmlspecialchars_uni($text) {
-    return htmlspecialchars($text, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 }
 
 function theme_available(string $uri): bool {
@@ -871,14 +796,12 @@ function decode_to_utf8($int = 0) {
     return $t;
 }
 
- function convert_unicode($t, $to = 'utf8')
+function convert_unicode(string $text, string $to = 'UTF-8'): string
 {
-        $t = preg_replace( '#%u([0-9A-F]{1,4})#ie', "'&#' . hexdec('\\1') . ';'", $t );
-        $t = urldecode ($t);
-        $t = @html_entity_decode($t, ENT_NOQUOTES, $to);
-        return $t;
+    $text = preg_replace_callback('/%u([0-9a-f]{1,4})/i',
+        static fn(array $match) => '&#' . hexdec($match[1]) . ';', $text);
+    return html_entity_decode(urldecode($text), ENT_NOQUOTES, $to);
 }
-
 
 function addtags($addtags, $category) {
     $addtags = str_replace(" ", "", $addtags);
@@ -964,74 +887,10 @@ function nicetime($input, $time = false) {
     return $data;
 } 
 
-function mysqli_modified_rows($mysqli) {
-    $info_str = $mysqli->info;
-    $a_rows = $mysqli->affected_rows;
-
-    if (preg_match('/Rows matched: (\d+)/', $info_str, $r_matched)) {
-        return ($a_rows < 1) ? (int)$r_matched[1] : $a_rows;
-    }
-
-    return $a_rows;
-}
-
-
-
-if( !function_exists('memory_get_usage') )
+function convertEncoding(string $str, string $charsetFrom, string $charsetTo): string
 {
-
-
-function memory_get_usage()
-{
-//If its Windows
-//Tested on Win XP Pro SP2. Should work on Win 2003 Server too
-//Doesn't work for 2000
-//If you need it to work for 2000 look at http://us2.php.net/manual/en/function.memo...usage.php#54642
-if ( substr(PHP_OS,0,3) == 'WIN')
-{
-if ( substr( PHP_OS, 0, 3 ) == 'WIN' )
-{
-$output = array();
-exec( 'tasklist /FI "PID eq ' . getmypid() . '" /FO LIST', $output );
-
-return preg_replace( '/[\D]/', '', $output[5] ) * 1024;
+    return mb_convert_encoding($str, $charsetTo, $charsetFrom);
 }
-
-}else
-{
-
-
-//We now assume the OS is UNIX
-//Tested on Mac OS X 10.4.6 and Linux Red Hat Enterprise 4
-//This should work on most UNIX systems
-$pid = getmypid();
-exec("ps -eo%mem,rss,pid | grep $pid", $output);
-$output = explode(" ", $output[0]);
-//rss is given in 1024 byte units
-return $output[1] * 1024;
-}
-
-}
-}
-
-/**
- * Конвертация строки из одной кодировки в другую.
- * Если нет ни mbstring, ни iconv, возвращает исходную строку.
- *
- * @param string $str Исходная строка
- * @param string $charsetFrom Кодировка исходной строки
- * @param string $charsetTo Целевая кодировка
- * @return string Конвертированная строка
- */
-function convertEncoding(string $str, string $charsetFrom, string $charsetTo): string {
-    if (extension_loaded('mbstring')) {
-        return mb_convert_encoding($str, $charsetTo, $charsetFrom);
-    } elseif (extension_loaded('iconv')) {
-        return iconv($charsetFrom, $charsetTo, $str);
-    }
-    return $str;
-}
-
 
 function cookieFromPasshash($p)
 {

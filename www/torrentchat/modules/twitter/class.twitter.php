@@ -18,6 +18,7 @@ return $text;
 }
 
 class twitter {
+    private $user;
 
 	function __construct($user) {
 		$this->user = $user;

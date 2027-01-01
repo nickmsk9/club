@@ -36,7 +36,7 @@ if(get_user_class() < UC_SPOWER) {
 		$text = preg_replace($bb, $html, $text);
 }
 if ($text == "/clear" && get_user_class() == UC_SYSOP) 
-{mysql_query("TRUNCATE TABLE shoutbox");}
+{sql_query("TRUNCATE TABLE shoutbox");}
    
 $sender = $CURUSER["id"];
 $username = $CURUSER["username"];
@@ -71,15 +71,15 @@ else die("Нет доступа.");}
 
 	});
 	</script>
-<?
+<?php
 echo("<table border=\"0\" width=\"100%\" id=\"chatbox\" style=\"word-wrap: break-word;\" >\n");
 ?>
 <script>
 </script>
-<?
+<?php
 
 $res = sql_query("SELECT * FROM shoutbox ORDER BY date DESC LIMIT 25") or sqlerr(__FILE__, __LINE__);
-				while ($arr = mysql_fetch_array($res)) 
+				while ($arr = mysqli_fetch_array($res))
  {
  
  

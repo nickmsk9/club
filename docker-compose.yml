@@ -6,6 +6,10 @@ services:
       dockerfile: Dockerfile
     container_name: animeclub-app
     environment:
+      DB_NAME: ${DB_NAME:-555}
+      DB_USER: ${DB_USER:-user}
+      DB_PASSWORD: ${DB_PASSWORD:-password}
+      SITE_URL: ${SITE_URL:-http://localhost:8080}
       TRACKER_ANNOUNCE_URLS: ${TRACKER_ANNOUNCE_URLS:-http://localhost:8080/announce.php}
       FREE_KASSA_KEY: ${FREE_KASSA_KEY:-}
       FREE_KASSA_CALLBACK_KEY: ${FREE_KASSA_CALLBACK_KEY:-}
@@ -20,7 +24,7 @@ services:
       - db
 
   nginx:
-    image: nginx:latest
+    image: nginx:stable-alpine
     container_name: nginx-animeclub
     ports:
       - "8080:80"
@@ -31,22 +35,22 @@ services:
       - app
 
   db:
-    image: mysql:8.0
+    image: mysql:8.4
     container_name: mysql-animeclub
     restart: always
     environment:
       MYSQL_ROOT_PASSWORD: root
-      MYSQL_DATABASE: laravel
-      MYSQL_USER: user
-      MYSQL_PASSWORD: password
+      MYSQL_DATABASE: ${DB_NAME:-555}
+      MYSQL_USER: ${DB_USER:-user}
+      MYSQL_PASSWORD: ${DB_PASSWORD:-password}
     ports:
       - "127.0.0.1:3307:3306"
     volumes:
-      - mysql-data:/var/lib/mysql
+      - mysql84-data:/var/lib/mysql
       - ./mysql-init:/docker-entrypoint-initdb.d
 
   phpmyadmin:
-    image: phpmyadmin/phpmyadmin
+    image: phpmyadmin:5
     container_name: phpmyadmin-animeclub
     platform: linux/amd64
     environment:
@@ -62,4 +66,4 @@ services:
     command: ["redis-server", "--maxmemory", "64mb", "--maxmemory-policy", "allkeys-lru", "--save", "", "--appendonly", "no"]
 
 volumes:
-  mysql-data:
+  mysql84-data:

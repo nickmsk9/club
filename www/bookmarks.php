@@ -18,7 +18,7 @@ if (!$count) {
 ?>
 <table class="embedded" cellspacing="0" cellpadding="5" width="100%">
 <tr><td class="colhead" align="center" colspan="12">Список закладок</td></tr>
-<?
+<?php
 
 $perpage = 25;
 

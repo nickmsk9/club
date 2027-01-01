@@ -1,4 +1,4 @@
-<?php 
+<?php
 
 /*
 
@@ -52,6 +52,55 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 
 */
+
+function installChatPackage(string $type, array $file): ?string
+{
+    if (!in_array($type, ['plugins', 'modules', 'themes'], true)
+        || ($file['error'] ?? null) !== UPLOAD_ERR_OK || !is_uploaded_file($file['tmp_name'])
+        || !preg_match('/^([a-zA-Z0-9_-]+)\.zip$/iD', $file['name'], $match)) {
+        return null;
+    }
+
+    $name = $match[1];
+    $zip = new ZipArchive();
+    if ($zip->open($file['tmp_name'], ZipArchive::RDONLY) !== true) {
+        return null;
+    }
+    $base = dirname(__DIR__) . '/' . $type;
+    $stage = $base . '/.install-' . bin2hex(random_bytes(12));
+    $target = $base . '/' . $name;
+    try {
+        for ($i = 0; $i < $zip->numFiles; ++$i) {
+            $entry = $zip->getNameIndex($i);
+            if (!str_starts_with($entry, "$name/") || str_contains($entry, '\\')
+                || in_array('..', explode('/', $entry), true)) {
+                return null;
+            }
+        }
+        if (!mkdir($stage, 0700) || !$zip->extractTo($stage) || !is_dir("$stage/$name")) {
+            return null;
+        }
+        if ($type === 'modules' && !is_file("$stage/$name/code.php")) {
+            return null;
+        }
+        $old = "$stage/.previous";
+        if (file_exists($target) && !rename($target, $old)) {
+            return null;
+        }
+        if (!rename("$stage/$name", $target)) {
+            if (file_exists($old)) {
+                rename($old, $target);
+            }
+            return null;
+        }
+        return $name;
+    } finally {
+        $zip->close();
+        if (is_dir($stage) && (file_exists($target) || !file_exists("$stage/.previous"))) {
+            deletedirectory($stage);
+        }
+    }
+}
 
 function themeslist() {
 	$themes = array();
@@ -120,7 +169,7 @@ function createslug($title,$rand = false) {
 
 function extension($filename) {	
 	$filename = strtolower($filename); 
-    return end(explode(".", $filename));
+    return pathinfo($filename, PATHINFO_EXTENSION);
 }
 
 

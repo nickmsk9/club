@@ -1,4 +1,4 @@
-<?php 
+<?php
 if (!defined('BLOCK_FILE')) { 
  Header("Location: ../index.php"); 
  exit; 
@@ -28,4 +28,4 @@ if (count($users) === 0) {
 
 
 
-?> 
+?>

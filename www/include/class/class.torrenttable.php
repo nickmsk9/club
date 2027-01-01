@@ -86,7 +86,7 @@ else
 ?>
 
 <script type="text/javascript" src="<?=$DEFAULTBASEURL?>/js/wz_tooltip.js"></script>
-<?
+<?php
 // sorting by MarkoStamcar
 
 $count_get = 0;
@@ -179,19 +179,19 @@ if ($link10 == "") { $link10 = "desc"; }
 ?>
 <td  align="center"><img src="<?=$DEFAULTBASEURL?>/pic/browse/genre.gif" alt="<?=$lang['type'];?>" border="0px"/></td>
 <td  align="left" width="50%"><img src="<?=$DEFAULTBASEURL?>/pic/browse/release.gif" alt="<?=$lang['name'];?>" border="0px"/></td>
-<?
+<?php
 
 if ($variant == "mytorrents")
 	print("<td align=\"center\">".$lang['visible']."</td>\n");
 
 ?><noindex>
-<td align="center"><a href="browse?<? print $oldlink; ?>sort=3&type=<? print $link3; ?>" class="altlink_white"><img src="<?=$DEFAULTBASEURL?>/pic/browse/comments.gif" alt="<?=$lang['comments'];?>" border="0px" /></a></td>
+<td align="center"><a href="browse?<?php  print $oldlink; ?>sort=3&type=<?php  print $link3; ?>" class="altlink_white"><img src="<?=$DEFAULTBASEURL?>/pic/browse/comments.gif" alt="<?=$lang['comments'];?>" border="0px" /></a></td>
 
-<td align="center"><a href="browse?<? print $oldlink; ?>sort=5&type=<? print $link5; ?>" class="altlink_white"><img src="<?=$DEFAULTBASEURL?>/pic/browse/mb.gif" alt="<?=$lang['size'];?>" border="0px" /></a></td>
+<td align="center"><a href="browse?<?php  print $oldlink; ?>sort=5&type=<?php  print $link5; ?>" class="altlink_white"><img src="<?=$DEFAULTBASEURL?>/pic/browse/mb.gif" alt="<?=$lang['size'];?>" border="0px" /></a></td>
 
-<td align="center"><a href="browse?<? print $oldlink; ?>sort=7&type=<? print $link7; ?>" class="altlink_white"><img src="<?=$DEFAULTBASEURL?>/pic/browse/seeders.gif" alt="<?=$lang['seeds'];?>" border="0px" /></a>|
-<a href="browse?<? print $oldlink; ?>sort=8&type=<? print $link8; ?>" class="altlink_white"><img src="<?=$DEFAULTBASEURL?>/pic/browse/leechers.gif" alt="<?=$lang['leechers'];?>" border="0px" /></a></td>
-<?
+<td align="center"><a href="browse?<?php  print $oldlink; ?>sort=7&type=<?php  print $link7; ?>" class="altlink_white"><img src="<?=$DEFAULTBASEURL?>/pic/browse/seeders.gif" alt="<?=$lang['seeds'];?>" border="0px" /></a>|
+<a href="browse?<?php  print $oldlink; ?>sort=8&type=<?php  print $link8; ?>" class="altlink_white"><img src="<?=$DEFAULTBASEURL?>/pic/browse/leechers.gif" alt="<?=$lang['leechers'];?>" border="0px" /></a></td>
+<?php
 
 if ($variant == "index" )
 	print("<td  align=\"center\"><a href=\"browse?{$oldlink}sort=9&type={$link9}\" class=\"altlink_white\"><img src=\"".$DEFAULTBASEURL."/pic/browse/upped.gif\" alt=\"".$lang['uploadeder']."\" border=\"0px\" /></a></td>\n");

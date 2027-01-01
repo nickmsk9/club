@@ -115,12 +115,12 @@ function searchlogs() {
 		$username = 'Q293YXJkaWNlIGFza3MgdGhlIHF1ZXN0aW9uIC0gaXMgaXQgc2FmZT8NCkV4cGVkaWVuY3kgYXNrcyB0aGUgcXVlc3Rpb24gLSBpcyBpdCBwb2xpdGljPw0KVmFuaXR5IGFza3MgdGhlIHF1ZXN0aW9uIC0gaXMgaXQgcG9wdWxhcj8NCkJ1dCBjb25zY2llbmNlIGFza3MgdGhlIHF1ZXN0aW9uIC0gaXMgaXQgcmlnaHQ/DQpBbmQgdGhlcmUgY29tZXMgYSB0aW1lIHdoZW4gb25lIG11c3QgdGFrZSBhIHBvc2l0aW9uDQp0aGF0IGlzIG5laXRoZXIgc2FmZSwgbm9yIHBvbGl0aWMsIG5vciBwb3B1bGFyOw0KYnV0IG9uZSBtdXN0IHRha2UgaXQgYmVjYXVzZSBpdCBpcyByaWdodC4=';
 	}
 
-	$sql = ("select $usertable_userid id, $usertable_username username from $usertable where $usertable_username LIKE '%".mysql_real_escape_string(sanitize_core($username))."%' or $usertable_userid = '".mysql_real_escape_string(sanitize_core($userid))."'");
-	$query = mysql_query($sql);
+	$sql = ("select $usertable_userid id, $usertable_username username from $usertable where $usertable_username LIKE '%".database()->real_escape_string(sanitize_core($username))."%' or $usertable_userid = '".database()->real_escape_string(sanitize_core($userid))."'");
+	$query = sql_query($sql);
 
 	$userslist = '';
 
-	while ($user = mysql_fetch_array($query)) {
+	while ($user = mysqli_fetch_array($query)) {
 		if (function_exists('processName')) {
 			$user['username'] = processName($user['username']);
 		}
@@ -162,18 +162,18 @@ function viewuser() {
 
 	$userid = $_GET['data'];
 
-	$sql = ("select $usertable_username username from $usertable where $usertable_userid = '".mysql_real_escape_string($userid)."'");
-	$query = mysql_query($sql); 
-	$usern = mysql_fetch_array($query);
+	$sql = ("select $usertable_username username from $usertable where $usertable_userid = '".database()->real_escape_string($userid)."'");
+	$query = sql_query($sql);
+	$usern = mysqli_fetch_array($query);
 
 	$sql = ("(select distinct(f.$usertable_userid) id, f.$usertable_username username  from cometchat m1, $usertable f
-	where  f.$usertable_userid = m1.from and m1.to = '".mysql_real_escape_string($userid)."')
+	where  f.$usertable_userid = m1.from and m1.to = '".database()->real_escape_string($userid)."')
 	UNION
 	(select distinct(f.$usertable_userid) id, f.$usertable_username username  from cometchat m1, $usertable f
-	where  f.$usertable_userid = m1.to and m1.from = '".mysql_real_escape_string($userid)."')
+	where  f.$usertable_userid = m1.to and m1.from = '".database()->real_escape_string($userid)."')
 	order by username asc");
 
-	$query = mysql_query($sql); 
+	$query = sql_query($sql);
 
 	$userslist = '';
 
@@ -181,7 +181,7 @@ function viewuser() {
 		$usern['username'] = processName($usern['username']);
 	}
 
-	while ($user = mysql_fetch_array($query)) {
+	while ($user = mysqli_fetch_array($query)) {
 		if (function_exists('processName')) {
 			$user['username'] = processName($user['username']);
 		}
@@ -224,22 +224,22 @@ function viewuserconversation() {
 	$userid = $_GET['data'];
 	$userid2 = $_GET['data2'];
 
-	$sql = ("select $usertable_username username from $usertable where $usertable_userid = '".mysql_real_escape_string($userid)."'");
-	$query = mysql_query($sql); 
-	$usern = mysql_fetch_array($query);
+	$sql = ("select $usertable_username username from $usertable where $usertable_userid = '".database()->real_escape_string($userid)."'");
+	$query = sql_query($sql);
+	$usern = mysqli_fetch_array($query);
 
-	$sql = ("select $usertable_username username from $usertable where $usertable_userid = '".mysql_real_escape_string($userid2)."'");
-	$query = mysql_query($sql); 
-	$usern2 = mysql_fetch_array($query);
+	$sql = ("select $usertable_username username from $usertable where $usertable_userid = '".database()->real_escape_string($userid2)."'");
+	$query = sql_query($sql);
+	$usern2 = mysqli_fetch_array($query);
 
-	$sql = ("(select m.*  from cometchat m where  (m.from = '".mysql_real_escape_string($userid)."' and m.to = '".mysql_real_escape_string($userid2)."') or (m.to = '".mysql_real_escape_string($userid)."' and m.from = '".mysql_real_escape_string($userid2)."'))
+	$sql = ("(select m.*  from cometchat m where  (m.from = '".database()->real_escape_string($userid)."' and m.to = '".database()->real_escape_string($userid2)."') or (m.to = '".database()->real_escape_string($userid)."' and m.from = '".database()->real_escape_string($userid2)."'))
 	order by id desc");
 
-	$query = mysql_query($sql); 
+	$query = sql_query($sql);
 
 	$userslist = '';
 
-	while ($chat = mysql_fetch_array($query)) {
+	while ($chat = mysqli_fetch_array($query)) {
 		$time = date('g:iA M dS', $chat['sent']);
 
 		if ($userid == $chat['from']) {

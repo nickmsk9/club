@@ -1,12 +1,12 @@
-<?
+<?php
 require_once ("include/bittorrent.php");
 dbconn ();
 if (get_user_class() < UC_SYSOP) die('Access denied, u\'re not sysop'); 
 
 global $SITENAME, $SITEEMAIL;
-$res = mysql_query ( "SELECT email FROM users" ) or sqlerr ( __FILE__, __LINE__ );
-$counter = mysql_affected_rows ();
-while ( $a = mysql_fetch_assoc ( $res ) ) {
+$res = sql_query ( "SELECT email FROM users" ) or sqlerr ( __FILE__, __LINE__ );
+$counter = database()->affected_rows ();
+while ( $a = mysqli_fetch_assoc ( $res ) ) {
 	
 	$subject = $_POST ['subject'];
 	if (! $subject)

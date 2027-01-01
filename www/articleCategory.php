@@ -86,7 +86,7 @@ $add = $_GET['add'];
 if($add == 'true') {
 $cat_name = htmlspecialchars($_GET['cat_name']);
 $query = "INSERT INTO article_categories (name) VALUES (".sqlesc($cat_name).")";
-$sql = sql_query($query) or die(mysql_error());
+$sql = sql_query($query) or die(database()->error);
 if($sql) {
 $success = TRUE;
 } else {
@@ -114,7 +114,7 @@ echo("<table class=main cellspacing=0 cellpadding=5>");
 echo("<td>ID</td><td>Название</td><td>Просмотр категории</td><td>Редактировать</td><td>Удалить</td>");
 $query = "SELECT * FROM article_categories WHERE 1=1 ORDER BY id";
 $sql = sql_query($query) or sqlerr(__FILE__, __LINE__);
-while ($row = mysql_fetch_array($sql)) {
+while ($row = mysqli_fetch_array($sql)) {
 $id = (int) $row['id'];
 $name = $row['name'];
 echo("<tr><td><strong>$id</strong> </td> <td><strong>$name</strong></td> <td><div align='center'><a href='articles.php?category=$id'><img src='$DEFAULTBASEURL/pic/viewnfo.gif' border='0' class=special /></a></div></td> <td><a href='articleCategory.php?editid=$id&name=$name&img=$img&sort=$sort'><div align='center'><img src='$DEFAULTBASEURL/pic/multipage.gif' border='0' class=special /></a></div></td> <td><div align='center'><a href='articleCategory.php?delid=$id&cat=$name'><img src='$DEFAULTBASEURL/pic/warned2.gif' border='0' class=special align='center' /></a></div></td></tr>");

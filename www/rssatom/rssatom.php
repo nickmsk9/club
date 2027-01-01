@@ -15,9 +15,9 @@
  */
 
 
-include('rssatom/generator.class.php');
-include('rssatom/rssgenerator.class.php');
-include('rssatom/atomgenerator.class.php');
+require_once(__DIR__ . '/generator.class.php');
+require_once(__DIR__ . '/rssgenerator.class.php');
+require_once(__DIR__ . '/atomgenerator.class.php');
 /**
  * Klasa FeedGenerator
  * 
@@ -58,7 +58,7 @@ class FeedGenerator {
 	/**
 	 * Generator
 	 *
-	 * @var Generator
+	 * @var FeedRenderer
 	 */
 	private $_generator;
 	/**
@@ -79,9 +79,9 @@ class FeedGenerator {
     	$this->_channel=new Channel();
     }
 	/**
-	 * @param Generator $generator Generator strategy (RSS/Atom)
+	 * @param FeedRenderer $generator Generator strategy (RSS/Atom)
 	 */
-    public function setGenerator(Generator $generator){
+    public function setGenerator(FeedRenderer $generator){
         $this->_generator=$generator;
         $this->_channel->setGeneratorName($this->_generator->generatorName());
     }
@@ -90,7 +90,7 @@ class FeedGenerator {
 	 * @throws FeedGeneratorException
 	 */
     public function generate(){
-    	if(!$this->_generator instanceof Generator) throw new FeedGeneratorException('There has been no generator strategy set.');
+	if(!$this->_generator instanceof FeedRenderer) throw new FeedGeneratorException('There has been no generator strategy set.');
         $this->generated=$this->_generator->generate($this->_channel);
     }
 
@@ -141,7 +141,7 @@ class Channel{
 		$copyright, $author, $language,
 		$webmaster, $lastBuildDate,  $generator, $pubDate, $channelLink;
 
-	private $_items;
+	private array $_items = [];
 
 	/**
 	 * Returns feed items
@@ -245,7 +245,7 @@ class Channel{
 	 * @param string $LastBulidDate
 	 */
 	public function setLastBulidDate($lastBulidDate){
-	    $this->lastBulidDate=$lastBulidDate;
+	    $this->lastBuildDate=$lastBulidDate;
 	}
 	/**
 	 * Sets generator's name

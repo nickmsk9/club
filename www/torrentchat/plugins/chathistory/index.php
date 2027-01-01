@@ -91,20 +91,20 @@ function logsview() {
 		$data = preg_split("/,/",base64_decode($_GET['id']));
 	}
 
-	$sql = ("select m1.*, f.$usertable_username fromu, t.$usertable_username tou from cometchat m1, $usertable f, $usertable t  where  f.$usertable_userid = m1.from and t.$usertable_userid = m1.to and ((m1.from = '".mysql_real_escape_string($userid)."') or (m1.to = '".mysql_real_escape_string($userid)."')) and m1.id >= $data[0] and m1.id < $data[1] order by id");
+	$sql = ("select m1.*, f.$usertable_username fromu, t.$usertable_username tou from cometchat m1, $usertable f, $usertable t  where  f.$usertable_userid = m1.from and t.$usertable_userid = m1.to and ((m1.from = '".database()->real_escape_string($userid)."') or (m1.to = '".database()->real_escape_string($userid)."')) and m1.id >= $data[0] and m1.id < $data[1] order by id");
 
 	if (!empty($_GET['history'])) {
 		$history = $_GET['history'];
-		$sql = ("select m1.*, f.$usertable_username fromu, t.$usertable_username tou from cometchat m1, $usertable f, $usertable t  where  f.$usertable_userid = m1.from and t.$usertable_userid = m1.to and ((m1.from = '".mysql_real_escape_string($userid)."' and m1.to = '".mysql_real_escape_string($history)."') or (m1.to = '".mysql_real_escape_string($userid)."' and m1.from = '".mysql_real_escape_string($history)."')) and m1.id >= $data[0] and m1.id < $data[1] order by id");
+		$sql = ("select m1.*, f.$usertable_username fromu, t.$usertable_username tou from cometchat m1, $usertable f, $usertable t  where  f.$usertable_userid = m1.from and t.$usertable_userid = m1.to and ((m1.from = '".database()->real_escape_string($userid)."' and m1.to = '".database()->real_escape_string($history)."') or (m1.to = '".database()->real_escape_string($userid)."' and m1.from = '".database()->real_escape_string($history)."')) and m1.id >= $data[0] and m1.id < $data[1] order by id");
 	}  
 
-	$query = mysql_query($sql); 
+	$query = sql_query($sql);
 
 	$chatdata = '';
 	$previd = '';
 	$lines = 0;
 	$s = 0;
-	while ($chat = mysql_fetch_array($query)) {
+	while ($chat = mysqli_fetch_array($query)) {
 		if (function_exists('processName')) {
 			$chat['fromu'] = processName($chat['fromu']);
 			$chat['tou'] = processName($chat['tou']);
@@ -174,7 +174,7 @@ function logs() {
 	if (!empty($_GET['id'])) { logsview(); }
 
 		$sql = ("select m1.*, f.$usertable_username fromu, t.$usertable_username tou from cometchat m1, $usertable f, $usertable t  
-	where  f.$usertable_userid = m1.from and t.$usertable_userid = m1.to and ((m1.from = '".mysql_real_escape_string($userid)."') or (m1.to = '".mysql_real_escape_string($userid)."')) and (m1.sent) > ALL
+	where  f.$usertable_userid = m1.from and t.$usertable_userid = m1.to and ((m1.from = '".database()->real_escape_string($userid)."') or (m1.to = '".database()->real_escape_string($userid)."')) and (m1.sent) > ALL
 	(select (m2.sent)+1800 from cometchat m2
 	where ((m2.to = m1.to and m2.from = m1.from) or (m2.to = m1.from and m2.from = m1.to))
 	and m2.sent <= m1.sent and m2.id < m1.id) order by id desc");
@@ -183,18 +183,18 @@ function logs() {
 		$history = $_GET['history'];
 
 		$sql = ("select m1.*, f.$usertable_username fromu, t.$usertable_username tou from cometchat m1, $usertable f, $usertable t  
-	where  f.$usertable_userid = m1.from and t.$usertable_userid = m1.to and ((m1.from = '".mysql_real_escape_string($userid)."' and m1.to = '".mysql_real_escape_string($history)."') or (m1.to = '".mysql_real_escape_string($userid)."' and m1.from = '".mysql_real_escape_string($history)."')) and (m1.sent) > ALL
+	where  f.$usertable_userid = m1.from and t.$usertable_userid = m1.to and ((m1.from = '".database()->real_escape_string($userid)."' and m1.to = '".database()->real_escape_string($history)."') or (m1.to = '".database()->real_escape_string($userid)."' and m1.from = '".database()->real_escape_string($history)."')) and (m1.sent) > ALL
 	(select (m2.sent)+1800 from cometchat m2
 	where ((m2.to = m1.to and m2.from = m1.from) or (m2.to = m1.from and m2.from = m1.to))
 	and m2.sent <= m1.sent and m2.id < m1.id) order by id desc");
 	}  
 
-	$query = mysql_query($sql); 
+	$query = sql_query($sql);
 
 	$chatdata = '<table>';
 	$previd = 1000000;
 
-	while ($chat = mysql_fetch_array($query)) {
+	while ($chat = mysqli_fetch_array($query)) {
 		if (function_exists('processName')) {
 			$chat['fromu'] = processName($chat['fromu']);
 			$chat['tou'] = processName($chat['tou']);

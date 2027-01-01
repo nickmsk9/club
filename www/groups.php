@@ -20,40 +20,29 @@ begin_main_frame();
 #posts-content .space {margin-top: 40px;}
 
 </style>
-<?
-$res = sql_query("SELECT COUNT(*) FROM groups")or die(mysql_error());  
-$arr = mysql_fetch_array($res);
+<?php
+$res = sql_query("SELECT COUNT(*) FROM `groups`")or die(database()->error);
+$arr = mysqli_fetch_array($res);
 $count = $arr[0];
 $perpage = 7; 
 
-    if ($addparam != "") {
- if ($pagerlink != "") {
-  if ($addparam{strlen($addparam)-1} != ";") { // & = &amp;
-    $addparam = $addparam . "&" . $pagerlink;
-  } else {
-    $addparam = $addparam . $pagerlink;
-  }
- }
-    } else {
- $addparam = $pagerlink;
-    }
-list($pagertop, $pagerbottom, $limit) = pager($perpage, $count, "groups.php?". $addparam); 
+list($pagertop, $pagerbottom, $limit) = pager($perpage, $count, "groups.php?");
 
 echo $pagertop;
 
-$res = sql_query("SELECT gr.* , u.id AS uid , u.username, u.class FROM groups AS gr LEFT JOIN users AS u ON gr.owner = u.id ORDER BY rating DESC $limit") or sqlerr(__FILE__,__LINE__);
-while ($arr = mysql_fetch_array($res)){
+$res = sql_query("SELECT gr.* , u.id AS uid , u.username, u.class FROM `groups` AS gr LEFT JOIN users AS u ON gr.owner = u.id ORDER BY rating DESC $limit") or sqlerr(__FILE__,__LINE__);
+while ($arr = mysqli_fetch_array($res)){
 	$grid = (int)$arr["id"];
 	$grname = htmlspecialchars($arr["name"]);
 	$grpriv = ($arr["priv"] == "no" ? "<font color=\"green\"><b>Общедоступная</b></font>" : "<font color=\"red\"><b>Закрытая</b></font>");
 	$grdescr = format_comment($arr["descr"]);
 	$grrating = (int)$arr["rating"];
-	$growner = "<a href=\"$DEFAULTBASEURL/user/id" . $arr["owner"] . "\"> " . get_user_class_color($arr["class"], $arr["username"]) ."</a>";
+	$growner = "<a href=\"$DEFAULTBASEURL/user/id" . $arr["owner"] . "\"> " . get_user_class_color($arr["class"], $arr["username"] ?? "[anonymous]") ."</a>";
 	$grusers = (int)$arr["users"];
 	$grnews = (int)$arr["news"];
 	$grcomm = (int)$arr["comm"];
 	$grtopic = (int)$arr["topic"];
-	$gradded = gmdate("d.m.Y",$arr["added"] + ($CURUSER["timezone"] + $CURUSER['dst']) * 60);
+	$gradded = gmdate("d.m.Y",$arr["added"] + (($CURUSER["timezone"] ?? 0) + ($CURUSER['dst'] ?? 0)) * 60);
 	$full_url = "<a href=$DEFAULTBASEURL/groups_id.php?gid=". $grid .">".$grname."</a>";
 	
 	

@@ -71,12 +71,12 @@ function index() {
 	require dirname(dirname(__FILE__)).'/modules/chatrooms/config.php';
 
 	$sql = ("select * from cometchat_chatrooms where (('".getTimeStamp()."'-lastactivity<".$chatroomTimeout.") or createdby = 0) order by name asc");
-	$query = mysql_query($sql);
-	if (defined('DEV_MODE') && DEV_MODE == '1') { echo mysql_error(); }
+	$query = sql_query($sql);
+	if (defined('DEV_MODE') && DEV_MODE == '1') { echo database()->error; }
 
 	$chatroomlist = '';
 	
-	while ($chatroom = mysql_fetch_array($query)) {
+	while ($chatroom = mysqli_fetch_array($query)) {
 
 		$type = '';
 		
@@ -135,8 +135,8 @@ EOD;
 function deletechatroom() {
 
 	if (!empty($_GET['data'])) {
-		$sql = ("delete from cometchat_chatrooms where id = '".mysql_real_escape_string(sanitize_core($_GET['data']))."'");
-		$query = mysql_query($sql);
+		$sql = ("delete from cometchat_chatrooms where id = '".database()->real_escape_string(sanitize_core($_GET['data']))."'");
+		$query = sql_query($sql);
 	}
 
 	header("Location:?module=chatrooms");
@@ -194,8 +194,8 @@ function newchatroomprocess() {
 		$password = '';
 	}
 
-	$sql = ("insert into cometchat_chatrooms (name,createdby,lastactivity,password,type) values ('".mysql_real_escape_string(sanitize_core($chatroom))."', '0','".getTimeStamp()."','".mysql_real_escape_string($password)."','".mysql_real_escape_string($type)."')");
-	$query = mysql_query($sql);
+	$sql = ("insert into cometchat_chatrooms (name,createdby,lastactivity,password,type) values ('".database()->real_escape_string(sanitize_core($chatroom))."', '0','".getTimeStamp()."','".database()->real_escape_string($password)."','".database()->real_escape_string($type)."')");
+	$query = sql_query($sql);
 
 	header( "Location: ?module=chatrooms" ); 
 }

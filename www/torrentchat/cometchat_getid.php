@@ -1,7 +1,7 @@
 <?php
 
 include_once dirname(__FILE__) . "/cometchat_init.php";
-require_once($_SERVER['DOCUMENT_ROOT'] . "/include/secrets.php");
+
 
 $response = array();
 $messages = array();
@@ -31,10 +31,14 @@ if (defined('DEV_MODE') && DEV_MODE == '1') {
     echo mysqli_error($mysqli);
 }
 
-$chat = mysqli_fetch_array($query);
+$chat = $query->fetch_assoc();
+if (!$chat) {
+    http_response_code(404);
+    exit;
+}
 
 // Статус пользователя
-if ((($time - processTime($chat['lastactivity'])) < ONLINE_TIMEOUT) && $chat['status'] != 'invisible' && $chat['status'] != 'offline') {
+if ((($time - (int) $chat['lastactivity']) < ONLINE_TIMEOUT) && $chat['status'] != 'invisible' && $chat['status'] != 'offline') {
     if ($chat['status'] != 'busy' && $chat['status'] != 'away') {
         $chat['status'] = 'available';
     }

@@ -15,7 +15,8 @@ if (get_user_class() == UC_SYSOP && isset($_POST["delmp"])) {
     $page = isset($_GET["page"]) ? (int)$_GET["page"] : 0;
     $link = $_SERVER["PHP_SELF"] . "?page=" . $page;
     sql_query("DELETE FROM messages WHERE id IN (" . implode(", ", array_map("sqlesc", $_POST["delmp"])) . ")");
-    @header("Location: $DEFAULTBASEURL$link") or die("Перенаправление на эту же страницу.<script>setTimeout('document.location.href=\"$DEFAULTBASEURL$link\"', 10);</script>");
+    header("Location: $DEFAULTBASEURL$link");
+    exit;
 }
 
 // Безопасно получаем параметры send и receiv из $_GET
@@ -69,7 +70,7 @@ function check(field) {
     }
 }
 </script>
-<?
+<?php
 echo $pagertop;
 
 $res = sql_query("SELECT m.msg,m.subject,m.unread, m.receiver,m.sender, m.id, m.added,
@@ -90,7 +91,7 @@ print("<table border=0 cellspacing=0 cellpadding=5>\n");
 <td align=center>Дата</td>
 <TD width="2%" class="colhead"><INPUT type="checkbox" title="<?=$lang['mark_all'];?>" value="<?=$lang['mark_all'];?>" onClick="this.value=check(document.form1.elements);"></TD>
 </tr>
-<?
+<?php
 while ($arr = mysqli_fetch_assoc($res)) {
     $re = "<br><a href=" . $_SERVER["PHP_SELF"] . "?receiv=" . $arr["receiver_id"] . "><img src=\"/pic/mail-markread.gif\" alt=\"Прочитать все входящие сообщения для " . $arr["receiver_u"] . "\" border='0'></a>";
     $receiver = "<center><a href=userdetails.php?id=" . $arr["receiver_id"] . "><b>" . get_user_class_color($arr["receiver_c"], $arr["receiver_u"]) . "</b></a>$re</center>";
@@ -149,7 +150,7 @@ print("</table>");
 ?>
 <input type="submit" value="Удалить выделенные сообщения" /> <br><br>
 </form>
-<?
+<?php
 if (isset($on_main)) echo $on_main;
 print($pagerbottom);
 end_main_frame();

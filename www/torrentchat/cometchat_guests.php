@@ -1,6 +1,6 @@
 <?php
 
-require_once($_SERVER['DOCUMENT_ROOT'] . "/include/secrets.php");
+require_once dirname(__DIR__) . '/include/secrets.php';
 
 function getGuestID($userid) {
     global $cookiePrefix, $mysqli;

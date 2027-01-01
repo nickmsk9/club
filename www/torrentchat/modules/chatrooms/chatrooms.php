@@ -87,8 +87,8 @@ function sendmessage() {
 		$to = $_POST['currentroom'];
 		$message = $_POST['message'];
 
-		$sql = ("update cometchat_chatrooms set lastactivity = '".getTimeStamp()."' where id = '".mysql_real_escape_string($to)."'");
-		$query = mysql_query($sql);
+		$sql = ("update cometchat_chatrooms set lastactivity = '".getTimeStamp()."' where id = '".database()->real_escape_string($to)."'");
+		$query = sql_query($sql);
 		
 		$styleStart = '';
 		$styleEnd = '';
@@ -98,9 +98,9 @@ function sendmessage() {
 			$styleEnd = '</span>';
 		}
 
-		$sql = ("insert into cometchat_chatroommessages (userid,chatroomid,message,sent) values ('".mysql_real_escape_string($userid)."', '".mysql_real_escape_string($to)."','".$styleStart.mysql_real_escape_string(sanitize($message)).$styleEnd."','".getTimeStamp()."')");
-		$query = mysql_query($sql);
-		echo mysql_insert_id();
+		$sql = ("insert into cometchat_chatroommessages (userid,chatroomid,message,sent) values ('".database()->real_escape_string($userid)."', '".database()->real_escape_string($to)."','".$styleStart.database()->real_escape_string(sanitize($message)).$styleEnd."','".getTimeStamp()."')");
+		$query = sql_query($sql);
+		echo database()->insert_id;
 		exit(0);
 
 	}
@@ -129,18 +129,18 @@ function heartbeat() {
 	}
 
 	if (!empty($_POST['currentroom']) && $_POST['currentroom'] != 0) {
-			$sql = ("insert into cometchat_chatrooms_users (userid,chatroomid,lastactivity) values ('".mysql_real_escape_string($userid)."','".mysql_real_escape_string($_POST['currentroom'])."','".mysql_real_escape_string($time)."') on duplicate key update chatroomid = '".mysql_real_escape_string($_POST['currentroom'])."', lastactivity = '".mysql_real_escape_string($time)."'");
-			$query = mysql_query($sql);
+			$sql = ("insert into cometchat_chatrooms_users (userid,chatroomid,lastactivity) values ('".database()->real_escape_string($userid)."','".database()->real_escape_string($_POST['currentroom'])."','".database()->real_escape_string($time)."') on duplicate key update chatroomid = '".database()->real_escape_string($_POST['currentroom'])."', lastactivity = '".database()->real_escape_string($time)."'");
+			$query = sql_query($sql);
 		}
 
 	if ((empty($_SESSION['cometchat']['cometchat_chatroomslist'])) || (!empty($_POST['force'])) || (!empty($_SESSION['cometchat']['cometchat_chatroomslist']) && ($time-$_SESSION['cometchat']['cometchat_chatroomslist'] > REFRESH_BUDDYLIST))) {
 		
-		$sql = ("select cometchat_chatrooms.id, cometchat_chatrooms.name, cometchat_chatrooms.type, cometchat_chatrooms.password, cometchat_chatrooms.lastactivity, cometchat_chatrooms.createdby, (SELECT count(userid) online FROM cometchat_chatrooms_users where cometchat_chatrooms_users.chatroomid = cometchat_chatrooms.id and  '$time'-lastactivity<".ONLINE_TIMEOUT.") online  from cometchat_chatrooms where (type <> 2 or type = 2 and createdby = '".mysql_real_escape_string($userid)."' )and (createdby = 0 OR (createdby <> 0 AND ('".mysql_real_escape_string($time)."'-lastactivity < $chatroomTimeout))) order by name asc");
+		$sql = ("select cometchat_chatrooms.id, cometchat_chatrooms.name, cometchat_chatrooms.type, cometchat_chatrooms.password, cometchat_chatrooms.lastactivity, cometchat_chatrooms.createdby, (SELECT count(userid) online FROM cometchat_chatrooms_users where cometchat_chatrooms_users.chatroomid = cometchat_chatrooms.id and  '$time'-lastactivity<".ONLINE_TIMEOUT.") online  from cometchat_chatrooms where (type <> 2 or type = 2 and createdby = '".database()->real_escape_string($userid)."' )and (createdby = 0 OR (createdby <> 0 AND ('".database()->real_escape_string($time)."'-lastactivity < $chatroomTimeout))) order by name asc");
  
-		$query = mysql_query($sql);
+		$query = sql_query($sql);
  
 
-		while ($chatroom = mysql_fetch_array($query)) {
+		while ($chatroom = mysqli_fetch_array($query)) {
 			$s = 0;
 			if ($chatroom['createdby'] != $userid) {
 				$chatroom['password'] = '';
@@ -166,13 +166,13 @@ function heartbeat() {
 
 	if (!empty($_POST['currentroom']) && $_POST['currentroom'] != 0) {
 		
-		$sql = ("select {$usertable}.{$usertable_userid} as userid, {$usertable}.{$usertable_username} as username from {$usertable}, cometchat_chatrooms_users where {$usertable}.{$usertable_userid} =  cometchat_chatrooms_users.userid and chatroomid = '".mysql_real_escape_string($_POST['currentroom'])."' and ('$time' - cometchat_chatrooms_users.lastactivity < ".ONLINE_TIMEOUT.") order by {$usertable}.{$usertable_username} asc");
+		$sql = ("select {$usertable}.{$usertable_userid} as userid, {$usertable}.{$usertable_username} as username from {$usertable}, cometchat_chatrooms_users where {$usertable}.{$usertable_userid} =  cometchat_chatrooms_users.userid and chatroomid = '".database()->real_escape_string($_POST['currentroom'])."' and ('$time' - cometchat_chatrooms_users.lastactivity < ".ONLINE_TIMEOUT.") order by {$usertable}.{$usertable_username} asc");
 
-		$query = mysql_query($sql);
+		$query = sql_query($sql);
 
 		$users = array();
 
-		while ($chat = mysql_fetch_array($query)) {
+		while ($chat = mysqli_fetch_array($query)) {
 
 			if (function_exists('processName')) {
 				$chat['username'] = processName($chat['username']);
@@ -196,16 +196,16 @@ function heartbeat() {
 		
 		
 		$reverse = 1;
-		$sql = ("select cometchat_chatroommessages.id, cometchat_chatroommessages.message, cometchat_chatroommessages.sent, m.$usertable_username `from`, cometchat_chatroommessages.userid fromid, m.$usertable_userid userid from cometchat_chatroommessages, $usertable m where cometchat_chatroommessages.chatroomid = '".mysql_real_escape_string($_POST['currentroom'])."' and m.$usertable_userid = cometchat_chatroommessages.userid order by cometchat_chatroommessages.id desc limit $lastMessages");
+		$sql = ("select cometchat_chatroommessages.id, cometchat_chatroommessages.message, cometchat_chatroommessages.sent, m.$usertable_username `from`, cometchat_chatroommessages.userid fromid, m.$usertable_userid userid from cometchat_chatroommessages, $usertable m where cometchat_chatroommessages.chatroomid = '".database()->real_escape_string($_POST['currentroom'])."' and m.$usertable_userid = cometchat_chatroommessages.userid order by cometchat_chatroommessages.id desc limit $lastMessages");
 
 		if ($_POST['timestamp'] != 0) {
-			$sql = ("select cometchat_chatroommessages.id, cometchat_chatroommessages.message, cometchat_chatroommessages.sent, m.$usertable_username `from`, cometchat_chatroommessages.userid fromid, m.$usertable_userid userid from cometchat_chatroommessages, $usertable m where cometchat_chatroommessages.chatroomid = '".mysql_real_escape_string($_POST['currentroom'])."' and m.$usertable_userid = cometchat_chatroommessages.userid and cometchat_chatroommessages.id > '".mysql_real_escape_string($_POST['timestamp'])."' order by cometchat_chatroommessages.id desc");
+			$sql = ("select cometchat_chatroommessages.id, cometchat_chatroommessages.message, cometchat_chatroommessages.sent, m.$usertable_username `from`, cometchat_chatroommessages.userid fromid, m.$usertable_userid userid from cometchat_chatroommessages, $usertable m where cometchat_chatroommessages.chatroomid = '".database()->real_escape_string($_POST['currentroom'])."' and m.$usertable_userid = cometchat_chatroommessages.userid and cometchat_chatroommessages.id > '".database()->real_escape_string($_POST['timestamp'])."' order by cometchat_chatroommessages.id desc");
 			$reverse = 0;
 		}
 
-		$query = mysql_query($sql);
+		$query = sql_query($sql);
 
-		while ($chat = mysql_fetch_array($query)) {
+		while ($chat = mysqli_fetch_array($query)) {
 			if (function_exists('processName')) {
 				$chat['from'] = processName($chat['from']);
 			}
@@ -217,7 +217,7 @@ function heartbeat() {
 
 				if (!empty($_COOKIE[$cookiePrefix.'lang'])) {
 					
-					$translated = translate($chat['message'],'',$_COOKIE[$cookiePrefix.'lang']);
+					$translated = text_translate($chat['message'],'',$_COOKIE[$cookiePrefix.'lang']);
 					
 					if ($translated != '') {
 						$chat['message'] = strip_tags($translated).' <span class="untranslatedtext">('.$chat['message'].')</span>';
@@ -232,10 +232,10 @@ function heartbeat() {
 			$response['messages'] = $messages;
 		}
 
-		$sql = ("select password from cometchat_chatrooms where id = '".mysql_real_escape_string($_POST['currentroom'])."' limit 1");
+		$sql = ("select password from cometchat_chatrooms where id = '".database()->real_escape_string($_POST['currentroom'])."' limit 1");
 
-		$query = mysql_query($sql);
-		$room = mysql_fetch_array($query);
+		$query = sql_query($sql);
+		$room = mysqli_fetch_array($query);
 
 		if (!empty($room['password']) && (empty($_POST['currentp']) || ($room['password'] != $_POST['currentp']))) {
 			$response['users'] = array();
@@ -264,12 +264,12 @@ function createchatroom() {
 				$password = '';
 			}
 
-			$sql = ("insert into cometchat_chatrooms (name,createdby,lastactivity,password,type) values ('".mysql_real_escape_string(sanitize_core($name))."', '".mysql_real_escape_string($userid)."','".getTimeStamp()."','".mysql_real_escape_string(sanitize_core($password))."','".mysql_real_escape_string(sanitize_core($type))."')");
-			$query = mysql_query($sql);
-			$currentroom = mysql_insert_id();
+			$sql = ("insert into cometchat_chatrooms (name,createdby,lastactivity,password,type) values ('".database()->real_escape_string(sanitize_core($name))."', '".database()->real_escape_string($userid)."','".getTimeStamp()."','".database()->real_escape_string(sanitize_core($password))."','".database()->real_escape_string(sanitize_core($type))."')");
+			$query = sql_query($sql);
+			$currentroom = database()->insert_id;
 
-			$sql = ("insert into cometchat_chatrooms_users (userid,chatroomid,lastactivity) values ('".mysql_real_escape_string($userid)."','".mysql_real_escape_string($currentroom)."','".mysql_real_escape_string($time)."') on duplicate key update chatroomid = '".mysql_real_escape_string($currentroom)."', lastactivity = '".mysql_real_escape_string($time)."'");
-			$query = mysql_query($sql);
+			$sql = ("insert into cometchat_chatrooms_users (userid,chatroomid,lastactivity) values ('".database()->real_escape_string($userid)."','".database()->real_escape_string($currentroom)."','".database()->real_escape_string($time)."') on duplicate key update chatroomid = '".database()->real_escape_string($currentroom)."', lastactivity = '".database()->real_escape_string($time)."'");
+			$query = sql_query($sql);
 			
 			echo $currentroom;
 			exit(0);
@@ -282,10 +282,10 @@ function checkpassword() {
 	$password = $_POST['password'];
 
 	if ($userid != '') {
-		$sql = ("select password from cometchat_chatrooms where id = '".mysql_real_escape_string($_POST['id'])."' limit 1");
+		$sql = ("select password from cometchat_chatrooms where id = '".database()->real_escape_string($_POST['id'])."' limit 1");
 
-		$query = mysql_query($sql);
-		$room = mysql_fetch_array($query);
+		$query = sql_query($sql);
+		$room = mysqli_fetch_array($query);
 
 
 		if (!empty($room['password']) && (empty($_POST['password']) || ($room['password'] != $_POST['password']))) {
@@ -317,12 +317,12 @@ function invite() {
 	$buddyList = array();
 	$sql = getFriendsList($userid,$time);
 
-	$query = mysql_query($sql);
-	if (defined('DEV_MODE') && DEV_MODE == '1') { echo mysql_error(); }
+	$query = sql_query($sql);
+	if (defined('DEV_MODE') && DEV_MODE == '1') { echo database()->error; }
 
-	while ($chat = mysql_fetch_array($query)) {
+	while ($chat = mysqli_fetch_array($query)) {
 
-		if ((($time-processTime($chat['lastactivity'])) < ONLINE_TIMEOUT) && $chat['status'] != 'invisible' && $chat['status'] != 'offline') {
+		if ((($time-(int) $chat['lastactivity']) < ONLINE_TIMEOUT) && $chat['status'] != 'invisible' && $chat['status'] != 'offline') {
 			if ($chat['status'] != 'busy' && $chat['status'] != 'away') {
 				$chat['status'] = 'available';
 			}
@@ -421,8 +421,8 @@ EOD;
 
 function leavechatroom() {
 	global $userid;
-	$sql = ("delete from cometchat_chatrooms_users where userid = '".mysql_real_escape_string($userid)."' and chatroomid = '".mysql_real_escape_string($_POST['currentroom'])."'");
-	$query = mysql_query($sql);
+	$sql = ("delete from cometchat_chatrooms_users where userid = '".database()->real_escape_string($userid)."' and chatroomid = '".database()->real_escape_string($_POST['currentroom'])."'");
+	$query = sql_query($sql);
 
 	unset($_SESSION['cometchat']['cometchat_chatroomslist']);
 

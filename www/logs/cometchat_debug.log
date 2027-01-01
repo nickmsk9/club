@@ -1,0 +1,38 @@
+===== Загрузка cometchatjs.php =====
+Дата: 2026-12-31 20:25:21
+IP: 192.168.147.1
+USER_AGENT: curl/8.14.1
+Запрошен IF_MODIFIED_SINCE: не задано
+Session ID: 501a4b66f97295c0669c00e0c6549b96
+CUR_SESSION_VARS:
+CURUSER:
+  CURUSER не определён
+Инициализация файлов:
+  libraries.php: есть
+  cometchat.php: есть
+
+✔ libraries.php успешно подключён
+→ cometchat.php подключен
+✔ cometchat.php успешно подключён
+[cometchat] Запуск инициализации...
+[cometchat] jQuery загружен
+[cometchat] $.cometchat найден, запускаю...
+===== Загрузка cometchatjs.php =====
+Дата: 2026-12-31 20:25:49
+IP: 192.168.147.1
+USER_AGENT: curl/8.14.1
+Запрошен IF_MODIFIED_SINCE: не задано
+Session ID: 12f89876a844198a71320bc05dbaa2a7
+CUR_SESSION_VARS:
+CURUSER:
+  CURUSER не определён
+Инициализация файлов:
+  libraries.php: есть
+  cometchat.php: есть
+
+✔ libraries.php успешно подключён
+→ cometchat.php подключен
+✔ cometchat.php успешно подключён
+[cometchat] Запуск инициализации...
+[cometchat] jQuery загружен
+[cometchat] $.cometchat найден, запускаю...

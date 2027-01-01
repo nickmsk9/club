@@ -151,9 +151,9 @@ function sendChatroomMessage($to,$message) {
 	if (!empty($to) && !empty($message)) {
 		if ($userid != '') {
 
-			$sql = ("insert into cometchat_chatroommessages (userid,chatroomid,message,sent) values ('".mysql_real_escape_string($userid)."', '".mysql_real_escape_string($to)."','".mysql_real_escape_string($message)."','".getTimeStamp()."')");
-			$query = mysql_query($sql);
-			if (defined('DEV_MODE') && DEV_MODE == '1') { echo mysql_error(); }
+			$sql = ("insert into cometchat_chatroommessages (userid,chatroomid,message,sent) values ('".database()->real_escape_string($userid)."', '".database()->real_escape_string($to)."','".database()->real_escape_string($message)."','".getTimeStamp()."')");
+			$query = sql_query($sql);
+			if (defined('DEV_MODE') && DEV_MODE == '1') { echo database()->error; }
 
 		}
 	}
@@ -167,7 +167,7 @@ function sendMessageTo($to,$message) {
 
 			if (USE_COMET == 1) {
 				
-				$comet = new Comet(KEY_A,KEY_B);
+				$comet = new Comet();
 				$info = $comet->publish(array(
 					'channel' => md5($to.KEY_A.KEY_B.KEY_C),
 					'message' => array ( "from" => $userid, "message" => ($message), "sent" => getTimeStamp(), "self" => 0)
@@ -175,9 +175,9 @@ function sendMessageTo($to,$message) {
 
 			} else {
 
-				$sql = ("insert into cometchat (cometchat.from,cometchat.to,cometchat.message,cometchat.sent,cometchat.read,cometchat.direction) values ('".mysql_real_escape_string($userid)."', '".mysql_real_escape_string($to)."','".mysql_real_escape_string($message)."','".getTimeStamp()."',0,1)");
-				$query = mysql_query($sql);
-				if (defined('DEV_MODE') && DEV_MODE == '1') { echo mysql_error(); }
+				$sql = ("insert into cometchat (cometchat.from,cometchat.to,cometchat.message,cometchat.sent,cometchat.read,cometchat.direction) values ('".database()->real_escape_string($userid)."', '".database()->real_escape_string($to)."','".database()->real_escape_string($message)."','".getTimeStamp()."',0,1)");
+				$query = sql_query($sql);
+				if (defined('DEV_MODE') && DEV_MODE == '1') { echo database()->error; }
 
 			}
 		}
@@ -192,7 +192,7 @@ function sendSelfMessage($to,$message,$sessionMessage = '') {
 
 			if (USE_COMET == 1) {
 				
-				$comet = new Comet(KEY_A,KEY_B);
+				$comet = new Comet();
 				$info = $comet->publish(array(
 					'channel' => md5($userid.KEY_A.KEY_B.KEY_C),
 					'message' => array ( "from" => $to, "message" => ($message), "sent" => getTimeStamp(), "self" => 1)
@@ -202,11 +202,11 @@ function sendSelfMessage($to,$message,$sessionMessage = '') {
 
 			} else {
 
-				$sql = ("insert into cometchat (cometchat.from,cometchat.to,cometchat.message,cometchat.sent,cometchat.read, cometchat.direction) values ('".mysql_real_escape_string($userid)."', '".mysql_real_escape_string($to)."','".mysql_real_escape_string($message)."','".getTimeStamp()."',0,2)");
-				$query = mysql_query($sql);
-				if (defined('DEV_MODE') && DEV_MODE == '1') { echo mysql_error(); }
+				$sql = ("insert into cometchat (cometchat.from,cometchat.to,cometchat.message,cometchat.sent,cometchat.read, cometchat.direction) values ('".database()->real_escape_string($userid)."', '".database()->real_escape_string($to)."','".database()->real_escape_string($message)."','".getTimeStamp()."',0,2)");
+				$query = sql_query($sql);
+				if (defined('DEV_MODE') && DEV_MODE == '1') { echo database()->error; }
 
-				$insertedid = mysql_insert_id();
+				$insertedid = database()->insert_id;
 
 				if (empty($_SESSION['cometchat']['cometchat_user_'.$to])) {
 					$_SESSION['cometchat']['cometchat_user_'.$to] = array();
@@ -228,9 +228,9 @@ function sendAnnouncement($to,$message) {
 	global $userid;
 
 	if (!empty($to) && !empty($message)) {
-		$sql = ("insert into cometchat_announcements (announcement,time,`to`) values ('".mysql_real_escape_string($message)."', '".getTimeStamp()."','".mysql_real_escape_string($to)."')");
-		$query = mysql_query($sql);
-		if (defined('DEV_MODE') && DEV_MODE == '1') { echo mysql_error(); }
+		$sql = ("insert into cometchat_announcements (announcement,time,`to`) values ('".database()->real_escape_string($message)."', '".getTimeStamp()."','".database()->real_escape_string($to)."')");
+		$query = sql_query($sql);
+		if (defined('DEV_MODE') && DEV_MODE == '1') { echo database()->error; }
 	}
 }
 
@@ -242,7 +242,7 @@ function getChatboxData($id) {
 		
 		if (!empty($_SESSION['cometchat']['cometmessagesafter'])) {
 
-			$comet = new Comet(KEY_A,KEY_B);
+			$comet = new Comet();
 			$history = $comet->history(array(
 			  'channel' => md5($userid.KEY_A.KEY_B.KEY_C),
 			  'limit'   => COMET_HISTORY_LIMIT  
@@ -316,7 +316,7 @@ function text_translate($text, $from = '', $to = 'en') {
 } 
 	  	  
 function unescapeUTF8EscapeSeq($str) { 
-	return preg_replace_callback("/\\\u([0-9a-f]{4})/i", create_function('$matches', 'return bin2utf8(hexdec($matches[1]));'), $str); 
+	return preg_replace_callback("/\\\u([0-9a-f]{4})/i", static fn(array $matches) => bin2utf8(hexdec($matches[1])), $str);
 } 
 
 function bin2utf8($bin) { 

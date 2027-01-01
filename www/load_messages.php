@@ -1,24 +1,24 @@
- <?php
+<?php
 //Srinivas Tamada http://9lessons.info
 //Loading Comments link with load_updates.php 
-if($lastid=='')
-$lastid=0;
-
-$updatesarray=$Wall->Updates($CURUSER["id"],$lastid);
-$total=$Wall->Total_Updates($CURUSER["id"]);
+$updatesarray = $Wall->updates($CURUSER['id'], (int) ($lastid ?? 0));
+$hasMore = count($updatesarray) > Wall_Updates::PAGE_SIZE;
+if ($hasMore) {
+    array_pop($updatesarray);
+}
 if($updatesarray)
 {
 foreach($updatesarray as $data)
  {
  $msg_id=$data['msg_id'];
  $orimessage=$data['message'];
- $message=tolink(htmlcode($data['message']));
+ $message=format_comment($data['message']);
   $time=$data['created'];
  $username=$CURUSER['username'];
   $uploads=$data['uploads'];
  $uid=$data['uid_fk'];
  // User Avatar
- $face=$Wall->Profile_Pic($uid);
+ $face=$Wall->profilePic($uid);
   // End Avatar
 
   
@@ -30,16 +30,16 @@ foreach($updatesarray as $data)
 </div> 
 <div class="sttext">
 <a class="stdelete" href="#" id="<?php echo $msg_id;?>" title="Удалить"></a>
-<b><a href="<?php echo $DEFAULTBASEURL."/user/id".$uid; ?>"><?php echo $username;?></a></b> <?php echo clear($message);  ?> 
+<b><a href="<?php echo $DEFAULTBASEURL."/user/id".$uid; ?>"><?php echo $username;?></a></b> <?php echo $message;  ?>
 
 <?php
- if($uploads)
+ if (!empty($data["uploads"]))
 {
 echo "<div style='margin-top:10px'>";
 $s = explode(",", $uploads);
 foreach($s as $a)
 {
-$newdata=$Wall->Get_Upload_Image_Id($a);
+$newdata=$Wall->image($uid, (int) $a);
 if($newdata)
 echo "<img src='uploads/".$newdata['image_path']."' class='imgpreview'/>";
 }
@@ -79,7 +79,7 @@ include('load_comments.php') ?>
 </div>
 <?php
   }
-  if($total>$perpage)
+  if($hasMore)
   {
   ?>
  <!-- More Button here $msg_id values is a last message id value. -->

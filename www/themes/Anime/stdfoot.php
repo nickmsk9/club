@@ -65,7 +65,8 @@ if (get_user_class() == UC_SYSOP && DEBUG_MODE) {
     if (count($query_stat)) {
         foreach ($query_stat as $key => $value) {
             $color = ($value["seconds"] > 0.01) ? "red" : "green";
-            echo "<div>[" . ($key + 1) . "] => <b><font color=\"$color\">{$value['seconds']}</font></b> [{$value['query']}]</div>\n";
+            $sql = htmlspecialchars($value['query']);
+            echo "<div>[" . ($key + 1) . "] => <b><font color=\"$color\">{$value['seconds']}</font></b> [{$sql}]</div>\n";
         }
         echo "<br />";
     }

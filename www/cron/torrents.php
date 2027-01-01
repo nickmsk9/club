@@ -1,11 +1,14 @@
 <?php
 declare(strict_types=1);
 
-require_once dirname(__DIR__, 2) . '/include/bittorrent.php';
+if (PHP_SAPI !== 'cli') {
+    http_response_code(404);
+    exit;
+}
+require_once dirname(__DIR__) . '/include/bittorrent.php';
 dbconn();
 
-$dbname = $mysql_db;
-global $torrent_dir, $signup_timeout, $max_dead_torrent_time, $autoclean_interval, $points_per_cleanup, $lang, $dooptimizedb, $dbname;
+global $torrent_dir, $signup_timeout, $max_dead_torrent_time, $autoclean_interval, $points_per_cleanup, $lang, $dooptimizedb;
 
 set_time_limit(0);
 ignore_user_abort(true);

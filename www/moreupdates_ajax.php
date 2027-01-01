@@ -1,21 +1,16 @@
-
- <?php
- //Srinivas Tamada http://9lessons.info
-//Load latest comment 
-require_once 'include/bittorrent.php';
+<?php
+require_once __DIR__ . '/include/bittorrent.php';
 
 dbconn();
+loggedinorreturn();
 include_once 'include/Wall_Updates.php';
-include_once 'include/tolink.php';
-include_once 'include/htmlcode.php';
 include_once 'include/textlink.php';
 include_once 'include/Expand_URL.php';
 
-$Wall = new Wall_Updates();
+$Wall = new Wall_Updates(database());
 if(isSet($_POST['lastid']))
 {
-$lastid=mysql_real_escape_string($_POST['lastid']);
-$lastmsg=mysql_real_escape_string($lastmsg);
+$lastid = (int) ($_POST['lastid'] ?? 0);
 include('load_messages.php');
 }
 ?>

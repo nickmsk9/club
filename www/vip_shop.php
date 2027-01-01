@@ -209,7 +209,7 @@ echo "<table class=\"tt\">
         <td class=\"tt\" align=\"center\">Описание</td>
     </tr>";
 
-$res = sql_query("SELECT * FROM pay WHERE order_uid = ".$CURUSER['id']." ORDER BY id DESC LIMIT 15") or sql_error(__FILE__,__LINE__);
+$res = sql_query("SELECT * FROM pay WHERE order_uid = ".$CURUSER['id']." ORDER BY id DESC LIMIT 15") or sqlerr(__FILE__,__LINE__);
 while ($arr = mysqli_fetch_array($res)) {
     if ($arr != "") {
         $date = gmdate("d.m H:i",$arr["order_date"] + ($CURUSER["timezone"] + $CURUSER['dst']) * 60);

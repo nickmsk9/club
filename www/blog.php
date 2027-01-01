@@ -239,7 +239,7 @@ jQuery(document).ready(function() {
 jQuery('#txt').markItUp(mySettings);			
 });
 </script>
-<?	begin_main_frame();
+<?php 	begin_main_frame();
 
 	begin_frame($title, true);
                     print("<form name=\"blogs\"  method=\"post\" action=\"blog.php?bid=".$bid."&amp;action=edit\" enctype=\"multipart/form-data\">\n");
@@ -318,7 +318,7 @@ jQuery(document).ready(function() {
 jQuery('#txt').markItUp(mySettings);			
 });
 </script>
-<?
+<?php
 begin_main_frame();
  $tags = "";
 begin_frame("Добавить запись в блог", true);

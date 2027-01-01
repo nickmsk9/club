@@ -103,7 +103,7 @@ $msg = iconv("UTF-8", "CP1251", $_POST['msg']);
 $subject = iconv("UTF-8", "CP1251", $_POST['subject']);
 $name = iconv("UTF-8", "CP1251", "AnimeClub.Lv");
 $mail = iconv("UTF-8", "CP1251", $SITEEMAIL);
-$c = mysql_fetch_row(sql_query("SELECT COUNT(id) FROM users"));
+$c = mysqli_fetch_row(sql_query("SELECT COUNT(id) FROM users"));
 $count = $c[0];
 
 if ($_POST["act"] == "count") {
@@ -111,9 +111,9 @@ if ($_POST["act"] == "count") {
     die();
 }
 
-$res = mysql_query("SELECT email FROM users ORDER BY id LIMIT ".$lU.", ".$usersEachRequest."") or sqlerr(__FILE__, __LINE__);
+$res = sql_query("SELECT email FROM users ORDER BY id LIMIT ".$lU.", ".$usersEachRequest."") or sqlerr(__FILE__, __LINE__);
 $i = 0;
-while ($a = mysql_fetch_assoc($res)) {
+while ($a = mysqli_fetch_assoc($res)) {
     $i++;
     $message = <<<EOD
 $msg 

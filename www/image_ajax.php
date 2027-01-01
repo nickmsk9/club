@@ -17,6 +17,6 @@ $name = bin2hex(random_bytes(16)) . '.' . $formats[$info[2]];
 $directory = __DIR__ . '/uploads';
 if (!is_dir($directory) && !@mkdir($directory, 0755) && !is_dir($directory)) exit('failed');
 if (!move_uploaded_file($file['tmp_name'], $directory . '/' . $name)) exit('failed');
-$wall = new Wall_Updates();
-$id = $wall->Image_Upload($CURUSER['id'], $name);
+$wall = new Wall_Updates(database());
+$id = $wall->uploadImage($CURUSER['id'], $name);
 echo "<img src='uploads/$name' class='preview' id='" . (int)$id . "'/>";

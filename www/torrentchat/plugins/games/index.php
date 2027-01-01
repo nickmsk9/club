@@ -201,9 +201,9 @@ if ($_GET['action'] == 'play') {
 		$sql = getGuestDetails($userid);
 	}
 
-	$result = mysql_query($sql);
+	$result = sql_query($sql);
 	
-	if($row = mysql_fetch_array($result)) {
+	if($row = mysqli_fetch_array($result)) {
 		
 		if (function_exists('processName')) {
 			$row['username'] = processName($row['username']);

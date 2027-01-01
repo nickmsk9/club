@@ -16,13 +16,13 @@ begin_main_frame();
 <form method=post id=messages name=messages action=takestaffmess.php>
 <?php $_SESSION['mass_token'] ??= bin2hex(random_bytes(32)); ?>
 <input type="hidden" name="token" value="<?= $_SESSION['mass_token'] ?>">
-<?
+<?php
 $body = '';
 if (!empty($_GET["returnto"]) || !empty($_SERVER["HTTP_REFERER"]))
 {
 ?>
 <input type="hidden" name="returnto" value="<?= htmlspecialchars(!empty($_GET["returnto"]) ? $_GET["returnto"] : $_SERVER["HTTP_REFERER"]) ?>">
-<?
+<?php
 }
 ?>
 <table cellspacing=0 cellpadding=5>
@@ -40,7 +40,7 @@ if (!empty($_GET["returnto"]) || !empty($_SERVER["HTTP_REFERER"]))
    <INPUT name="subject" type="text" size="70"></TD>
 </TR>
 <tr><td align="center">
-<?textbbcode("messages","msg",$body);?>
+<?php textbbcode("messages","msg",$body);?>
 <!--<textarea name=msg cols=80 rows=15><?=$body?></textarea>-->
 </td></tr>
 <tr>
@@ -57,7 +57,7 @@ if (!empty($_GET["returnto"]) || !empty($_SERVER["HTTP_REFERER"]))
 </form>
 
  </div></td></tr></table>
-<?
+<?php
 end_main_frame();
 stdfoot();
 ?>

@@ -28,7 +28,7 @@ begin_main_frame();
 </td></tr></table>
 <br />
 <br />
-<?
+<?php
 end_main_frame();
 stdfoot();
 ?>

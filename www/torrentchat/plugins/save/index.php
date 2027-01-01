@@ -64,9 +64,9 @@ if ($guestsMode && $id >= 10000000) {
 	$sql = getGuestDetails($id);
 }
 
-$query = mysql_query($sql);
-if (defined('DEV_MODE') && DEV_MODE == '1') { echo mysql_error(); }
-$user = mysql_fetch_array($query);
+$query = sql_query($sql);
+if (defined('DEV_MODE') && DEV_MODE == '1') { echo database()->error; }
+$user = mysqli_fetch_array($query);
 if (function_exists('processName')) {
 	$user['username'] = processName($user['username']);
 }

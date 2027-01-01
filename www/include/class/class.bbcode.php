@@ -26,6 +26,6 @@ windop = window.open("moresmiles2.php?form=<?= $form ?>&text=<?= $name ?>","mywi
 }
 </script>
 <textarea name="<?=$name?>" id="<?=$name?>" width="98%"/><?=$text?></textarea> 
-<? 
+<?php
 }
 ?>

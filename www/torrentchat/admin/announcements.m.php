@@ -69,12 +69,12 @@ function index() {
 	global $navigation;
 
 	$sql = ("select id,announcement,time,`to` from cometchat_announcements where `to` = 0 or `to` = '-1'  order by id desc");
-	$query = mysql_query($sql);
-	if (defined('DEV_MODE') && DEV_MODE == '1') { echo mysql_error(); }
+	$query = sql_query($sql);
+	if (defined('DEV_MODE') && DEV_MODE == '1') { echo database()->error; }
 
 	$announcementlist = '';
 	
-	while ($announcement = mysql_fetch_array($query)) {
+	while ($announcement = mysqli_fetch_array($query)) {
 		$time = date('g:iA M dS', $announcement['time']+$_SESSION['cometchat']['timedifference']);
 
 		$announcementlist .= '<li class="ui-state-default"><span style="font-size:11px;float:left;margin-top:2px;margin-left:5px;">'.htmlspecialchars  ($announcement['announcement']).' ('.$time.')</span><span style="font-size:11px;float:right;margin-top:2px;margin-right:5px;"><a href="?module=announcements&action=deleteannouncement&data='.$announcement['id'].'">delete</a></span><div style="clear:both"></div></li>';
@@ -122,8 +122,8 @@ EOD;
 function deleteannouncement() {
 
 	if (!empty($_GET['data'])) {
-		$sql = ("delete from cometchat_announcements where id = '".mysql_real_escape_string(sanitize_core($_GET['data']))."'");
-		$query = mysql_query($sql);
+		$sql = ("delete from cometchat_announcements where id = '".database()->real_escape_string(sanitize_core($_GET['data']))."'");
+		$query = sql_query($sql);
 	}
 
 	header("Location:?module=announcements");
@@ -179,8 +179,8 @@ function newannouncementprocess() {
 		$zero = '-1';
 	}
 
-	$sql = ("insert into cometchat_announcements (announcement,time,`to`) values ('".mysql_real_escape_string($announcement)."', '".getTimeStamp()."','".$zero."')");
-	$query = mysql_query($sql);
+	$sql = ("insert into cometchat_announcements (announcement,time,`to`) values ('".database()->real_escape_string($announcement)."', '".getTimeStamp()."','".$zero."')");
+	$query = sql_query($sql);
 	
 	header( "Location: ?module=announcements" ); 
 }

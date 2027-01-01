@@ -67,15 +67,15 @@ function index() {
 	$onlineusers = onlineusers();
 
 	$sql = ("select max(id) totalmessages from cometchat");
-	$query = mysql_query($sql); 
-	$r = mysql_fetch_array($query);
+	$query = sql_query($sql);
+	$r = mysqli_fetch_array($query);
 	$totalmessages = $r['totalmessages'];
 
 	$now = getTimeStamp()-60*60*24;
 
 	$sql = ("select count(id) totalmessages from cometchat where sent >= $now");
-	$query = mysql_query($sql); 
-	$r = mysql_fetch_array($query);
+	$query = sql_query($sql);
+	$r = mysqli_fetch_array($query);
 	$totalmessagest = $r['totalmessages'];
 
 	$detectchangepass = 'Below are quick statistics of your site. Be sure to frequently change your administrator password.';

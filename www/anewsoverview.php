@@ -23,11 +23,11 @@ $sql = sql_query("SELECT * FROM anews WHERE id = $id ORDER BY id DESC") or sqler
 
 
 
-if (mysql_num_rows($sql) == 0) {
+if (mysqli_num_rows($sql) == 0) {
  print("<tr><td colspan=2>Извините...Нет aфиши с тaким ID!</td></tr></table>");
  exit;
  }
- while ($anews = mysql_fetch_assoc($sql))
+ while ($anews = mysqli_fetch_assoc($sql))
 {
  stdhead("Обзор Афиши ".$anews['subject']."",'all');
 
@@ -54,8 +54,8 @@ if (!empty($anews["screen"]) OR !empty($anews["screen2"]) OR !empty($anews["scre
 print("</table><br />\n");
 if ($CURUSER){
 
-$subres = mysql_query("SELECT COUNT(*) FROM comments WHERE anews = $id") or sqlerr(__FILE__, __LINE__);
-        $subrow = mysql_fetch_array($subres);
+$subres = sql_query("SELECT COUNT(*) FROM comments WHERE anews = $id") or sqlerr(__FILE__, __LINE__);
+        $subrow = mysqli_fetch_array($subres);
         $count = $subrow[0];
 
         $limited = 10;
@@ -79,7 +79,7 @@ if (!$count) {
                   "".$anewsid." ORDER BY c.id $limit") or sqlerr(__FILE__, __LINE__);
                 $allrows = array();
 
-                while ($subrow = mysql_fetch_array($subres))
+                while ($subrow = mysqli_fetch_array($subres))
                         $allrows[] = $subrow;
 
 

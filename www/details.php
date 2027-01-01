@@ -87,7 +87,7 @@ border : 0px;
 </script>
 <script type="text/javascript" src="<?=$DEFAULTBASEURL?>/js/socializ.js"></script>
 
-<?
+<?php
 
                /* if ($CURUSER["id"] == $row["owner"] || $CURUSER["modcateg"] == $row["category"] || get_user_class() >= UC_MODERATOR)
                         $owned = 1;
@@ -163,7 +163,7 @@ if ($CURUSER){
      <div style="font-weight:bold" id="loading-layer-text">Загрузка. Пожалуйста, подождите...</div><br />
      <img src="<?=$DEFAULTBASEURL?>/pic/loading.gif" border="0" />
 </div>
-			  <?
+			  <?php
 				
 			end_frame();
 			end_main_frame(); 
@@ -215,7 +215,6 @@ if ($CURUSER){
         
         // Блок рейтинга строго по ширине постера (230px), без лишних паддингов, в розовой рамке
         include("include/rating_functions.php");
-        include("include/secrets.php");
         echo "<div align='center' style='width:230px; margin:10px auto 0 auto; border:2px solid #e754a5; border-radius:7px; box-sizing:border-box;'>";
         if ($currentUserId > 0) {
             echo pullRating($row["id"], true, false, true, null);
@@ -345,7 +344,7 @@ function SE_HideThanks(id) {
 	jQuery('#thanks_body').html( '<div style="margin-top:5px;" id="thanks_body"><a href="javascript:;" class="show_thanks" onClick="SE_ShowThanks(\''+id+'\')">Показать список поблагодаривших </a></div>' );
 }
 </script>
-<?
+<?php
        print("<h2>".$lang['said_thanks']."</h2><br>$thanksby");
 
 	   }

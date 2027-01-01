@@ -41,14 +41,7 @@ $checkworm = str_ireplace($wormprotector, '*', $decodedQuery);
 
 if (strtolower($decodedQuery) !== strtolower($checkworm))
 {
-    $cremotead  = $_SERVER['REMOTE_ADDR']    ?? 'unknown';
-    $cuseragent = $_SERVER['HTTP_USER_AGENT'] ?? 'unknown';
-    hacker(sprintf(
-        '%s : %s<hr/>%s',
-        $_SERVER['PHP_SELF'] ?? '',
-        strtolower($decodedQuery),
-        strtolower($checkworm)
-    ));
-    
+    logRequestEvent('Blocked query');
+    http_response_code(403);
+    exit;
 }
-?>

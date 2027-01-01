@@ -24,7 +24,7 @@
 */
 define ('VERSION', '2.8.10');																		// Version of this script 
 //Load a config file if it exists. Otherwise, use the values below
-if( file_exists(dirname(__FILE__) . '/timthumb-config.php'))	require_once('timthumb-config.php');
+if( file_exists(dirname(__FILE__) . '/timthumb-config.php'))	require_once __DIR__ . '/timthumb-config.php';
 if(! defined('DEBUG_ON') )					define ('DEBUG_ON', false);								// Enable debug logging to web server error log (STDERR)
 if(! defined('DEBUG_LEVEL') )				define ('DEBUG_LEVEL', 1);								// Debug level 1 is less noisy and 3 is the most noisy
 if(! defined('MEMORY_LIMIT') )				define ('MEMORY_LIMIT', '30M');							// Set PHP memory limit
@@ -196,7 +196,7 @@ class timthumb {
 				@mkdir(FILE_CACHE_DIRECTORY);
 				if(! is_dir(FILE_CACHE_DIRECTORY)){
 					$this->error("Could not create the file cache directory.");
-					return false;
+					return;
 				}
 			}
 			$this->cacheDirectory = FILE_CACHE_DIRECTORY;
@@ -216,7 +216,7 @@ class timthumb {
 		
 		if(strlen($this->src) <= 3){
 			$this->error("No image specified");
-			return false;
+			return;
 		}
 		if(BLOCK_EXTERNAL_LEECHERS && array_key_exists('HTTP_REFERER', $_SERVER) && (! preg_match('/^https?:\/\/(?:www\.)?' . $this->myHost . '(?:$|\/)/i', $_SERVER['HTTP_REFERER']))){
 			// base64 encoded red image that says 'no hotlinkers'
@@ -228,7 +228,7 @@ class timthumb {
 			header("Pragma: no-cache");
 			header('Expires: ' . gmdate ('D, d M Y H:i:s', time()));
 			echo $imgData;
-			return false;
+			return;
 			exit(0);
 		}
 
@@ -242,7 +242,7 @@ class timthumb {
 		}
 		if($this->isURL && (! ALLOW_EXTERNAL)){
 			$this->error("You are not allowed to fetch images from an external website.");
-			return false;
+			return;
 		}
 		if($this->isURL){
 			if(ALLOW_ALL_EXTERNAL_SITES){
@@ -258,7 +258,8 @@ class timthumb {
 					}
 				}
 				if(! $allowed){
-					return $this->error("You may not fetch images from that site. To enable this site in timthumb, you can either add it to \$ALLOWED_SITES and set ALLOW_EXTERNAL=true. Or you can set ALLOW_ALL_EXTERNAL_SITES=true, depending on your security needs.");
+					$this->error("You may not fetch images from that site. To enable this site in timthumb, you can either add it to \$ALLOWED_SITES and set ALLOW_EXTERNAL=true. Or you can set ALLOW_ALL_EXTERNAL_SITES=true, depending on your security needs.");
+					return;
 				}
 			}
 		}
@@ -274,7 +275,7 @@ class timthumb {
 				$this->debug(1, "Could not find the local image: {$this->localImage}");
 				$this->error("Could not find the internal image you specified.");
 				$this->set404();
-				return false;
+				return;
 			}
 			$this->debug(1, "Local image path is {$this->localImage}");
 			$this->localImageMTime = @filemtime($this->localImage);
@@ -283,7 +284,7 @@ class timthumb {
 		}
 		$this->debug(2, "Cache file is: " . $this->cachefile);
 
-		return true;
+		return;
 	}
 	public function __destruct(){
 		foreach($this->toDeletes as $del){
@@ -766,7 +767,7 @@ class timthumb {
 			$exec = OPTIPNG_PATH;
 			$this->debug(3, "optipng'ing $tempfile");
 			$presize = filesize($tempfile);
-			$out = `$exec -o1 $tempfile`; //you can use up to -o7 but it really slows things down
+			$out = shell_exec("$exec -o1 $tempfile"); //you can use up to -o7 but it really slows things down
 			clearstatcache();
 			$aftersize = filesize($tempfile);
 			$sizeDrop = $presize - $aftersize;
@@ -781,7 +782,7 @@ class timthumb {
 			$exec = PNGCRUSH_PATH;
 			$tempfile2 = tempnam($this->cacheDirectory, 'timthumb_tmpimg_');
 			$this->debug(3, "pngcrush'ing $tempfile to $tempfile2");
-			$out = `$exec $tempfile $tempfile2`;
+			$out = shell_exec("$exec $tempfile $tempfile2");
 			$todel = "";
 			if(is_file($tempfile2)){
 				$sizeDrop = filesize($tempfile) - filesize($tempfile2);
@@ -827,8 +828,8 @@ class timthumb {
 			return $this->error("Could not get a lock for writing.");
 		}
 		$this->debug(3, "Done image replace with security header. Cleaning up and running cleanCache()");
-		imagedestroy($canvas);
-		imagedestroy($image);
+		unset($canvas);
+		unset($image);
 		return true;
 	}
 	protected function calcDocRoot(){
@@ -968,7 +969,7 @@ class timthumb {
 			$command = "$xv --server-args=\"-screen 0, {$screenX}x{$screenY}x{$colDepth}\" $cuty $proxy --max-wait=$timeout --user-agent=\"$ua\" --javascript=$jsOn --java=$javaOn --plugins=$pluginsOn --js-can-open-windows=off --url=\"$url\" --out-format=$format --out=$tempfile";
 		}
 		$this->debug(3, "Executing command: $command");
-		$out = `$command`;
+		$out = shell_exec("$command");
 		$this->debug(3, "Received output: $out");
 		if(! is_file($tempfile)){
 			$this->set404();
@@ -1199,11 +1200,11 @@ class timthumb {
 				$this->set404();
 			}
 			if($curlResult){
-				curl_close($curl);
+				unset($curl);
 				return true;
 			} else {
 				$this->lastURLError = curl_error($curl);
-				curl_close($curl);
+				unset($curl);
 				return false;
 			}
 		} else {

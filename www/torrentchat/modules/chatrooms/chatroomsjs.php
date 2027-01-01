@@ -66,10 +66,10 @@ foreach ($chatrooms_language as $i => $l) {
 }
 
 if ($autoLogin != 0) {
-	$sql = ("select name from cometchat_chatrooms where id = '".mysql_real_escape_string($autoLogin)."' limit 1");
- 	$query = mysql_query($sql);
+	$sql = ("select name from cometchat_chatrooms where id = '".database()->real_escape_string($autoLogin)."' limit 1");
+	$query = sql_query($sql);
 	
-	$chatroom = mysql_fetch_array($query);
+	$chatroom = mysqli_fetch_array($query);
 	$autoLoginName = base64_encode($chatroom['name']);
 } else {
 	$autoLoginName = '';

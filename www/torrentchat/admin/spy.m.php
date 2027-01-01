@@ -106,7 +106,7 @@ function data() {
 	$response = array();
 	$messages = array();
 	
-	$criteria = "cometchat.id > '".mysql_real_escape_string($_POST['timestamp'])."' and ";
+	$criteria = "cometchat.id > '".database()->real_escape_string($_POST['timestamp'])."' and ";
 	$criteria2 = 'desc';
 
 	if (empty($_POST['timestamp'])) {
@@ -117,12 +117,12 @@ function data() {
 
 	$sql = ("select cometchat.id, cometchat.from, cometchat.to, cometchat.message, cometchat.sent, cometchat.read, f.$usertable_username fromu, t.$usertable_username tou from cometchat, $usertable f, $usertable t where $criteria f.$usertable_userid = cometchat.from and t.$usertable_userid = cometchat.to order by cometchat.id $criteria2");
 
-	$query = mysql_query($sql); 
+	$query = sql_query($sql);
  
 
 	$timestamp = $_POST['timestamp'];
 	
-	while ($chat = mysql_fetch_array($query)) {
+	while ($chat = mysqli_fetch_array($query)) {
 
 		if (function_exists('processName')) {
 			$chat['fromu'] = processName($chat['fromu']);

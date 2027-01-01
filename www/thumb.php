@@ -125,12 +125,7 @@ if ((file_exists($cache_file)) && (@filemtime($cache_file)>@filemtime($filename)
 	exit; # no need to create thumbnail - it already exists in the cache
 }
 
-# determine php and gd versions
-$ver=intval(str_replace(".","",phpversion()));
-if ($ver>=430)
-{
-	$gd_version=@gd_info();
-}
+$gd_version = gd_info();
 
 # define the right function for the right image types
 if (!$image_type_arr = @getimagesize($filename))
@@ -295,7 +290,7 @@ switch ($image_type)
 }
 
 //clear memory
-imagedestroy ($image);
-imagedestroy ($thumbnail);
+unset($image);
+unset($thumbnail);
 
 ?>
