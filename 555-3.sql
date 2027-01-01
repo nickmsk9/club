@@ -1386,6 +1386,36 @@ CREATE TABLE `referals` (
 
 -- --------------------------------------------------------
 
+-- TorrentChat
+CREATE TABLE IF NOT EXISTS `cometchat` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  `from` int unsigned NOT NULL,
+  `to` int unsigned NOT NULL,
+  `message` text NOT NULL,
+  `sent` bigint unsigned NOT NULL,
+  `read` tinyint NOT NULL DEFAULT 0,
+  `direction` tinyint NOT NULL DEFAULT 1,
+  KEY conversation (`from`, `to`, id),
+  KEY inbox (`to`, `read`, `from`, id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS `cometchat_chatroommessages` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  `userid` int unsigned NOT NULL,
+  `chatroomid` int unsigned NOT NULL,
+  `message` text NOT NULL,
+  `sent` bigint unsigned NOT NULL,
+  KEY room (chatroomid, id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS `cometchat_announcements` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  `announcement` text NOT NULL,
+  `time` bigint unsigned NOT NULL,
+  `to` varchar(64) NOT NULL,
+  KEY recipient (`to`, id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
 --
 -- Структура таблицы `shoutbox`
 --
@@ -1784,6 +1814,8 @@ CREATE TABLE `users` (
   `override_class` tinyint UNSIGNED NOT NULL DEFAULT '255',
   `avatar` varchar(100) NOT NULL,
   `photo` varchar(100) NOT NULL DEFAULT '0',
+  `telegram` varchar(32) NOT NULL DEFAULT '',
+  `vk` varchar(255) NOT NULL DEFAULT '',
   `icq` varchar(255) NOT NULL,
   `skype` varchar(255) NOT NULL,
   `uploaded` bigint UNSIGNED NOT NULL DEFAULT '0',

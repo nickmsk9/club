@@ -119,15 +119,19 @@ $updateset[] = "passkey_ip = " . (!empty($_POST["passkey_ip"]) ? sqlesc($_SERVER
 $info = $_POST["info"] ?? '';
 $country = $_POST["country"] ?? '';
 
-$icq = (int) unesc($_POST["icq"] ?? '');
-if (strlen($icq) > 32)
-    bark("Жаль, Номер icq слишком длинный  (Макс - 32)");
-$updateset[] = "icq = " . sqlesc($icq);
+$telegram = trim($_POST['telegram'] ?? '');
+if ($telegram !== '' && !preg_match('/^@?([a-zA-Z0-9_]{1,32})$/D', $telegram, $match))
+    bark("Введите никнейм Telegram, например @username.");
+$updateset[] = "telegram = " . sqlesc(ltrim($telegram, '@'));
 
-$skype = unesc($_POST["skype"] ?? '');
-if (strlen($skype) > 32)
-    bark("Жаль, Ваш skype слишком длинный  (Макс - 32)");
-$updateset[] = "skype = " . sqlesc(htmlspecialchars($skype));
+$vk = trim($_POST['vk'] ?? '');
+if ($vk !== '') {
+    if (!preg_match('~^(?:(?:https?://)?(?:www\.|m\.)?vk\.(?:com|ru)/|@)?([a-z0-9_.-]+)/?$~iD', $vk, $match) || strlen($match[1]) > 255)
+        bark("Введите никнейм VK или ссылку на профиль, например https://vk.com/username.");
+    $vk = $match[1];
+}
+$updateset[] = "vk = " . sqlesc($vk);
+
 
 if (is_valid_id($country))
     $updateset[] = "country = $country";
@@ -173,6 +177,9 @@ EOD;
 
 sql_query("UPDATE users SET " . implode(",", $updateset) . " WHERE id = " . $CURUSER["id"]) or sqlerr(__FILE__,__LINE__);
 forgetBlocks('online', 'today:' . date('Ymd'), 'birthdays:' . date('md'));
+
+$mcache->delete_value('user_details_'.$CURUSER['id']);
+$mcache->delete_value('users_'.$CURUSER['id']);
 
 // Clear user cache after update
 if (isset($cache)) {

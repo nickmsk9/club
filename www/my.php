@@ -204,22 +204,11 @@ if ($CURUSER["birthday"] == "0000-00-00") {
 
 print("<tr><td class=\"tablecat\" colspan=\"2\" align=left><b>".$lang['my_contact']."</b></td></tr>\n");
 
-tr(" ", "    <table cellspacing=\"3\" cellpadding=\"0\" width=\"100%\" border=\"0\">
-            <tr>
-        <td id=\"no_border\" style=\"font-size: 11px; font-style: normal; font-variant: normal; font-weight: normal; font-family: verdana, geneva, lucida, 'lucida grande', arial, helvetica, sans-serif\" colspan=2>
-        ".$lang['my_contact_descr']."</td>
-      </tr>
-      <tr>
-        <td id=\"no_border\" style=\"font-size: 11px; font-style: normal; font-variant: normal; font-weight: normal; font-family: verdana, geneva, lucida, 'lucida grande', arial, helvetica, sans-serif\">
-        ".$lang['my_contact_icq']."<br />
-        <img alt src=pic/contact/icq.gif width=\"17\" height=\"17\">
-        <input maxLength=\"30\" size=\"40\" name=\"icq\" value=\"" . $CURUSER["icq"] . "\" ></td>
-          <td id=\"no_border\" style=\"font-size: 11px; font-style: normal; font-variant: normal; font-weight: normal; font-family: verdana, geneva, lucida, 'lucida grande', arial, helvetica, sans-serif\">
-        ".$lang['my_contact_skype']."<br />
-        <img alt src=pic/contact/skype.gif width=\"17\" height=\"17\">
-        <input maxLength=\"32\" size=\"40\" name=\"skype\" value=\"" . $CURUSER["skype"] . "\" ></td>
-     </tr>
-    </table>",1);
+foreach (['telegram' => ['@username', 33], 'vk' => ['vk.com/username', 255]] as $service => [$example, $limit]) {
+    $value = htmlspecialchars($CURUSER[$service] ?? '', ENT_QUOTES);
+    $label = $lang['my_contact_' . $service];
+    tr("<label for='$service'>$label</label>", "<img src='/pic/contact/$service.svg' width='17' height='17' alt='' style='vertical-align:middle'> <input id='$service' name='$service' maxlength='$limit' placeholder='$example' value='$value'>", 1);
+}
 tr($lang['my_show_avatars'], "<input type=checkbox name=avatars" . ($CURUSER["avatars"] == "yes" ? " checked" : "") . "> (Пользователи с маленькими каналами могут отключить эту опцию)",1);
 // Ensure textbbcode() is loaded
 if (!function_exists('textbbcode')) {
@@ -295,11 +284,9 @@ echo "<table width=100%  cellpadding='5'>";
     <h1>Загрузить личное фото</h1>
         
         <hr class=hr1>
-        <p>Вы можете загрузить сюда только собственную фотографию расширения JPG, GIF и PNG. <br><b><font color="red">Загрузка постороннего изображения ЗАПРЕЩЕНА ! Фото должно быть персональным , на котором изображены Вы лично!</font></b><br />
-        После загрузки , изображение будет автаматически уменьшено до размеров не превышающих 800 x 600 пикселей !<br>
-        <font size=1>Размер файла не должен превышать <b>500 KB</b>.<br></font></p>
+        <p>Загрузите свою фотографию в формате JPG, GIF, PNG или BMP.</p>
         <form action="foto.php?act=add" method=post enctype="multipart/form-data">
-        <input class="btn" type=file name="photo" size=40><input class="btn" type="submit" value="Загрузить"/>
+        <input class="btn" type=file required accept="image/jpeg,image/gif,image/png,image/bmp,.bmp" name="photo" size=40><input class="btn" type="submit" value="Загрузить"/>
         </form>';
     echo '</td></tr></table>';    
         

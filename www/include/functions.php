@@ -780,8 +780,8 @@ function pager($rpp, $count, $href, $opts = array()) {
         $pagertop = "$pager $pagerstr $pager2\n";
         $pagerbottom = "$pager $pagerstr $pager2\n";
     } else {
-        $pagertop = $pager;
-        $pagerbottom = $pager;
+        $pagertop = "";
+        $pagerbottom = "";
     }
 
     $start = $page * $rpp;

@@ -70,13 +70,13 @@ $lang['my_months_november'] = 'Novembris';
 $lang['my_months_december'] = 'Decembris';
 
 $lang['my_birthdate'] = 'Dzimšanas datums';
-$lang['my_contact'] = 'Tūlītējo ziņojumu sistēma';
+$lang['my_contact'] = 'Kontakti';
 $lang['my_contact_descr'] = 'Ja jūs gribat, lai citi lietotāji vārētu ātri sazināties ar jums, norādiet savu kontaktinformāciju tūlītējo ziņojumu sistēmās';
-$lang['my_contact_icq'] = 'ICQ numurs';
+$lang['my_contact_telegram'] = 'Telegram lietotājvārds';
 $lang['my_contact_aim'] = 'vārds AIM ';
 $lang['my_contact_msn'] = 'Jūsu MSN';
 $lang['my_contact_yahoo'] = 'Vārds Yahoo!';
-$lang['my_contact_skype'] = 'Vārds Skype';
+$lang['my_contact_vk'] = 'VK saite vai lietotājvārds';
 $lang['my_contact_mirc'] = 'Vārds mIRC!';
 $lang['my_website'] = '.Mans saits';
 $lang['my_torrents_per_page'] = 'Torrentu uz lapu';

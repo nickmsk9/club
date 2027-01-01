@@ -102,12 +102,12 @@ begin_frame("<a href='/blogs.php'>Блоги</a> > <a href=\"/myblog.php?bid=". 
 		 echo "<div id=\"comments_list\">\n";
          print("<table style=\"margin-top: 2px;\" cellpadding=\"5\" width=\"100%\">");
          print("<tr><td width=\"100%\" class=\"brd\" align=\"center\" >");
-         print("<form name=\"comment\" id=\"comment\">");
+         print("<form name=\"comment\" id=\"comment\" method=\"post\" action=\"/blog_comm.php\"><input type=\"hidden\" name=\"do\" value=\"add_comment\"><input type=\"hidden\" name=\"bid\" value=\"$bid\">");
          print("<center><table border=\"0\"><tr><td class=\"brd\">");
          print("<div align=\"center\">". commbbcode("comment","text","", 1) ."</div>");
          print("</td></tr></table></center></form>");
          print("</td></tr><tr><td class=\"brd\" style=\"text-align:center;\" colspan=\"2\">");
-         print("<input type=\"button\" class=btn value=\"Разместить комментарий\" onClick=\"BL_SendComment('{$bid}')\" id=\"send_comment\" />
+         print("<input type=\"submit\" form=\"comment\" class=btn value=\"Разместить комментарий\" id=\"send_comment\" />
 		 		 <input type=\"button\" class=btn value=\"Смайлы\" onClick=\"javascript:winop()\" />
 		 <input type=\"button\" class=btn value=\"Смайлы2\" onClick=\"javascript:winop2()\" />");
          print("</td></tr></table>");
@@ -143,12 +143,12 @@ echo "<div id=\"comments_list\">\n";
 if($viewerId){
          print("<table style=\"margin-top: 2px;\" cellpadding=\"5\" width=\"100%\">");
          print("<tr><td width=\"100%\" align=\"center\" class=\"brd\">");
-         print("<form name=\"comment\" id=\"comment\">");
+         print("<form name=\"comment\" id=\"comment\" method=\"post\" action=\"/blog_comm.php\"><input type=\"hidden\" name=\"do\" value=\"add_comment\"><input type=\"hidden\" name=\"bid\" value=\"$bid\">");
          print("<center><table border=\"0\"><tr><td class=\"brd\">");
          print("<div align=\"center\">". commbbcode("comment","text","", 1) ."</div>");
          print("</td></tr></table></center></form>");
          print("</td></tr><tr><td class=\"brd\" style=\"text-align:center;\" colspan=\"2\">");
-         print("<input type=\"button\" class=btn value=\"Разместить комментарий\" onClick=\"BL_SendComment('{$bid}')\" id=\"send_comment\" />
+         print("<input type=\"submit\" form=\"comment\" class=btn value=\"Разместить комментарий\" id=\"send_comment\" />
 		 <input type=\"button\" class=btn value=\"Смайлы\" onClick=\"javascript:winop()\" />
 		 <input type=\"button\" class=btn value=\"Смайлы2\" onClick=\"javascript:winop2()\" />");
          print("</td></tr></table>");
@@ -172,7 +172,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST")
 			////// МОД ТЭГОВ [by merdox] //////
 
 $replace = array(", ", " , ", " ,");
-$tags = trim(str_replace($replace, ",", mb_convert_case(unesc($_POST["tags"]), MB_CASE_LOWER, $mysql_charset)));
+$tags = trim(str_replace($replace, ",", mb_convert_case(unesc($_POST["tags"]), MB_CASE_LOWER, "UTF-8")));
 $oldtags = unesc($_POST["oldtags"]);
 
 $un = array_diff(explode(",", $tags), explode(",", $oldtags));
@@ -268,7 +268,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST")
 						////// МОД ТЭГОВ [by merdox] //////
 
 $replace = array(", ", " , ", " ,");
-$tags = trim(str_replace($replace, ",", mb_convert_case(unesc($_POST["tags"]), MB_CASE_LOWER, $mysql_charset)));
+$tags = trim(str_replace($replace, ",", mb_convert_case(unesc($_POST["tags"]), MB_CASE_LOWER, "UTF-8")));
 $oldtags = "";
   if (isset($_POST["oldtags"])) {
       $oldtags = unesc($_POST["oldtags"]);
@@ -294,7 +294,11 @@ foreach ($ununion as $tag) {
 	}
 
 ////// МОД ТЭГОВ [by merdox] //////
-sql_query("INSERT INTO blogs (uid, privat, comment, tags, p_added, subject, txt, comments, views, up, down, editedat) VALUES (...)");
+if (!$viewerId) bark("Войдите, чтобы создать запись.");
+sql_query("INSERT INTO blogs (uid, privat, comment, tags, p_added, subject, txt, comments, views, up, down)
+    VALUES ($viewerId, " . sqlesc($_POST['privat']) . ", " . sqlesc($_POST['comment']) . ", " . sqlesc($tags) . ", " . time() . ", " . sqlesc($_POST['name']) . ", " . sqlesc($_POST['txt']) . ", 0, 0, 0, 0)") or sqlerr(__FILE__, __LINE__);
+header("Location: /blog.php?bid=" . mysqli_insert_id($mysqli));
+exit;
 }
             else
             {

@@ -70,13 +70,13 @@ $lang['my_months_november'] = 'Ноябрь';
 $lang['my_months_december'] = 'Декабрь';
 
 $lang['my_birthdate'] = 'Дата рождения';
-$lang['my_contact'] = 'Система мгновенных сообщений';
+$lang['my_contact'] = 'Контакты';
 $lang['my_contact_descr'] = 'Если вы хотите, чтобы другие посетители могли быстро связаться с вами, укажите свои данные в следующих системах быстрых сообщений';
-$lang['my_contact_icq'] = 'Номер ICQ';
+$lang['my_contact_telegram'] = 'Никнейм в Telegram';
 $lang['my_contact_aim'] = 'Имя в AIM';
 $lang['my_contact_msn'] = 'Ваш MSN';
 $lang['my_contact_yahoo'] = 'Имя в Yahoo!';
-$lang['my_contact_skype'] = 'Имя в Skype';
+$lang['my_contact_vk'] = 'Ссылка или никнейм в VK';
 $lang['my_contact_mirc'] = 'Имя в mIRC!';
 $lang['my_website'] = 'Сайт';
 $lang['my_torrents_per_page'] = 'Торрентов на страницу';

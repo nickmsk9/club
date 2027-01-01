@@ -197,16 +197,15 @@ begin_frame("Подарить бонус");
     end_frame();
 }
 
-if ($user["icq"] || $user["skype"])
-{
+if (!empty($user['telegram']) || !empty($user['vk'])) {
     begin_frame("Связь");
-    print("<table class=\"inlay\" width=\"100%\">\n");
-    print("<tr>\n<td width=\"50%\">\n");
-    if ($user["icq"])
-        print("<p><img style=\"vertical-align: middle;\" src=\"".$DEFAULTBASEURL."/pic/contact/icq.gif\" alt=\"icq\" border=\"0\" /> " . $user['icq'] . "</p>\n");
-if ($user["skype"])
-        print("<p><img style=\"vertical-align: middle;\" src=\"".$DEFAULTBASEURL."/pic/contact/skype.gif\" alt=\"skype\" border=\"0\" /> " . $user['skype'] . "</p>\n");
-    print("</td>\n<tr>\n</table>\n");
+    foreach (['telegram' => 'https://t.me/', 'vk' => 'https://vk.com/'] as $service => $base) {
+        $handle = $user[$service] ?? '';
+        if ($handle === '') continue;
+        $url = $base . rawurlencode($handle);
+        $label = htmlspecialchars(($service === 'telegram' ? '@' : 'vk.com/') . $handle, ENT_QUOTES);
+        echo "<p><a href='$url'><img src='/pic/contact/$service.svg' width='17' height='17' alt='$service' style='vertical-align:middle'> $label</a></p>";
+    }
     end_frame();
 }
 
@@ -339,7 +338,7 @@ visitorsHistory($id,5);
     else
         print("<a href=\"javascript:void(0);\" onclick=\"javascript:addtofriends('$id', 'add');\"><img src='".$DEFAULTBASEURL."/pic/user/user_af.png' border='0px' alt='Добавить в друзья' /></a>&nbsp;|\n");
 }		
-    print("<a href=\"javascript:void(0);\" onclick=\"javascript:stat('$id');\"><img src='".$DEFAULTBASEURL."/pic/user/user_s.png' border='0px' alt='Статистика' /></a>\n");
+    print("<a id=\"profile-statistics\" href=\"#actions\"><img src='".$DEFAULTBASEURL."/pic/user/user_s.png' border='0px' alt='Статистика' /></a>\n");
     if (get_user_class() >= UC_MODERATOR && $user["class"] < get_user_class())
         print("&nbsp;|&nbsp;<a href=\"".$DEFAULTBASEURL."/edituser.php?id=$id\"><img src='".$DEFAULTBASEURL."/pic/user/user_m.png' border='0px' alt='Модерирование' /></a>\n");
     print("</p>\n");
@@ -378,7 +377,7 @@ else {
 }
 print("</div>\n");
 print("</div>\n");
-print("<script src=\"".$DEFAULTBASEURL."/js/user.js?v=3\" type=\"text/javascript\"></script>\n");
+print("<script src=\"".$DEFAULTBASEURL."/js/user.js?v=5\" type=\"text/javascript\"></script>\n");
 
 print(
   visitorsList("

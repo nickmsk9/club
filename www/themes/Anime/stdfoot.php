@@ -99,4 +99,5 @@ if (get_user_class() == UC_SYSOP && DEBUG_MODE) {
 </script>
 
 </noindex>
+<?php require ROOT_PATH . 'include/torrentchat_bar.php'; ?>
 </body></html>

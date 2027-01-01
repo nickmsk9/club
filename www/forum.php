@@ -1281,6 +1281,10 @@ if ($action == "viewforum") //-------- Action: View forum
 
 	?>
 	<link type="text/css" rel="stylesheet" href="<?=$DEFAULTBASEURL?>/css/rating_style.css" />
+	<style>
+	.forum-empty { margin: 20px 0; padding: 24px 12px; text-align: center; border-block: 1px solid #ddd; }
+	#Pager { display: flow-root; }
+	</style>
 	<h1><a href="/forum">Форум</a> - <?php echo htmlspecialchars($arr["forum_name"]); ?></h1><?php
 
 		echo $pagertop;
@@ -1292,7 +1296,7 @@ if ($action == "viewforum") //-------- Action: View forum
 			<td class=colhead>Ответов</td>
 			<td class=colhead>Просмотров</td>
 			<td class=colhead align=left>Автор</td>
-			<td class=colhead align=left><nobr>Последние сообщение</nobr></td>
+			<td class=colhead align=left><nobr>Последнее сообщение</nobr></td>
 		</tr>
 		<?php
 		while ($topic_arr = mysqli_fetch_assoc($topics_res))
@@ -1359,13 +1363,13 @@ if ($action == "viewforum") //-------- Action: View forum
 	}
 	else
 	{
-		?><p align=center>No topics found</p><?php
+		?><p class="forum-empty">В этом разделе пока нет тем.</p><?php
 	}
 
 		echo $pagerbottom;
 	?>
 	<table class=main border=0 cellspacing=0 cellpadding=0 align=center>
-	<tr valing=center>
+	<tr>
 		<td class=embedded><img src='<?php echo $pic_base_url; ?>unlockednew.gif' style='margin-right: 5px'></td>
 		<td class=embedded>Новое сообщение</td>
 		<td class=embedded><img src='<?php echo $pic_base_url; ?>locked.gif' style='margin-left: 10px; margin-right: 5px'></td>
@@ -1379,7 +1383,7 @@ if ($action == "viewforum") //-------- Action: View forum
 
 	if (!$maypost)
 	{
-		?><p><i>У Вас нету прав открывать новые Темы.</i></p><?php
+		?><p><i>Создание тем доступно авторизованным пользователям.</i></p><?php
 	}
 
 	?>

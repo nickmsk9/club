@@ -50,5 +50,6 @@ $orbital_blocks = $originalBlocks;
     </details>
   <?php endif ?>
 </footer>
+<?php require ROOT_PATH . 'include/torrentchat_bar.php'; ?>
 </body>
 </html>

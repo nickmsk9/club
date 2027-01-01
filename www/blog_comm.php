@@ -6,12 +6,20 @@ getlang();
 header("Content-Type: text/html; charset=".$lang['language_charset']);
 
 
-if($_SERVER['HTTP_X_REQUESTED_WITH'] == 'XMLHttpRequest')
+$ajax = ($_SERVER['HTTP_X_REQUESTED_WITH'] ?? '') === 'XMLHttpRequest';
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($ajax || ($_POST['do'] ?? '') === 'add_comment'))
 {
 	// Get variables //
-	$do = ( isset($_REQUEST['do']) ? strip_tags(htmlspecialchars_uni($_REQUEST['do'])) : '' );
-	$commentid = (isset($_REQUEST['cid']) && is_numeric($_REQUEST['cid'])) ? intval($_REQUEST['cid']) : 0;
-	$blogid = ( is_numeric($_REQUEST['bid']) ? intval($_REQUEST['bid']) : 0 );
+	$do = ( isset($_POST['do']) ? strip_tags(htmlspecialchars_uni($_POST['do'])) : '' );
+	$commentid = (isset($_POST['cid']) && is_numeric($_POST['cid'])) ? intval($_POST['cid']) : 0;
+	$blogid = ( is_numeric($_POST['bid'] ?? null) ? intval($_POST['bid']) : 0 );
+    if (empty($CURUSER)) { http_response_code(403); exit('Войдите, чтобы работать с комментариями.'); }
+    if (in_array($do, ['save_comment', 'recover_original'], true)) {
+        $owner = mysqli_fetch_assoc(sql_query("SELECT c.user, u.class FROM blog_comments c LEFT JOIN users u ON u.id=c.user WHERE c.id=$commentid AND c.bid=$blogid"));
+        if (!$owner || ($CURUSER['id'] != $owner['user'] && !(get_user_class() >= UC_MODERATOR && get_user_class() > $owner['class']))) {
+            http_response_code(403); exit;
+        }
+    }
 	switch($do)
 	{
 /*
@@ -28,13 +36,13 @@ if($_SERVER['HTTP_X_REQUESTED_WITH'] == 'XMLHttpRequest')
 			  $sql = "SELECT blog_comments.id AS post_id, blog_comments.bid, blog_comments.user AS author_id, blog_comments.text, users.class FROM blog_comments LEFT JOIN users ON users.id = blog_comments.user WHERE blog_comments.id = $commentid AND blog_comments.bid = $blogid LIMIT 1";
 			  $res = sql_query($sql) or sqlerr(__FILE__,__LINE__);
 			  // Если данные успешно выбраны продолжаем дальше
-			  if($res && mysql_num_rows($res) > 0) {
+			  if($res && mysqli_num_rows($res) > 0) {
 			  // Извлекаем данные в ассоциативный массив	  
-			  $comment = mysql_fetch_assoc($res);
+			  $comment = mysqli_fetch_assoc($res);
 			  // Проверяем права доступа 
 			  if((get_user_class() >= UC_MODERATOR && $CURUSER['class'] > $comment['class']) || $CURUSER['id'] == $comment['author_id']) {
 			  // Генерируем текстовое поле с текстом комментария	  				  
-			  echo "<textarea name=\"edit_post\" id=\"edit_post\" style=\"width:100%;height:100px;\">".convertEncoding($comment['text'],'UTF-8','UTF-8')."</textarea>";
+			  echo "<textarea name=\"edit_post\" id=\"edit_post\" style=\"width:100%;height:100px;\">".htmlspecialchars($comment['text'], ENT_QUOTES)."</textarea>";
 			  echo "<br /><div style=\"float:left;margin-top:5px;\"><a href=\"javascript:;\" onClick=\"BL_SaveComment('".intval($comment['post_id'])."','".intval($comment['bid'])."')\" style=\"font-size:11px;color:#000000;\">Сохранить</a>&nbsp;|&nbsp;<a href=\"javascript:;\" onClick=\"BL_CommentCancel('".intval($comment['post_id'])."','".intval($comment['bid'])."')\" style=\"font-size:11px;color:#000000;\">Отменить</a></div>";
 				  }
 			  }
@@ -55,13 +63,13 @@ if($_SERVER['HTTP_X_REQUESTED_WITH'] == 'XMLHttpRequest')
 		  //$text = strip_tags(htmlspecialchars($text));
 		  // Проверяем чтобы текст не был пустым, так же проверяем чтобы id комментария и
 		  // id торрента не были равны нулю
-		  if(!empty($text) && $text != '' && $commentid != 0 && $blogid != 0) {
+		  if($text !== '' && $commentid != 0 && $blogid != 0) {
 			  // Подгатавливаем запрос, который извлечет из базы нужный нам текст комментария
 			  // он будет записан в ячейку таблицы с оригинальным текстом комментария т.е. еще
 			  // не отредактированным
 			  $sql = "SELECT text FROM blog_comments WHERE id = $commentid AND bid = $blogid LIMIT 1";
 			  // Выполняем запрос
-			  $ori_text = mysql_fetch_assoc(sql_query($sql)) or sqlerr(__FILE__,__LINE__);
+			  $ori_text = mysqli_fetch_assoc(sql_query($sql)) or sqlerr(__FILE__,__LINE__);
 			  // Подготавливаем запрос, кторый обновит текущий комментарий
 			  $sql = "UPDATE blog_comments SET text = ".sqlesc($text).", ori_text = ".sqlesc($ori_text['text']).", editedat = ".sqlesc(time()).", editedby = ".intval($CURUSER['id'])." WHERE id = $commentid AND bid = $blogid";
 			  // Выполняем запрос
@@ -72,8 +80,8 @@ if($_SERVER['HTTP_X_REQUESTED_WITH'] == 'XMLHttpRequest')
 				  // Выполняем запрос
 				  $res = sql_query($sql) or sqlerr(__FILE__,__LINE__);
 				  // Если запрос был удачно выполнен выводим измененный текст, иначе старый текст
-				  if($res && mysql_num_rows($res) > 0) {
-					  $comment = mysql_fetch_assoc($res);
+				  if($res && mysqli_num_rows($res) > 0) {
+					  $comment = mysqli_fetch_assoc($res);
 					  // Вывод нового текста
 					  echo format_comment($comment['text']);
 				  }
@@ -99,9 +107,9 @@ if($_SERVER['HTTP_X_REQUESTED_WITH'] == 'XMLHttpRequest')
 			 // Выполняем запрос
 			 $res = sql_query($sql) or sqlerr(__FILE__,__LINE__);
 			 // Если запрос был выполнен удачно
-			 if($res && mysql_num_rows($res) > 0) {
+			 if($res && mysqli_num_rows($res) > 0) {
 				// Извлекаем данные в массив 
-				$row = mysql_fetch_assoc($res);
+				$row = mysqli_fetch_assoc($res);
 				// Выводим неизмененный текст комментария
 				echo format_comment($row['text']);
 			 }
@@ -127,9 +135,9 @@ if($_SERVER['HTTP_X_REQUESTED_WITH'] == 'XMLHttpRequest')
 			  // Выполняем запрос
 			  $res = sql_query($sql) or sqlerr(__FILE__,__LINE__);
 			  // Если удачный запрос
-			  if($res && mysql_num_rows($res) > 0) {
+			  if($res && mysqli_num_rows($res) > 0) {
 				 // Извлекем данные в массив 
-				 $comment = mysql_fetch_assoc($res);
+				 $comment = mysqli_fetch_assoc($res);
 				 $username = htmlspecialchars($comment['username']);
 				 $old_text = convertEncoding($comment['text'],'UTF-8','UTF-8');
 				 // Гененрируем новое содержание формы комментария
@@ -150,6 +158,10 @@ if($_SERVER['HTTP_X_REQUESTED_WITH'] == 'XMLHttpRequest')
 		case 'add_comment' :
 		
 global $mcache;
+        if (!trim($_POST['text'] ?? '')) { http_response_code(422); exit('Введите текст комментария.'); }
+        if (!mysqli_num_rows(sql_query("SELECT bid FROM blogs WHERE bid=$blogid AND comment='yes'"))) {
+            http_response_code(403); exit('Комментарии недоступны.');
+        }
 
 		
 		  // Получаем текст комментария и преобразеум в нужную кодировку
@@ -159,22 +171,23 @@ global $mcache;
 		  // Кол-во комментариев на страницу
 		  $limited = 10;
 		  // Прверяем
-		  if($blogid != 0 && !empty($text) && $text != '' && $CURUSER) {
+		  if($blogid != 0 && $text !== '' && $CURUSER) {
 		  // Добавляем в базу новый комментарий	  
-		  $res = sql_query("INSERT INTO blog_comments (`user`,`bid`,`added`,`text`,`ori_text`,`ip`) VALUES ('".intval($CURUSER['id'])."','{$blogid}',".sqlesc(time()).",".sqlesc($text).",".sqlesc($text).",".sqlesc(getip()).")") or sqlerr(__FILE__,__LINE__);
+		  $res = sql_query("INSERT INTO blog_comments (`user`,`bid`,`added`,`text`,`ori_text`,`editedat`,`ip`) VALUES ('".intval($CURUSER['id'])."','{$blogid}',".sqlesc(time()).",".sqlesc($text).",".sqlesc($text).",0,".sqlesc(getip()).")") or sqlerr(__FILE__,__LINE__);
 			 // id последнего комментария
-			 $ID = mysql_insert_id();
+			 $ID = mysqli_insert_id($mysqli);
 			 // Обновление счетчика комментариев
 			 sql_query("UPDATE blogs SET comments = comments + 1 WHERE bid = $blogid");
 
 		$res1 = sql_query("SELECT subject, uid FROM blogs WHERE bid = $blogid") or sqlerr(__FILE__,__LINE__);
-		$arr = mysql_fetch_array($res1);
+		$arr = mysqli_fetch_array($res1);
 		$name = $arr['subject'];
 		$uid = $arr['uid'];
 			 	$subject = sqlesc("Новый комментарий");
 	$msg = sqlesc("Для записи в Вашем блоге - [url=blog.php?bid=$blogid]".$name."[/url] добавился новый комментарий от пользователя ".$CURUSER["username"]."");
-	sql_query("INSERT INTO messages (sender, receiver, added, msg, poster, subject) SELECT 0, uid, ".sqlesc(date('Y-m-d H:i:s'))." , $msg, 0, $subject FROM blogs WHERE bid = $blogid AND uid != $CURUSER[id]") or sqlerr(__FILE__,__LINE__);
+	sql_query("INSERT INTO messages (sender, receiver, added, msg, poster, subject, spam) SELECT 0, uid, ".sqlesc(date('Y-m-d H:i:s'))." , $msg, 0, $subject, 0 FROM blogs WHERE bid = $blogid AND uid != $CURUSER[id]") or sqlerr(__FILE__,__LINE__);
 		$mcache->delete_value('messages_'.$uid);
+        if (!$ajax) { header("Location: /blog.php?bid=$blogid#comm$ID", true, 303); exit; }
 
 			 	
 			 /*
@@ -184,10 +197,10 @@ global $mcache;
 			 //////////////////////////////////////////////////////////////////////////////////
 			 */
 			 /*
-			 $commentName = @mysql_fetch_assoc(sql_query("SELECT name FROM torrents WHERE id = $torrentid"));
+			 $commentName = @mysqli_fetch_assoc(sql_query("SELECT name FROM torrents WHERE id = $torrentid"));
 			 $subject = sqlesc('Новый комментарий');
 			 $msg = sqlesc("Для торрента [url=details/id{$torrentid}&viewcomm={$ID}#comm{$ID}]".htmlspecialchars($commentName['name'])."[/url] добавился новый комментарий.");
-			 sql_query("INSERT INTO messages (sender, receiver, added, msg, poster, subject) SELECT 0, userid, NOW(), $msg, 0, $subject FROM checkcomm WHERE checkid = $torrentid AND torrent = 1 AND userid != $CURUSER[id]") or sqlerr(__FILE__,__LINE__);
+			 sql_query("INSERT INTO messages (sender, receiver, added, msg, poster, subject, spam) SELECT 0, userid, NOW(), $msg, 0, $subject FROM checkcomm WHERE checkid = $torrentid AND torrent = 1 AND userid != $CURUSER[id]") or sqlerr(__FILE__,__LINE__);
 			 */
 			 /*
 			 /////////////////////////////////////////////////////////////////////////////////
@@ -200,9 +213,9 @@ global $mcache;
 			 if($res) {
 
 				 // Получаем кол-во комментариев к текущему торренту
-				 list($count) = mysql_fetch_row(sql_query("SELECT COUNT(*) FROM blog_comments WHERE bid = $blogid LIMIT 1")) or sqlerr(__FILE__,__LINE__);
+				 list($count) = mysqli_fetch_row(sql_query("SELECT COUNT(*) FROM blog_comments WHERE bid = $blogid LIMIT 1")) or sqlerr(__FILE__,__LINE__);
 				 // Генерируем постраничную навигацию
-				 list($pagertop, $pagerbottom, $limit) = pager($limited, $count, "blog.php?bid={$blogid}&amp;", array(lastpagedefault => 1));
+				 list($pagertop, $pagerbottom, $limit) = pager($limited, $count, "blog.php?bid={$blogid}&amp;", array('lastpagedefault' => 1));
 				 // Выполняем запрос на извлечение всех комментариев к текущему торренту
 				 // + еще некоторая необходимая информация
 				 $subres = sql_query("SELECT c.id, c.bid AS blogid, c.ip, c.text, c.user, c.added, c.editedby , c.editedat, u.avatar, u.warned, ".
@@ -211,7 +224,7 @@ global $mcache;
                   "$blogid ORDER BY c.id $limit") or sqlerr(__FILE__, __LINE__);
 				 // Подгатавляваем массив
 				 $allrows = array();
-                 while ($subrow = mysql_fetch_array($subres))
+                 while ($subrow = mysqli_fetch_array($subres))
                         $allrows[] = $subrow;
                  
 		 // Выводим список комментариев к текущему торренту
@@ -255,17 +268,17 @@ global $mcache;
 		  // Подгатавливаем запрос	  
 		  $sql = "SELECT blog_comments.user AS user_id, users.class FROM blog_comments LEFT JOIN users ON users.id = blog_comments.user WHERE blog_comments.id = $commentid AND blog_comments.bid = $blogid";
 		  $res = sql_query($sql) or sqlerr(__FILE__,__LINE__);
-		  $row = mysql_fetch_assoc($res);
+		  $row = mysqli_fetch_assoc($res);
 		  
 		  if((get_user_class() >= UC_MODERATOR) || ($CURUSER['id'] == $row['user_id'])) { 
 		  
 			  sql_query("DELETE FROM blog_comments WHERE id = $commentid AND bid = $blogid");
 			  // Получаем кол-во комментариев к торренту
-			  list($count) = mysql_fetch_row(sql_query("SELECT COUNT(*) FROM blog_comments WHERE bid = $blogid LIMIT 1")) or sqlerr(__FILE__,__LINE__);
+			  list($count) = mysqli_fetch_row(sql_query("SELECT COUNT(*) FROM blog_comments WHERE bid = $blogid LIMIT 1")) or sqlerr(__FILE__,__LINE__);
 			  // Генерируем постраничную навигацию
 			  sql_query("UPDATE blogs SET comments = comments - 1 WHERE bid = $blogid");
 
-			  list($pagertop, $pagerbottom, $limit) = pager($limited, $count, "blog.php?bid={$blogid}&amp;", array(lastpagedefault => 1));
+			  list($pagertop, $pagerbottom, $limit) = pager($limited, $count, "blog.php?bid={$blogid}&amp;", array('lastpagedefault' => 1));
 			  
 			  // Если нет комментаривем к текущему торренту, просто выводим форму добавления
 			  // комментария
@@ -287,7 +300,7 @@ global $mcache;
                   "u.username, u.title, u.class, u.donor, u.downloaded, u.uploaded, u.gender, u.last_access, e.username AS editedbyname FROM blog_comments AS c LEFT JOIN users AS u ON c.user = u.id LEFT JOIN users AS e ON c.editedby = e.id WHERE bid = " .
                   "$blogid ORDER BY c.id $limit") or sqlerr(__FILE__, __LINE__);
 			  $allrows = array();
-                 while ($subrow = mysql_fetch_array($subres))
+                 while ($subrow = mysqli_fetch_array($subres))
                         $allrows[] = $subrow;
                  
 		 // Выводим список комментариев к текущему торренту
@@ -330,8 +343,8 @@ global $mcache;
 		   if($blogid != 0 && $commentid != 0) {
 			   $sql = "SELECT text,ori_text FROM blog_comments WHERE id = $commentid AND bid = $blogid";
 			   $res = sql_query( $sql ) or sqlerr(__FILE__,__LINE__);
-		       if($res && mysql_num_rows($res) > 0) {
-				  $comment = mysql_fetch_assoc($res); 
+		       if($res && mysqli_num_rows($res) > 0) {
+				  $comment = mysqli_fetch_assoc($res); 
 				  
 				  $content .= "<div style=\"border:1px dashed #ccc;padding:5px;\"><b>Оригинальный текст:</b></span><br />".format_comment($comment['ori_text'])."</div><br />\n";
 				  $content .= "<div style=\"border:1px dashed #ccc;padding:5px;\"><b>Текущий текст:</b><br />".format_comment($comment['text'])."</div><br />\n";
@@ -355,8 +368,8 @@ global $mcache;
            if($commentid != 0 && $blogid != 0) {
 			   $sql = "SELECT ori_text FROM blog_comments WHERE id = $commentid AND bid = $blogid";
 			   $res = sql_query( $sql ) or sqlerr(__FILE__,__LINE__);
-			   if($res && mysql_num_rows($res) > 0) {
-				   $row = mysql_fetch_assoc($res);
+			   if($res && mysqli_num_rows($res) > 0) {
+				   $row = mysqli_fetch_assoc($res);
 				   
 				   if(sql_query("UPDATE blog_comments SET text = ".sqlesc($row['ori_text'])." WHERE id = $commentid AND bid = $blogid")) {
 					  echo format_comment($row['ori_text']);					   

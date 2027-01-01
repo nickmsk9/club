@@ -5,7 +5,7 @@ require "include/bittorrent.php";
 dbconn();
 loggedinorreturn();
 global $mcache;
-include('class/class.upload.php');
+require_once __DIR__ . '/include/profile_photo.php';
 
 function bark($text) {
     stdhead("Ошибка");
@@ -14,73 +14,53 @@ function bark($text) {
     die();
 }
 
-$allowed_types = array(
-    "image/gif"    => "gif",
-    "image/pjpeg"  => "jpg",
-    "image/jpeg"   => "jpg",
-    "image/jpg"    => "jpg",
-    "image/png"    => "png",
-    "image/bmp"    => "bmp"
-);
-
 $act = $_GET['act'] ?? '';
-if (empty($act)) bark("Произошла ошибка", "");
+if (empty($act)) bark("Не указано действие.");
 
 ////////////////////////////////////////////////////////////
 // Добавление фотографии
 ////////////////////////////////////////////////////////////
 if ($act == "add") {
-    if (!empty($_FILES["photo"]['name'])) {
-        if (!array_key_exists($_FILES['photo']['type'], $allowed_types)) {
-            bark("Неверный тип файла");
-        }
-
-        $mcache->delete_value('users_' . $CURUSER['id']);
-        $mcache->delete_value('photo');
-
-        $dir_dest = 'photo/';
-        $sql = sql_query("SELECT photo FROM users WHERE id=" . sqlesc($CURUSER['id'])) or sqlerr(__FILE__, __LINE__);
-        $arr = mysqli_fetch_array($sql);
-        if ($arr['photo']) {
-            // Delete existing main photo if it exists
-            $oldPhotoPath = __DIR__ . '/photo/' . $arr['photo'];
-            if (file_exists($oldPhotoPath) && is_file($oldPhotoPath)) {
-                unlink($oldPhotoPath);
-            }
-            @sql_query("UPDATE users SET photo = '' WHERE id=" . sqlesc($CURUSER['id'])) or sqlerr(__FILE__, __LINE__);
-        }
-
-        $photo = new Upload($_FILES['photo']);
-        if (!is_object($photo)) {
-            bark("Ошибка создания объекта Upload");
-        }
-
-        if ($photo->uploaded) {
-            $photo->file_max_size = 1024 * 1024 * 5; // 5MB
-            $photo->image_convert = 'jpg';
-
-            $photo->image_text = $_SERVER['HTTP_HOST'];
-            $photo->image_text_position = 'RB';
-            $photo->image_text_padding = 5;
-            $photo->Process($dir_dest);
-
-            $name = $photo->file_dst_name;
-
-            if ($photo->processed) {
-                @sql_query("UPDATE users SET photo=" . sqlesc($name) . " WHERE id=" . sqlesc($CURUSER['id'])) or sqlerr(__FILE__, __LINE__);
-                header("Location: my.php");
-                exit();
-            } else {
-                bark("Ошибка обработки изображения: " . $photo->error);
-            }
-
-            $photo->Clean();
-        } else {
-            bark("Ошибка загрузки файла: " . $photo->error);
-        }
-    } else {
-        bark("Вы не выбрали фотографию");
+    $file = $_FILES['photo'] ?? [];
+    $error = $file['error'] ?? UPLOAD_ERR_NO_FILE;
+    if ($error !== UPLOAD_ERR_OK) {
+        $messages = [
+            UPLOAD_ERR_NO_FILE => 'Выберите фотографию.',
+            UPLOAD_ERR_PARTIAL => 'Файл загрузился частично. Повторите загрузку.',
+            UPLOAD_ERR_INI_SIZE => 'Сервер отклонил размер файла.',
+            UPLOAD_ERR_FORM_SIZE => 'Форма отклонила размер файла.',
+        ];
+        bark($messages[$error] ?? 'Сервер не смог принять файл.');
     }
+    if (!is_uploaded_file($file['tmp_name'])) bark('Файл не получен.');
+
+    $id = (int)$CURUSER['id'];
+    $name = bin2hex(random_bytes(16)) . '.jpg';
+    $path = __DIR__ . '/photo/' . $name;
+    try {
+        saveProfilePhoto($file['tmp_name'], $path, $_SERVER['HTTP_HOST']);
+    } catch (RuntimeException $error) {
+        if (is_file($path)) unlink($path);
+        bark($error->getMessage());
+    }
+
+    $result = sql_query("SELECT photo FROM users WHERE id=$id");
+    $old = mysqli_fetch_assoc($result)['photo'];
+    if (!sql_query("UPDATE users SET photo=" . sqlesc($name) . " WHERE id=$id")) {
+        unlink($path);
+        bark('Не удалось сохранить фотографию в профиле.');
+    }
+    if ($old && basename($old) === $old) {
+        foreach (['/photo/', '/cache/thumbs/'] as $directory) {
+            $previous = __DIR__ . $directory . $old;
+            if (is_file($previous)) unlink($previous);
+        }
+    }
+    $mcache->delete_value('user_details_' . $id);
+    $mcache->delete_value('users_' . $id);
+    $mcache->delete_value('photo');
+    header("Location: my.php");
+    exit();
 
 ////////////////////////////////////////////////////////////
 // Удаление фотографии

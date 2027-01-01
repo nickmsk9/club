@@ -7,18 +7,18 @@ loggedinorreturn();
 if (get_user_class() < UC_SYSOP)
     stderr("Error", "Permission denied.");
 
-$id = 0 + $_GET['id'];
+$id = (int)($_GET['id'] ?? 0);
 // DELETE FORUM ACTION
-if ($_GET['action'] == "del") {
+if (($_GET['action'] ?? '') == "del") {
 
 
 if (!$id) { header("Location: $BASEURL/forummanage.php"); die();}
 
 $result = sql_query ("SELECT * FROM topics where forumid = '".$_GET['id']."'");
-if ($row = mysql_fetch_array($result)) {
+if ($row = mysqli_fetch_array($result)) {
 do {
 sql_query ("DELETE FROM posts where topicid = '".$row["id"]."'") or sqlerr(__FILE__, __LINE__);
-} while($row = mysql_fetch_array($result));
+} while($row = mysqli_fetch_array($result));
 }
 sql_query ("DELETE FROM topics where forumid = '".$_GET['id']."'") or sqlerr(__FILE__, __LINE__);
 sql_query ("DELETE FROM forums where id = '".$_GET['id']."'") or sqlerr(__FILE__, __LINE__);
@@ -28,7 +28,7 @@ die();
 }
 
 //EDIT FORUM ACTION
-if ($_POST['action'] == "editforum") {
+if (($_POST['action'] ?? '') == "editforum") {
 
 $name = htmlspecialchars($_POST['name']);
 $desc = htmlspecialchars($_POST['desc']);
@@ -41,7 +41,7 @@ die();
 }
 
 //ADD FORUM ACTION
-if ($_POST['action'] == "addforum") {
+if (($_POST['action'] ?? '') == "addforum") {
 
 $name = htmlspecialchars($_POST['name']);
 $desc = htmlspecialchars($_POST['desc']);
@@ -74,19 +74,19 @@ function confirm_delete(id)
 echo '<table width="100%"  border="0" align="center" cellpadding="2" cellspacing="0">';
 echo "<tr><td class=colhead align=left>Название</td><td class=colhead>Категория</td><td class=colhead>Действия</td></tr>";
 $result = sql_query ("SELECT  * FROM forums ORDER BY sort ASC");
-if ($row = mysql_fetch_array($result)) {
+if ($row = mysqli_fetch_array($result)) {
 do {
 $forid = (int)$row['forid'];
 $res2 = sql_query("SELECT name FROM overforums WHERE id=$forid");
-$arr2 = mysql_fetch_array($res2);
-$name = htmlspecialchars($arr2['name']);
+$arr2 = mysqli_fetch_array($res2);
+$name = htmlspecialchars($arr2['name'] ?? 'Без категории');
 
 
 echo "<tr><td><a href=forum.php?action=viewforum&forumid=".$row["id"]."><b>".$row["name"]."</b></a><br>".$row["description"]."</td>";
 echo "<td>".$name."</td><td align=center nowrap><b><a href=\"". $_SERVER["PHP_SELF"]."?action=editforum&id=".$row["id"]."\">Редакт</a>&nbsp;|&nbsp;<a href=\"javascript:confirm_delete('".$row["id"]."');\"><font color=red>Удалить</font></a></b></td></tr>";
 
 
-} while($row = mysql_fetch_array($result));
+} while($row = mysqli_fetch_array($result));
 } else {print "<tr><td>Sorry, no records were found!</td></tr>";}
 echo "</table>";
 ?>
@@ -110,14 +110,14 @@ echo "</table>";
     <select name=overforums>
     <?
 
-            $forid = (int)$row["forid"];
+            $forid = 0;
             $res = sql_query("SELECT * FROM overforums");
-             while ($arr = mysql_fetch_array($res)) {
+             while ($arr = mysqli_fetch_array($res)) {
 
              $name = htmlspecialchars($arr["name"]);
              $i = (int)$arr["id"];
 
-            print("<option value=$i" . ($forid == $i ? " selected" : "") . ">$prefix" . $name . "\n");
+            print("<option value=$i" . ($forid == $i ? " selected" : "") . ">" . $name . "\n");
             }
 ?>
         </select>
@@ -130,7 +130,7 @@ echo "</table>";
     <select name=sort>
     <?
 $res = sql_query ("SELECT sort FROM forums");
-$nr = mysql_num_rows($res);
+$nr = mysqli_num_rows($res);
             $maxclass = $nr + 1;
           for ($i = 0; $i <= $maxclass; ++$i)
             print("<option value=$i>$i \n");
@@ -145,20 +145,21 @@ $nr = mysql_num_rows($res);
     <td colspan="2"><input type="hidden" name="action" value="addforum"><input type="submit" name="Submit" value="Создать" class=btn></td>
   </tr>
 </table>
+</form>
 
 <?
 
 print("<tr><td align=center colspan=1><form method=\"get\" action=\"forumcats.php#add\"></form><form method=\"get\" action=\"forumcats.php#add\"><input type=\"submit\" value=\"Создание Категорий\" class=\"btn\" /></form></td></tr>\n");
 end_frame(); 
 end_main_frame();?>
-<? if ($_GET['action'] == "editforum") {
+<? if (($_GET['action'] ?? '') == "editforum") {
 
 //EDIT PAGE FOR THE FORUMS
 
 $id = (int)($_GET["id"]);
 begin_frame("Редактирование");
 $result = sql_query ("SELECT * FROM forums where id = ".sqlesc($id));
-if ($row = mysql_fetch_array($result)) {
+if ($row = mysqli_fetch_array($result)) {
 
 // Get OverForum Name - To Be Written
 
@@ -188,12 +189,12 @@ do {
 
             $forid = (int)$row["forid"];
             $res = sql_query("SELECT * FROM overforums");
-             while ($arr = mysql_fetch_array($res)) {
+             while ($arr = mysqli_fetch_array($res)) {
 
              $name = htmlspecialchars($arr["name"]);
              $i = $arr["id"];
 
-            print("<option value=$i" . ($forid == $i ? " selected" : "") . ">$prefix" . $name . "\n");
+            print("<option value=$i" . ($forid == $i ? " selected" : "") . ">" . $name . "\n");
             }
 
 
@@ -209,7 +210,7 @@ do {
     <select name=sort>
     <?
 $res = sql_query ("SELECT sort FROM forums");
-$nr = mysql_num_rows($res);
+$nr = mysqli_num_rows($res);
             $maxclass = $nr + 1;
           for ($i = 0; $i <= $maxclass; ++$i)
             print("<option value=$i" . ($row["sort"] == $i ? " selected" : "") . ">$i \n");
@@ -224,9 +225,10 @@ $nr = mysql_num_rows($res);
     <td colspan="2"><input type="hidden" name="action" value="editforum"><input type="hidden" name="id" value="<?=$id;?>"><input type="submit" name="Submit" value="Готово" class="btn"></td>
   </tr>
 </table>
+</form>
 
 <?
-} while($row = mysql_fetch_array($result));
+} while($row = mysqli_fetch_array($result));
 } else {print "Sorry, no records were found!";}
 
 print("<tr><td align=center colspan=1><form method=\"get\" action=\"forummanage.php#add\"><input type=\"submit\" value=\"Вернуться\" class=\"btn\" /></form></td></tr>\n");

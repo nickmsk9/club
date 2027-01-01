@@ -1,11 +1,14 @@
 /**
- * user.js — tab-loading with cache bust and zebra striping
+ * user.js — profile tab loading and zebra striping
  */
 (function($) {
     $(function() {
         var $body    = $('#user_tab_body'),
             $loading = $('#loading'),
             user     = $body.data('user') || $body.attr('data-user') || '';
+
+        var $info = $body.contents(),
+            pendingRequest;
 
         // Loading indicator HTML
         var loadingHtml = '<img src="pic/upload.gif" alt="Загрузка...">';
@@ -14,29 +17,6 @@
         function applyZebra() {
             $body.find('tr').css('backgroundColor', '');
             $body.find('tr:even').css('backgroundColor', '#EEEEEE');
-        }
-
-        // Bust image cache by appending timestamp
-        function bustImages() {
-            var ts = new Date().getTime();
-            $body.find('img').each(function() {
-                var $img = $(this),
-                    src = $img.attr('src') || '',
-                    sep;
-
-                if (!src) {
-                    return;
-                }
-
-                // Remove any existing cache-buster parameter
-                src = src.replace(/([?&])_=\d+/, '');
-
-                // Determine separator for new parameter
-                sep = src.indexOf('?') > -1 ? '&' : '?';
-
-                // Reapply src with new cache-buster, preserving other parameters
-                $img.attr('src', src + sep + '_=' + ts);
-            });
         }
 
         // Load a given tab by its act code
@@ -50,11 +30,21 @@
                 return;
             }
 
+            if (pendingRequest) {
+                pendingRequest.abort();
+            }
+            $info.detach();
+            if (act === 'info') {
+                $body.empty().append($info);
+                applyZebra();
+                return;
+            }
+
             // Show loading spinner
             $loading.html(loadingHtml);
 
             // AJAX fetch
-            $.ajax({
+            pendingRequest = $.ajax({
                 url: 'user.php',
                 type: 'POST',
                 dataType: 'html',
@@ -62,7 +52,6 @@
                 cache: false,
                 success: function(response) {
                     $body.html(response);
-                    bustImages();
                     applyZebra();
                 },
                 error: function(xhr, status, error) {
@@ -78,10 +67,28 @@
                     }
                 },
                 complete: function() {
+                    pendingRequest = null;
                     $loading.empty();
                 }
             });
         }
+
+        $('#profile-statistics').click(function(e) {
+            e.preventDefault();
+            var $output = $('#actions');
+            $output.html(loadingHtml);
+            $.ajax({
+                url: 'user.php',
+                type: 'POST',
+                data: { user: user, act: 'statistics' },
+                success: function(response) {
+                    $output.html(response);
+                },
+                error: function() {
+                    $output.text('Не удалось загрузить статистику.');
+                }
+            });
+        });
 
         // Bind click on tabs (jQuery 1.4.2 compatible)
         $('.tab').live('click', function(e) {
@@ -92,14 +99,6 @@
             }
         });
 
-        // Initialize: load current or default tab
-        var $tabs = $('.tab'),
-            $init = $('.tab.active');
-
-        if ($init.length) {
-            loadTab($init.eq(0).attr('id'));
-        } else if ($tabs.length) {
-            loadTab($tabs.eq(0).attr('id'));
-        }
+        applyZebra();
     });
 })(jQuery);
