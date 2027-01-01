@@ -9,7 +9,7 @@
  * @author    Juliette Reinders Folmer <phpcs_nospam@adviesenzo.nl>
  * @copyright 2006-2015 Squiz Pty Ltd (ABN 77 084 670 600)
  * @copyright 2024 PHPCSStandards and contributors
- * @license   https://github.com/PHPCSStandards/PHP_CodeSniffer/blob/master/licence.txt BSD Licence
+ * @license   https://github.com/PHPCSStandards/PHP_CodeSniffer/blob/HEAD/licence.txt BSD Licence
  */
 
 namespace PHP_CodeSniffer\Generators;
@@ -87,15 +87,13 @@ abstract class Generator
 
         if (empty($title) === true) {
             // Fall back to the sniff name if no title was supplied.
-            $fileName  = $doc->ownerDocument->documentURI;
-            $lastSlash = strrpos($fileName, '/');
-            if (is_int($lastSlash) === true) {
-                // Get the sniff name without "Standard.xml".
-                $title = substr($fileName, ($lastSlash + 1), -12);
+            $fileName = $doc->ownerDocument->documentURI;
 
-                // Split the sniff name to individual words.
-                $title = preg_replace('`[-._]|(?<=[a-z])(?=[A-Z])|(?<=[A-Z])(?=[A-Z][a-z])`', '$1 $2', $title);
-            }
+            // Get the sniff name without "Standard.xml".
+            $title = basename($fileName, 'Standard.xml');
+
+            // Split the sniff name to individual words.
+            $title = preg_replace('`[-._]|(?<=[a-z])(?=[A-Z])|(?<=[A-Z])(?=[A-Z][a-z])`', '$1 $2', $title);
         }
 
         return $title;

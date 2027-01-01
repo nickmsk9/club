@@ -51,7 +51,7 @@ function sql_query($query) {
     $result = $mysqli->query($query);
 
     if (!$result) {
-        error_log("SQL Error: " . $mysqli->error . " in query: " . $query);
+        error_log("SQL error " . $mysqli->errno);
         return false;
     }
 
@@ -133,7 +133,7 @@ function userlogin(bool $lightmode = false): void {
     $cookiePass = $_COOKIE["pass"];
 
     // Проверка корректности данных из куки
-    if ($id <= 0 || strlen($cookiePass) !== 32) {
+    if ($id <= 0 || !is_string($cookiePass) || strlen($cookiePass) !== 32) {
         getlang();
         return;
     }
@@ -152,7 +152,7 @@ function userlogin(bool $lightmode = false): void {
     // Хеш из базы должен совпасть с тем, что в куки
     $expectedPass = cookieFromPasshash($row["passhash"]);
 
-    if ($cookiePass !== $expectedPass) {
+    if ($row['enabled'] !== 'yes' || $row['status'] !== 'confirmed' || !hash_equals($expectedPass, $cookiePass)) {
         getlang();
         return;
     }
@@ -241,26 +241,8 @@ function validip($ip) {
 }
 
 function getip() {
-
-		if(!empty($_SERVER['HTTP_CLIENT_IP'])) {
-			$ip_address = $_SERVER['HTTP_CLIENT_IP'];
-		} else if(!empty($_SERVER['HTTP_X_FORWARDED_FOR'])) {
-			$ip_address = $_SERVER['HTTP_X_FORWARDED_FOR'];
-
-		} else if(!empty($_SERVER['REMOTE_ADDR'])) {
-			$ip_address = $_SERVER['REMOTE_ADDR'];
-		} else {
-
-			$ip_address = '';
-		}
-
-		if(strpos($ip_address, ',') !== false) {
-			$ip_address = explode(',', $ip_address);
-			$ip_address = $ip_address[0];
-		}
-
-   return $ip_address;
- }
+    return $_SERVER['REMOTE_ADDR'] ?? '';
+}
 
 function autoclean() {
     global $autoclean_interval, $rootpath, $mysqli;
@@ -633,27 +615,21 @@ function logincookie(int $id, string $passhash, string $lang): void {
     setcookie("pass", "", time() - 3600, "/", $domain);
     setcookie("lang", "", time() - 3600, "/", $domain);
 
-    file_put_contents(ROOT_PATH . "/logs/login_debug.log",
-        "[" . date("Y-m-d H:i:s") . "] Старые куки удалены\n",
-        FILE_APPEND
-    );
-
-    // Устанавливаем новые куки
-    $cookiePass = cookieFromPasshash($passhash);
-    setcookie("uid", $id, time() + 86400 * 365, "/", $domain);
-    setcookie("pass", $cookiePass, time() + 86400 * 365, "/", $domain);
+    $options = [
+        'expires' => time() + 86400 * 365,
+        'path' => '/',
+        'domain' => $domain,
+        'secure' => !empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off',
+        'httponly' => true,
+        'samesite' => 'Lax',
+    ];
+    setcookie("uid", (string)$id, $options);
+    setcookie("pass", cookieFromPasshash($passhash), $options);
     setcookie("lang", $lang, time() + 86400 * 365, "/", $domain);
-
-    $log = "[" . date("Y-m-d H:i:s") . "] Куки установлены: uid=$id, pass=$cookiePass, lang=$lang, домен=$domain\n";
-    $log .= "[" . date("Y-m-d H:i:s") . "] Заголовки: " . print_r(headers_list(), true) . "\n";
-    file_put_contents(ROOT_PATH . "/logs/login_debug.log", $log, FILE_APPEND);
 }
 
 // Функция для разлогинивания и удаления куки
 function logoutcookie(): void {
-    $ip = getip();
-    $logPath = ROOT_PATH . '/logs/logout.log';
-
     $domains = [
         '',
         false,
@@ -679,12 +655,7 @@ function logoutcookie(): void {
         session_destroy();
     }
 
-    // Логируем
-    $log = "[" . date('Y-m-d H:i:s') . "] Разлогинивание IP: $ip | Домены перебраны: " . implode(', ', array_unique($domains)) . "\n";
-    $log .= "Оставшиеся куки после удаления:\n" . print_r($_COOKIE, true);
-    $log .= "Сессия после уничтожения:\n" . print_r($_SESSION ?? [], true);
 
-    file_put_contents($logPath, $log . "\n", FILE_APPEND);
 }
 
 function loggedinorreturn($nowarn = false) {

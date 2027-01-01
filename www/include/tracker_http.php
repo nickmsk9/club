@@ -25,7 +25,7 @@ try {
     $cache = new CACHE();
     if ($redis = $cache->connection()) {
         try {
-            $bucket = 'tracker:rate:'.hash('sha256', $ip.$key).':'.intdiv(time(), 60);
+            $bucket = 'tracker:rate:'.hash('sha256', $ip).':'.intdiv(time(), 60);
             $count = $redis->incr($bucket);
             if ($count === 1) {
                 $redis->expire($bucket, 120);

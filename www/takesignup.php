@@ -177,7 +177,7 @@ $body = <<<BLOCKHTML
 этот e-mail (<font color="blue"><b>$email</b></font>).<br>
 Здесь представлена информация, для входа на анимеклуб.лв:<br><br> 
 <b>Имя пользователя:</b> $wantusername <br>
-<b>Пароль:</b> $wantpassword <br>
+
 <b>Адрес E-mail:</b> $email<br><br>
 
 Если вы этого не делали, просто проигнорируйте данное письмо.<br> 

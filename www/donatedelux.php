@@ -5,7 +5,11 @@ dbconn();
 //секретного ключа, необходимого для проверки достоверности
 //полученного запроса. Вам необходимо изменить ее значение на
 //то, что Вы указали в настройках сервиса.
-$SecretKey="12904";
+$SecretKey = getenv('SMS_DELUXE_SECRET');
+if (!$SecretKey) {
+    http_response_code(503);
+    exit;
+}
 //Генерация строки для проверки подписи строки
 $md5CheckSrc=$_REQUEST['operator'].$_REQUEST['phone'].$_REQUEST['num'].$_REQUEST['smsid'].$SecretKey;
 $md5Check=md5($md5CheckSrc);
@@ -28,10 +32,12 @@ dollarcost - Примерная стоимость смс в долларах С
 test - Индикатор теста
 skey - Контрольное значение, вычисленное на основе основных параметров, а также значения секретного ключа, заданного для платежного счета. Примеры
 */
-		$descr = strtolower($_GET['msg']);
+		$descr = strtolower($_GET['msg'] ?? '');
+        if (!preg_match('/^vip([1-9][0-9]*)$/D', $descr, $recipient)
+            || !is_numeric($_GET['dollarcost'] ?? null) || (float)$_GET['dollarcost'] <= 0) exit;
 		$text = strtolower($_GET['msg']);
 		$text = explode("vip", $text);
-		$text = sqlesc($text[1]);
+		$text = (int)$recipient[1];
 		$days =  $_GET['profit'] ;
 		$bal = $_GET['dollarcost'] * 29;
 		$bonus = $_GET['dollarcost'] * 29 / 4 ;

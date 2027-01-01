@@ -44,7 +44,7 @@ elseif (isset($_GET["modded"]))
   else
   {
     while ($row = mysqli_fetch_array($res))
-      echo '<tr><td><a href="details/id'.$row["id"].'">'.htmlspecialchars($row["name"]).'</a></td><td><a href="user/id'.$row["owner"].'">'.get_user_class_color($row["class"], $row["username"]).'</a></td><td><a href="user/id'.$row["modby"].'">'.$row["modname"].'</a></td><td>'.$row["modtime"].'</td></tr>';
+      echo '<tr><td><a href="details/id'.$row["id"].'">'.htmlspecialchars($row["name"]).'</a></td><td><a href="user/id'.$row["owner"].'">'.get_user_class_color($row["class"], $row["username"]).'</a></td><td><a href="user/id'.$row["modby"].'">'.htmlspecialchars($row["modname"], ENT_QUOTES, 'UTF-8').'</a></td><td>'.$row["modtime"].'</td></tr>';
   }
   if ($count)
   {
@@ -58,9 +58,9 @@ elseif (isset($_GET["modded"]))
 
 elseif (isset($_GET["moderator"]))
 {
-  $moderaror = unesc($_GET["moderator"]);
+  $moderaror = (int)$_GET["moderator"];
   $count = number_format(get_row_count("torrents", "WHERE modby = ".sqlesc($moderaror)));
-  list($pagertop, $pagerbottom, $limit) = pager(25, $count, "modded.php?moderator=".unesc($_GET["moderator"])."&");
+  list($pagertop, $pagerbottom, $limit) = pager(25, $count, "modded.php?moderator=".(int)$_GET["moderator"]."&");
   $res = sql_query("SELECT users.id, users.username, users.class, torrents.modby FROM users LEFT JOIN torrents ON users.id = torrents.modby  WHERE torrents.modby = ".sqlesc($moderaror))  or sqlerr(__FILE__,__LINE__);
   $row = mysqli_fetch_array($res);
   begin_frame("Торренты, проверенные <a href=\"user/id".$row["id"]."\">".get_user_class_color($row["class"], $row["username"])."</a> [$count]");

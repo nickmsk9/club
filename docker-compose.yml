@@ -7,6 +7,9 @@ services:
     container_name: animeclub-app
     environment:
       TRACKER_ANNOUNCE_URLS: ${TRACKER_ANNOUNCE_URLS:-http://localhost:8080/announce.php}
+      FREE_KASSA_KEY: ${FREE_KASSA_KEY:-}
+      FREE_KASSA_CALLBACK_KEY: ${FREE_KASSA_CALLBACK_KEY:-}
+      SMS_DELUXE_SECRET: ${SMS_DELUXE_SECRET:-}
       TRACKER_SOURCE: ${TRACKER_SOURCE:-AnimeClub}
     volumes:
       - ./www:/var/www/html
@@ -37,7 +40,7 @@ services:
       MYSQL_USER: user
       MYSQL_PASSWORD: password
     ports:
-      - "3307:3306"
+      - "127.0.0.1:3307:3306"
     volumes:
       - mysql-data:/var/lib/mysql
       - ./mysql-init:/docker-entrypoint-initdb.d
@@ -51,7 +54,7 @@ services:
       PMA_USER: root
       PMA_PASSWORD: root
     ports:
-      - "8081:80"  # добавьте, чтобы открыть интерфейс
+      - "127.0.0.1:8081:80"  # добавьте, чтобы открыть интерфейс
 
   redis:
     image: redis:7.4-alpine

@@ -1,52 +1,22 @@
 <?php
-
 require_once 'include/bittorrent.php';
-
 dbconn();
-include_once 'include/Wall_Updates.php';
+loggedinorreturn();
+require_once 'include/Wall_Updates.php';
 
-$Wall = new Wall_Updates();
+$file = $_FILES['photoimg'] ?? [];
+if (($file['error'] ?? null) !== UPLOAD_ERR_OK || !is_string($file['tmp_name']) || !is_uploaded_file($file['tmp_name'])) {
+    exit('Please select image..!');
+}
+if (filesize($file['tmp_name']) >= 1024 * 1024) exit('Image file size max 1 MB');
+$info = @getimagesize($file['tmp_name']);
+$formats = [IMAGETYPE_JPEG => 'jpg', IMAGETYPE_PNG => 'png', IMAGETYPE_GIF => 'gif', IMAGETYPE_BMP => 'bmp'];
+if (!$info || !isset($formats[$info[2]])) exit('Invalid file format.');
 
-
-
-	$valid_formats = array("jpg", "png", "gif", "bmp","jpeg");
-	if(isset($_POST) and $_SERVER['REQUEST_METHOD'] == "POST")
-		{
-			$name = $_FILES['photoimg']['name'];
-			$size = $_FILES['photoimg']['size'];
-			
-			if(strlen($name))
-				{
-					list($txt, $ext) = explode(".", $name);
-					if(in_array($ext,$valid_formats))
-					{
-					if($size<(1024*1024))
-						{
-							$actual_image_name = time().$CURUSER["id"].".".$ext;
-							$tmp = $_FILES['photoimg']['tmp_name'];
-							if(move_uploaded_file($tmp, $path.$actual_image_name))
-								{
-								    $data=$Wall->Image_Upload($CURUSER["id"],$actual_image_name);
-									 $newdata=$Wall->Get_Upload_Image($CURUSER["id"],$actual_image_name);
-									 if($newdata)
-									{
-								//echo '<img src="data:image/jpg;base64,'.$newdata['image_base'].'" class="preview" id="'.$newdata['id'].'"/>';
-								echo "<img src='uploads/".$actual_image_name."'  class='preview' id='".$newdata['id']."'/>";
-									}
-								}
-							else
-								echo "failed";
-						}
-						else
-						echo "Image file size max 1 MB";					
-						}
-						else
-						echo "Invalid file format.";	
-				}
-				
-			else
-				echo "Please select image..!";
-				
-			exit;
-		}
-?>
+$name = bin2hex(random_bytes(16)) . '.' . $formats[$info[2]];
+$directory = __DIR__ . '/uploads';
+if (!is_dir($directory) && !@mkdir($directory, 0755) && !is_dir($directory)) exit('failed');
+if (!move_uploaded_file($file['tmp_name'], $directory . '/' . $name)) exit('failed');
+$wall = new Wall_Updates();
+$id = $wall->Image_Upload($CURUSER['id'], $name);
+echo "<img src='uploads/$name' class='preview' id='" . (int)$id . "'/>";

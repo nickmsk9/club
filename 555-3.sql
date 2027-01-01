@@ -892,7 +892,7 @@ CREATE TABLE `pay` (
   `order_uid` int NOT NULL,
   `order_format` enum('plus','minus') NOT NULL,
   `order_desc` varchar(255) NOT NULL
-) ENGINE=MyISAM DEFAULT CHARSET=utf8mb3;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb3;
 
 -- --------------------------------------------------------
 

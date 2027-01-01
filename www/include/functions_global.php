@@ -278,11 +278,7 @@ function newerr($heading = '', $text = '', $head = true, $foot = true, $die = tr
 }
 
 function sqlerr2($file = '', $line = '') {
-	global $queries;
-	print("<table border=\"0\" bgcolor=\"blue\" align=\"left\" cellspacing=\"0\" cellpadding=\"10\" style=\"background: blue\">" .
-	"<tr><td class=\"embedded\"><font color=\"white\"><h1>Ошибка в SQL</h1>\n" .
-	"<b>Ответ от сервера MySQL: " . htmlspecialchars_uni(mysql_error()) . ($file != '' && $line != '' ? "<p>в $file, линия $line</p>" : "") . "<p>Запрос номер $queries.</p></b></font></td></tr></table>");
-	die;
+    sqlerr((string)$file, (string)$line);
 }
 function htmlsafechars($txt='') {
 
@@ -293,44 +289,10 @@ function htmlsafechars($txt='') {
 }
 
 function myErrorHandler($errno, $msg, $file, $line) {
-    global $CURUSER, $lang;
-
-    // Пропускаем подавленные ошибки
     if (!(error_reporting() & $errno)) return true;
-
-    // Инициализируем переменную ошибки
-    $_error_string = "";
-
-    // Проверка: можно ли ещё послать заголовки
-    if (!headers_sent()) {
-        header("Content-Type: text/html; charset=UTF-8");
-    }
-
-    // Составляем подробную информацию об ошибке
-    $_error_string .= "\n Дата: " . date('r');
-    $_error_string .= "\n Номер ошибки: " . $errno;
-    $_error_string .= "\n Ошибка: " . $msg;
-    $_error_string .= "\n IP Адресс: " . ($_SERVER['REMOTE_ADDR'] ?? 'неизвестно');
-    $_error_string .= "\n в файле " . $file . " линия " . $line;
-    $_error_string .= "\n URL: " . ($_SERVER['REQUEST_URI'] ?? 'неизвестно');
-
-    if (!empty($CURUSER['username']) && !empty($CURUSER['id'])) {
-        $_error_string .= "\n Имя пользователя: {$CURUSER['username']}[{$CURUSER['id']}]";
-    } else {
-        $_error_string .= "\n Имя пользователя: [не авторизован]";
-    }
-
-    // HTML-вывод ошибки
-    $out = "<html>\n<head>\n<title>PHP Error</title>\n
-           <style>P,BODY{ font-family:arial,sans-serif; font-size:11px; }</style>\n</head>\n<body>\n
-           <blockquote>\n<h1>PHP Error</h1><b>Случилась ошибка при выполнении PHP скрипта.</b><br />
-           Попробуйте перезагрузить страницу <a href=\"javascript:window.location=window.location;\">нажав здесь</a>.
-           <br /><br /><b>Обработка ошибки</b><br />
-           <form name='php'><textarea rows=\"15\" cols=\"60\">" . htmlsafechars($_error_string) . "</textarea></form>
-           <br>Извиняемся за причинённые неудобства</blockquote></body></html>";
-
-    echo $out;
-    exit;
+    error_log("PHP error $errno in " . basename($file) . " at line $line");
+    http_response_code(500);
+    exit("Ошибка при обработке запроса.");
 }
 
 // Устанавливаем обработчик ошибок
@@ -338,50 +300,10 @@ set_error_handler("myErrorHandler", E_ALL ^ E_NOTICE);
 
 
 function sqlerr(string $file = '', string $line = ''): void {
-    global $sql_error_log, $CURUSER, $mysqli;
-
-    header("Content-Type: text/html; charset=UTF-8");
-
-    $the_error = mysqli_error($mysqli);
-    $the_error_no = mysqli_errno($mysqli);
-
-    $_error_string  = "\n===================================================";
-    $_error_string .= "\n Дата: " . date('r');
-    $_error_string .= "\n Код ошибки: " . $the_error_no;
-    $_error_string .= "\n Ошибка: " . $the_error;
-    $_error_string .= "\n IP адрес: " . ($_SERVER['REMOTE_ADDR'] ?? 'неизвестен');
-    $_error_string .= "\n Файл: " . $file . " на строке " . $line;
-    $_error_string .= "\n URL: " . ($_SERVER['REQUEST_URI'] ?? 'неизвестен');
-    $_error_string .= "\n Пользователь: " . ($CURUSER['username'] ?? 'Гость') . "[" . ($CURUSER['id'] ?? '0') . "]";
-
-    if ($FH = @fopen($sql_error_log, 'a')) {
-        @fwrite($FH, $_error_string);
-        @fclose($FH);
-    }
-
-    $error_display  = "\nОшибка SQL: " . $the_error . "\n";
-    $error_display .= "Код ошибки: " . $the_error_no . "\n";
-    $error_display .= "Дата: " . date("d.m.Y H:i:s") . "\n";
-
-    $out = "<html>
-<head>
-    <title>Ошибка базы данных</title>
-    <style>body, p { font-family: Arial, sans-serif; font-size: 13px; color: #333; }</style>
-</head>
-<body>
-    <blockquote>
-        <h1>Ошибка базы данных</h1>
-        <b>Произошла ошибка при обращении к базе данных.</b><br />
-        Вы можете попробовать <a href=\"javascript:window.location=window.location;\">обновить страницу</a>.<br /><br />
-        <b>Техническая информация</b><br />
-        <form name='mysql'><textarea rows=\"15\" cols=\"70\" readonly>" . htmlsafechars($error_display) . "</textarea></form>
-        <br />Приносим извинения за неудобства.
-    </blockquote>
-</body>
-</html>";
-
-    echo $out;
-    exit();
+    global $mysqli;
+    error_log("SQL error " . mysqli_errno($mysqli) . " in " . basename($file) . " at line $line");
+    http_response_code(500);
+    exit("Ошибка при обращении к базе данных.");
 }
 
 

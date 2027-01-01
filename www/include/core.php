@@ -30,7 +30,7 @@ $mcache = new CACHE();
 // === КОНСТАНТЫ СИСТЕМЫ ===
 define("BETA", 0); // Режим beta
 define("BETA_NOTICE", "<br />Внимание: Данный билд — Release Candidate 0! Возможны ошибки.");
-define("DEBUG_MODE", 1); // Показывать SQL-запросы внизу страницы
+define("DEBUG_MODE", 0); // Показывать SQL-запросы внизу страницы
 define("VERSION", "<a href=\"/\" target=\"_blank\" style=\"cursor: help;\" title=\"WNE BTTS Beta 2009\" class=\"copyright\">WNE BTTS</a> v 1.830 | <a class=\"copyright\" href=\"{$DEFAULTBASEURL}/sitemap.php\" title='Карта сайта'>Карта сайта</a>");
 define("TBVERSION", "<noindex><a href=\"http://www.tbdev.net\" target=\"_blank\" style=\"cursor: help;\" title=\"Общедоступная OpenSource база использованная для этого движка\" class=\"copyright\">TBDev</a></noindex> v2.0 | " . VERSION);
 

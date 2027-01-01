@@ -171,6 +171,7 @@ class Template extends TemplateBase {
 			call_user_func($callback, $this);
 		}
 
+		$renderException = null;
 		try {
 
 			// read from cache or render
@@ -180,9 +181,18 @@ class Template extends TemplateBase {
 				$this->getCompiled()->render($this);
 			}
 
+		} catch (\Throwable $e) {
+			$renderException = $e;
+			throw $renderException;
 		} finally {
-			foreach ($this->endRenderCallbacks as $callback) {
-				call_user_func($callback, $this);
+			try {
+				foreach ($this->endRenderCallbacks as $callback) {
+					call_user_func($callback, $this);
+				}
+			} catch (\Throwable $callbackException) {
+				if ($renderException === null) {
+					throw $callbackException;
+				}
 			}
 		}
 
@@ -260,7 +270,11 @@ class Template extends TemplateBase {
 
 		$tpl = $this->smarty->doCreateTemplate($template_name, $cache_id, $compile_id, $this, $caching, $cache_lifetime);
 
-		$tpl->inheritance = $this->getInheritance(); // re-use the same Inheritance object inside the inheritance tree
+		// Re-use the same Inheritance object only inside an active inheritance tree, i.e. when this
+		// (including) template already has one. A template outside any inheritance tree has no
+		// Inheritance object (null); sub-templates it {include}s must then start with their own, so an
+		// {include}d template that uses {block}/{extends} creates a fresh root via getInheritance().
+		$tpl->inheritance = $this->inheritance;
 
 		if ($scope) {
 			$tpl->defaultScope = $scope;
@@ -531,7 +545,7 @@ class Template extends TemplateBase {
 	 */
 	public function getRightDelimiter()
 	{
-		return $this->right_delimiter ?? $this->getSmarty()->getRightDelimiter();;
+		return $this->right_delimiter ?? $this->getSmarty()->getRightDelimiter();
 	}
 
 	/**

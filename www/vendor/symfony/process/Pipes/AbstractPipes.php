@@ -12,6 +12,7 @@
 namespace Symfony\Component\Process\Pipes;
 
 use Symfony\Component\Process\Exception\InvalidArgumentException;
+use Symfony\Component\Process\Exception\RuntimeException;
 
 /**
  * @author Romain Neutron <imprec@gmail.com>
@@ -22,11 +23,12 @@ abstract class AbstractPipes implements PipesInterface
 {
     public array $pipes = [];
 
+    private bool $writing = false;
+    private mixed $currentInput = null;
     private string $inputBuffer = '';
-    /** @var resource|string|\Iterator */
+    /** @var resource|\Iterator|null */
     private $input;
     private bool $blocked = true;
-    private ?string $lastError = null;
 
     /**
      * @param resource|string|\Iterator $input
@@ -51,18 +53,6 @@ abstract class AbstractPipes implements PipesInterface
     }
 
     /**
-     * Returns true if a system call has been interrupted.
-     */
-    protected function hasSystemCallBeenInterrupted(): bool
-    {
-        $lastError = $this->lastError;
-        $this->lastError = null;
-
-        // stream_select returns false when the `select` system call is interrupted by an incoming signal
-        return null !== $lastError && false !== stripos($lastError, 'interrupted system call');
-    }
-
-    /**
      * Unblocks streams.
      */
     protected function unblock(): void
@@ -72,10 +62,10 @@ abstract class AbstractPipes implements PipesInterface
         }
 
         foreach ($this->pipes as $pipe) {
-            stream_set_blocking($pipe, 0);
+            stream_set_blocking($pipe, false);
         }
         if (\is_resource($this->input)) {
-            stream_set_blocking($this->input, 0);
+            stream_set_blocking($this->input, false);
         }
 
         $this->blocked = false;
@@ -88,16 +78,28 @@ abstract class AbstractPipes implements PipesInterface
      */
     protected function write(): ?array
     {
-        if (!isset($this->pipes[0])) {
+        // Checking the process status from a signal handler or input iterator can re-enter write().
+        if (!isset($this->pipes[0]) || $this->writing) {
             return null;
         }
+
+        $this->writing = true;
+        try {
+            return $this->writeInput();
+        } finally {
+            $this->writing = false;
+        }
+    }
+
+    private function writeInput(): ?array
+    {
         $input = $this->input;
 
         if ($input instanceof \Iterator) {
             if (!$input->valid()) {
                 $input = null;
-            } elseif (\is_resource($input = $input->current())) {
-                stream_set_blocking($input, 0);
+            } elseif (\is_resource($input = $this->currentInput ??= $input->current())) {
+                stream_set_blocking($input, false);
             } elseif (!isset($this->inputBuffer[0])) {
                 if (!\is_string($input)) {
                     if (!\is_scalar($input)) {
@@ -106,6 +108,7 @@ abstract class AbstractPipes implements PipesInterface
                     $input = (string) $input;
                 }
                 $this->inputBuffer = $input;
+                $this->currentInput = null;
                 $this->input->next();
                 $input = null;
             } else {
@@ -113,39 +116,61 @@ abstract class AbstractPipes implements PipesInterface
             }
         }
 
-        $r = $e = [];
-        $w = [$this->pipes[0]];
-
-        // let's have a look if something changed in streams
-        if (false === @stream_select($r, $w, $e, 0, 0)) {
+        // An input callback can check the process status and close the pipes if the child exited.
+        if (!isset($this->pipes[0])) {
             return null;
+        }
+
+        $w = [$this->pipes[0]];
+        if ($input || isset($this->inputBuffer[0])) {
+            $r = $e = [];
+            // If the check fails, we can still write to the non-blocking pipe unless a handler closed it.
+            @stream_select($r, $w, $e, 0, 0);
+
+            if (!isset($this->pipes[0])) {
+                return null;
+            }
         }
 
         foreach ($w as $stdin) {
             if (isset($this->inputBuffer[0])) {
-                $written = fwrite($stdin, $this->inputBuffer);
+                if (false === $written = @fwrite($stdin, $this->inputBuffer)) {
+                    $this->closeInputPipe();
+
+                    return null;
+                }
                 $this->inputBuffer = substr($this->inputBuffer, $written);
-                if (isset($this->inputBuffer[0])) {
+                if (isset($this->inputBuffer[0]) && isset($this->pipes[0])) {
                     return [$this->pipes[0]];
                 }
             }
 
             if ($input) {
                 while (true) {
-                    $data = fread($input, self::CHUNK_SIZE);
+                    // a stream that isn't readable at all, eg STDIN under nohup, doesn't reach its end: the process may not need its input
+                    if (false === ($data = fread($input, self::CHUNK_SIZE)) && feof($input)) {
+                        $this->closeInputPipe();
+
+                        throw new RuntimeException('Failed to read the process input stream.');
+                    }
                     if (!isset($data[0])) {
                         break;
                     }
-                    $written = fwrite($stdin, $data);
+                    if (!isset($this->pipes[0]) || false === $written = @fwrite($stdin, $data)) {
+                        $this->closeInputPipe();
+
+                        return null;
+                    }
                     $data = substr($data, $written);
                     if (isset($data[0])) {
                         $this->inputBuffer = $data;
 
-                        return [$this->pipes[0]];
+                        return isset($this->pipes[0]) ? [$this->pipes[0]] : null;
                     }
                 }
                 if (feof($input)) {
                     if ($this->input instanceof \Iterator) {
+                        $this->currentInput = null;
                         $this->input->next();
                     } else {
                         $this->input = null;
@@ -156,21 +181,37 @@ abstract class AbstractPipes implements PipesInterface
 
         // no input to read on resource, buffer is empty
         if (!isset($this->inputBuffer[0]) && !($this->input instanceof \Iterator ? $this->input->valid() : $this->input)) {
-            $this->input = null;
-            fclose($this->pipes[0]);
-            unset($this->pipes[0]);
-        } elseif (!$w) {
-            return [$this->pipes[0]];
+            $this->closeInputPipe();
+        } elseif (!$w || $this->hasReadyInput()) {
+            return isset($this->pipes[0]) ? [$this->pipes[0]] : null;
         }
 
         return null;
     }
 
     /**
-     * @internal
+     * Tells whether the next chunk of input can be written without waiting.
      */
-    public function handleError(int $type, string $msg): void
+    private function hasReadyInput(): bool
     {
-        $this->lastError = $msg;
+        if (!$this->input instanceof \Iterator || !$this->input->valid()) {
+            return false;
+        }
+
+        $input = $this->currentInput ??= $this->input->current();
+
+        return \is_scalar($input) && '' !== (string) $input;
+    }
+
+    private function closeInputPipe(): void
+    {
+        if (\is_resource($this->pipes[0] ?? null)) {
+            fclose($this->pipes[0]);
+        }
+        unset($this->pipes[0]);
+
+        $this->currentInput = null;
+        $this->input = null;
+        $this->inputBuffer = '';
     }
 }

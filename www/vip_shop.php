@@ -48,7 +48,7 @@ begin_main_frame();
 begin_frame();
 
 require_once('pay_conf.php'); 
-$l = $CURUSER['id']."-".date("dHs");
+$l = $CURUSER['id']."-".random_int(100000000000000, 999999999999999);
 ?>
 
 <table>

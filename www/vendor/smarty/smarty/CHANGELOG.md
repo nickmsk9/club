@@ -6,6 +6,82 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [5.9.5] - 2026-12-20
+- Security: a `$smarty.const` or `$smarty.config` index containing `][` inside a quoted string no longer breaks out of the generated PHP, which let a template author inject code into the compiled template even with a security policy enabled (GHSA-9cmp-frq8-fff8)
+
+
+## [5.9.4] - 2026-12-20
+- Security: a template could capture a genuine `{nocache}` block and rewrite the PHP body between its (still valid, current-hash) markers with a modifier such as `regex_replace`, so the forged region was copied into the generated cache file verbatim and executed as PHP on the next `include()` (CWE-94 code injection); the cache writer now only copies a nocache region verbatim when its body was emitted by a trusted nocache emitter during the same render, and neutralizes any other marker-delimited body like ordinary output. Not prevented by `enableSecurity()` and does not need caching globally enabled (GHSA-4qj8-vmh5-pr46)
+
+
+## [5.9.3] - 2026-12-20
+- Security: PHP tags split over a `{strip}` boundary (e.g. `<{strip}?php ... ?{/strip}>`) are now escaped like any other PHP tag in template text, instead of being reassembled into executable code in the compiled template (CWE-94 code injection)
+- Security: `{ldelim}` and `{rdelim}` now output their delimiter as an escaped PHP string, so custom delimiters containing `<` or `>` can no longer be combined with template text into an executable PHP tag in the compiled template (CWE-94 code injection)
+
+
+## [5.9.2] - 2026-12-20
+- Security: the built-in `stream:` resource type now enforces the `template_dir`/`secure_dir` boundary for the `file://` wrapper, so a template such as `stream:file:///absolute/path` can no longer bypass `Security` to read local files that the `file:` resource already blocks (CWE-22). Whitelisting the directory via `secure_dir` re-enables access, matching the documented contract.
+- Fixed the `raw` modifier (and `escape:'url'`, `'javascript'` etc.) disabling auto-escaping for the whole printed value when applied to only a part of it, e.g. `{$foo|cat:($bar|raw)}` or `{$x ? ($bar|raw) : $foo}` output `$foo` unescaped. Such values are now escaped as a whole; use `{$foo|cat:$bar|raw}` to output the combined value raw [#1215](https://github.com/smarty-php/smarty/issues/1215)
+- Fixed the `raw` modifier (and `escape:'url'`, `'javascript'` etc.) used in a tag that does not print, such as `{$bar = $foo|raw}`, `{if $foo|raw}` or `{$foo|raw assign=bar}`, disabling auto-escaping for the next printed variable when `escape_html` is enabled [#1215](https://github.com/smarty-php/smarty/issues/1215)
+
+
+## [5.9.1] - 2026-11-27
+- Security: `{html_options}` now escapes `name`, `id` and `class`, and `{html_select_date}` / `{html_select_time}` escape `prefix`, `field_array`, the `*_empty` labels, the formatted option values and texts, and the `year_as_text` value
+- Security: `{html_image}` no longer follows HTTP redirects when reading a remote image while a security policy is active, so a redirect on a trusted host cannot reach a URI outside `$trusted_uri`
+- Security: prevent assigned data such as `<script language=php'>` from breaking out of the PHP-tag escaping in the cache writer and injecting PHP into the cache file, run output filters before that escaping instead of after it, and stop writing a cache file when PCRE fails while escaping
+
+
+## [5.9.0] - 2026-11-16
+- PHP 8.6 support [#1222](https://github.com/smarty-php/smarty/issues/1222)
+- Fixed PHP 8.6 deprecation notices in the `replace` modifier and `escape:'mail'`, which also failed when the mbstring extension was missing [#1217](https://github.com/smarty-php/smarty/pull/1217)
+
+
+## [5.8.5] - 2026-10-04
+- Security: prevent attacker-controlled template output from forging a nocache marker that injects raw PHP into the generated cache file when a template is rendered through the `extends:`/inheritance path 
+
+
+## [5.8.4] - 2026-06-29
+- Fixed a `TypeError` on PHP 8 when `Security::$static_classes` was set to a non-array value (e.g. the string `'none'`) to disable static class access; any non-array value now cleanly denies access. Use `Security::$static_classes = null` to disable access to all static classes.
+- Security: the built-in `stream:` resource type now validates the nested stream wrapper against the security policy, so a template such as `stream:php://filter/...` can no longer bypass `Security::$streams` (including `Security::$streams = null`) to read local files (CWE-22)
+
+
+## [5.8.3] - 2026-06-28
+- fixed a regression from #1189 where a child template's block override no longer applied to a template {include}d by the parent [#1192](https://github.com/smarty-php/smarty/issues/1192)
+
+
+## [5.8.2] - 2026-06-24
+- Security: prevent symlinks inside a trusted `secure_dir`/template directory from being used to read files outside of it (CWE-22 path traversal), affecting `{include}` and `{fetch}` of local files
+- Security: `{html_image}` now escapes the `file`, `path_prefix`, `href`/`link`, `width` and `height` attributes (it already escaped `alt` and pass-through attributes), and `{html_select_date}` casts `day_size`/`month_size`/`year_size` to int (matching `{html_select_time}`), preventing untrusted values passed into these attributes from breaking out of the generated HTML (CWE-79)
+- Security: `{fetch}` no longer follows HTTP redirects for remote resources while a security policy is active, preventing an open redirect on a trusted host from bypassing `trusted_uri` (CWE-918 server-side request forgery)
+- Fixed "Attempt to assign property step on null" error when using a {for} loop inside a block of an extended template [#1036](https://github.com/smarty-php/smarty/issues/1036)
+
+
+## [5.8.1] - 2026-06-23
+- Re-activated unit tests for user literals, which were previously disabled due to a bug in refactoring to v5.
+- fixed a bug where child template's block content leaked into subsequent rendering of the parent template [#1189](https://github.com/smarty-php/smarty/issues/1189)
+- Moved all unit test-generated output from inside the working tree to tmp files [#1178](https://github.com/smarty-php/smarty/issues/1178)
+
+
+## [5.8.0] - 2026-02-15
+- Added support for Backed Enums for php versions >= 8.1 [#1171](https://github.com/smarty-php/smarty/pull/1171)
+- Added support for new 'matches' operator doing regex matching [#1169](https://github.com/smarty-php/smarty/pull/1169)
+- Update documentation to clarify that include inline is currently not implemented in Smarty v5 [#1152](https://github.com/smarty-php/smarty/issues/1152)
+- Support for Laravel Collections style object chaining for objects return from function calls implemented as modifiers [#1151](https://github.com/smarty-php/smarty/issues/1151)
+
+
+## [5.7.0] - 2025-11-19
+- PHP 8.5 support
+
+
+## [5.6.0] - 2025-10-03
+- Added support for shorttags in functions [#1005](https://github.com/smarty-php/smarty/issues/1005)
+
+
+## [5.5.2] - 2025-08-26
+
+
+- Fixed escaping of array/object keys in debug_print_var
+
 ## [5.5.1] - 2025-05-19
 - Fix missing support for loading modifiercompilers from plugin dir in BCPluginsAdapter [#1132](https://github.com/smarty-php/smarty/pull/1132)
 

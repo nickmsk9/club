@@ -31,8 +31,10 @@ function bark($text = "Имя пользователя или пароль не�
 }
 
 // Для входа всегда нужны актуальные данные учётной записи.
-$res = sql_query("SELECT id, passhash, secret, enabled, status, last_login, language, ip FROM users WHERE username = " . sqlesc($username));
-$row = mysqli_fetch_assoc($res);
+$stmt = $mysqli->prepare("SELECT id, passhash, secret, enabled, status, last_login, language, ip FROM users WHERE username = ?");
+$stmt->bind_param('s', $username);
+$stmt->execute();
+$row = $stmt->get_result()->fetch_assoc();
 if (!$row) {
     bark("Вы не зарегистрированы в системе.");
 }

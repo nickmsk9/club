@@ -124,37 +124,30 @@ public $perpage = 10; // Uploads perpage
     }
 	
 		//Image Upload
-		public function Image_Upload($uid, $image) 
-	{
-	//Base64 encoding
-	$path= $_SERVER['DOCUMENT_ROOT']."/uploads/";
-	 	  $img_src = $path.$image;
-     $imgbinary = fread(fopen($img_src, "r"), filesize($img_src));
-     $img_base = base64_encode($imgbinary);
-	 $ids = 0;
-        $query = mysql_query("insert into user_uploads (image_path,uid_fk)values('$image' ,'$uid')") or sqlerr(__FILE__,__LINE__);
-		$ids = mysql_insert_id();
-        return $ids;
+    public function Image_Upload($uid, $image)
+    {
+        global $mysqli;
+        $stmt = $mysqli->prepare('INSERT INTO user_uploads (image_path, uid_fk) VALUES (?, ?)');
+        $stmt->bind_param('si', $image, $uid);
+        $stmt->execute();
+        return $stmt->insert_id;
     }
-	
-			//get Image Upload
-		public function Get_Upload_Image($uid,$image) 
-	{	
-	    if($image)
-		{
-		  $query = mysql_query("select id,image_path from user_uploads where image_path='$image'") or sqlerr(__FILE__,__LINE__);
-		}
-		else
-		{
-		   $query = mysql_query("select id,image_path from user_uploads where uid_fk='$uid' order by id desc ") or sqlerr(__FILE__,__LINE__);
-		}
-      
-         $result = mysql_fetch_array($query);
-		
-		return $result;
+
+    public function Get_Upload_Image($uid, $image)
+    {
+        global $mysqli;
+        if ($image) {
+            $stmt = $mysqli->prepare('SELECT id, image_path FROM user_uploads WHERE uid_fk=? AND image_path=? LIMIT 1');
+            $stmt->bind_param('is', $uid, $image);
+        } else {
+            $stmt = $mysqli->prepare('SELECT id, image_path FROM user_uploads WHERE uid_fk=? ORDER BY id DESC LIMIT 1');
+            $stmt->bind_param('i', $uid);
+        }
+        $stmt->execute();
+        return $stmt->get_result()->fetch_assoc();
     }
-	
-		//Id Image Upload
+
+    //Id Image Upload
 		public function Get_Upload_Image_Id($id) 
 	{	
         $query = mysql_query("select image_path from user_uploads where id='$id'") or sqlerr(__FILE__,__LINE__);

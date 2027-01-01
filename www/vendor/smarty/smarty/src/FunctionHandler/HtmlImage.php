@@ -65,7 +65,7 @@ class HtmlImage extends Base {
 					break;
 				case 'link':
 				case 'href':
-					$prefix = '<a href="' . $_val . '">';
+					$prefix = '<a href="' . smarty_function_escape_special_chars($_val) . '">';
 					$suffix = '</a>';
 					break;
 				default:
@@ -112,7 +112,21 @@ class HtmlImage extends Base {
 		}
 		if (!isset($params['width']) || !isset($params['height'])) {
 			// FIXME: (rodneyrehm) getimagesize() loads the complete file off a remote resource, use custom [jpg,png,gif]header reader!
-			if (!$_image_data = @getimagesize($_image_path)) {
+			if ($protocol && isset($template->getSmarty()->security_policy)) {
+				// isTrustedUri() only checked the initial URL and getimagesize() follows redirects without accepting
+				// a stream context, so read the remote image without following redirects (SSRF, CWE-918)
+				$context = stream_context_create([
+					'http' => [
+						'follow_location' => 0,
+						'max_redirects' => 1,
+					],
+				]);
+				$_image_content = @file_get_contents($_image_path, false, $context);
+				$_image_data = $_image_content === false ? false : @getimagesizefromstring($_image_content);
+			} else {
+				$_image_data = @getimagesize($_image_path);
+			}
+			if (!$_image_data) {
 				if (!file_exists($_image_path)) {
 					trigger_error("html_image: unable to find '{$_image_path}'", E_USER_NOTICE);
 					return;
@@ -143,7 +157,12 @@ class HtmlImage extends Base {
 			$width = round($width * $_resize);
 			$height = round($height * $_resize);
 		}
-		return $prefix . '<img src="' . $path_prefix . $file . '" alt="' . $alt . '" width="' . $width . '" height="' .
-			$height . '"' . $extra . ' />' . $suffix;
+		// $alt and the pass-through attributes ($extra) are already escaped above;
+		// escape the remaining value-context params at output time so untrusted
+		// values cannot break out of the attribute (CWE-79). The unescaped $file/
+		// $width/$height are still used for getimagesize()/DPI math above.
+		return $prefix . '<img src="' . smarty_function_escape_special_chars($path_prefix . $file) . '" alt="' . $alt
+			. '" width="' . smarty_function_escape_special_chars($width) . '" height="'
+			. smarty_function_escape_special_chars($height) . '"' . $extra . ' />' . $suffix;
 	}
 }
