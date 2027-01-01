@@ -9,6 +9,7 @@ services:
       DB_NAME: ${DB_NAME:-555}
       DB_USER: ${DB_USER:-user}
       DB_PASSWORD: ${DB_PASSWORD:-password}
+      INSTALL_TOKEN: ${INSTALL_TOKEN:-}
       SITE_URL: ${SITE_URL:-http://localhost:8080}
       TRACKER_ANNOUNCE_URLS: ${TRACKER_ANNOUNCE_URLS:-http://localhost:8080/announce.php}
       FREE_KASSA_KEY: ${FREE_KASSA_KEY:-}
@@ -17,6 +18,8 @@ services:
       TRACKER_SOURCE: ${TRACKER_SOURCE:-AnimeClub}
     volumes:
       - ./www:/var/www/html
+      - ./database:/var/www/database:ro
+      - ./config:/var/www/config
     ports:
       - "127.0.0.1:9000:9000"
     depends_on:
@@ -47,7 +50,6 @@ services:
       - "127.0.0.1:3307:3306"
     volumes:
       - mysql84-data:/var/lib/mysql
-      - ./mysql-init:/docker-entrypoint-initdb.d
 
   phpmyadmin:
     image: phpmyadmin:5
@@ -55,8 +57,6 @@ services:
     platform: linux/amd64
     environment:
       PMA_HOST: db
-      PMA_USER: root
-      PMA_PASSWORD: root
     ports:
       - "127.0.0.1:8081:80"  # добавьте, чтобы открыть интерфейс
 

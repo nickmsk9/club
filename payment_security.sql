@@ -1,1 +1,0 @@
-ALTER TABLE pay ENGINE=InnoDB;

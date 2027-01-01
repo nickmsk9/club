@@ -1,0 +1,8 @@
+/vendor/
+.DS_Store
+/.env
+/www/logs/*.log
+/www/logs/*.txt
+/config/database.json
+/config/install.lock
+/.idea/
