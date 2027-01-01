@@ -25,6 +25,9 @@ $mcache->delete_value('messages_' . $CURUSER['id']);
 $action = $_GET['action'] ?? $_POST['action'] ?? 'viewmailbox';
 
 // === Просмотр почтового ящика ===
+if (in_array($action, ['sendmessage', 'takemessage', 'forward'], true) && !classAllows('pm')) {
+    stderr($lang['error'], $lang['access_denied']);
+}
 if ($action === "viewmailbox") {
     $mailbox = (int)($_GET['box'] ?? PM_INBOX);
     $mailbox_name = ($mailbox === PM_INBOX) ? $lang['inbox'] : $lang['outbox'];
@@ -415,7 +418,7 @@ if ($action == 'takemessage') {
 //начало массовая рассылка
 if ($action == 'mass_pm') {
     global $mysqli;
-        if (get_user_class() < UC_MODERATOR)
+        if (!classAllows('mass'))
                 stderr($lang['error'], $lang['access_denied']);
         $n_pms = 0 + $_POST['n_pms'];
         $pmees = $_POST['pmees'];
@@ -474,7 +477,7 @@ if ($action == 'mass_pm') {
 //начало прием сообщений из массовой рассылки
 if ($action == 'takemass_pm') {
     global $mysqli;
-        if (get_user_class() < UC_MODERATOR)
+        if (!classAllows('mass'))
                 stderr($lang['error'], $lang['access_denied']);
         $msg = trim($_POST["msg"]);
         if (!$msg)

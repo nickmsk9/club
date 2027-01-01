@@ -326,3 +326,19 @@
 [2027-01-01 07:21:45] After format_comment(): 
 [2027-01-01 07:21:45] FINAL message for chat and DB: 
 [2027-01-01 07:21:45] Message inserted into DB.
+[2027-01-01 08:22:50] RAW input (hex): 2a32332a
+[2027-01-01 08:22:50] RAW input (string): *23*
+[2027-01-01 08:22:50] After direct UTF-8 read: *23*
+[2027-01-01 08:22:50] After removing control chars: *23*
+[2027-01-01 08:22:50] After length limit (500 chars max): *23*
+[2027-01-01 08:22:50] After format_comment(): 
+[2027-01-01 08:22:50] FINAL message for chat and DB: 
+[2027-01-01 08:22:50] Message inserted into DB.
+[2027-01-01 08:22:53] RAW input (hex): d0b2d0be20d0bad0b0d0ba
+[2027-01-01 08:22:53] RAW input (string): во как
+[2027-01-01 08:22:53] After direct UTF-8 read: во как
+[2027-01-01 08:22:53] After removing control chars: во как
+[2027-01-01 08:22:53] After length limit (500 chars max): во как
+[2027-01-01 08:22:53] After format_comment(): во как
+[2027-01-01 08:22:53] FINAL message for chat and DB: во как
+[2027-01-01 08:22:53] Message inserted into DB.

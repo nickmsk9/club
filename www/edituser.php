@@ -23,7 +23,7 @@ stdhead("Редактирование пользователя \"" . $user["user
 
 
 
-if (get_user_class() >= UC_MODERATOR && $user["class"] <= get_user_class() )
+if (canModerateUser((int)$user['class']))
 {
 begin_main_frame();
   begin_frame("Редактирование пользователя", true);
@@ -32,6 +32,9 @@ begin_main_frame();
   print("<input type=\"hidden\" name=\"userid\" value=\"$id\">\n");
   print("<input type=\"hidden\" name=\"returnto\" value=\"user/id$id\">\n");
   print("<table class=\"main\" border=\"1\" cellspacing=\"0\" cellpadding=\"5\">\n");
+  $_SESSION['moderation_token'] ??= bin2hex(random_bytes(32));
+  echo '<input type="hidden" name="token" value="'.$_SESSION['moderation_token'].'">';
+  if (classAllows('users')) {
   print("<tr><td class=\"rowhead\">Заголовок</td><td colspan=\"2\" align=\"left\"><input type=\"text\" size=\"60\" name=\"title\" value=\"" . htmlspecialchars($user['title']) . "\"></tr>\n");
 	$avatar = htmlspecialchars($user["avatar"]);
   print("<tr><td class=\"rowhead\">Аватар</td><td colspan=\"2\" align=\"left\"><input type=\"text\" size=\"60\" name=\"avatar\" value=\"$avatar\"></tr>\n");
@@ -49,22 +52,16 @@ begin_main_frame();
 	}
 
 
-	if (get_user_class() == UC_ADMINISTRATOR && $user["class"] > UC_MODERATOR)
-	  print("<input type=\"hidden\" name=\"class\" value=\"{$user['class']}\">\n");
-	else
-	{
-	  print("<tr><td class=\"rowhead\">Класс</td><td colspan=\"2\" align=\"left\"><select name=\"class\">\n");
-	  if (get_user_class() == UC_SYSOP)
-	  	$maxclass = UC_ADMINISTRATOR;
-	  elseif (get_user_class() == UC_ADMINISTRATOR)
-	    $maxclass = UC_UPLOADER;
-	  else
-	    $maxclass = get_user_class() - 0;
-	  $prefix = "";
-	  for ($i = 0; $i <= $maxclass; ++$i)
-	    print("<option value=\"$i\"" . ($user["class"] == $i ? " selected" : "") . ">$prefix" . get_user_class_name($i) . "</option>");
-	  print("</select></td></tr>\n");
-	}
+    if (get_user_class() >= UC_MODERATOR) {
+        echo '<tr><td class="rowhead">Класс</td><td colspan="2"><select name="class">';
+        foreach (trackerClasses() as $rank => $definition) {
+            $selected = $rank === (int)$user['class'];
+            if ($selected || canAssignClass($rank)) {
+                echo '<option value="'.$rank.'"'.($selected ? ' selected' : '').'>'.htmlspecialchars($definition['name']).'</option>';
+            }
+        }
+        echo '</select></td></tr>';
+    }
 	print("<tr><td class=\"rowhead\">Сбросить день рождения</td><td colspan=\"2\" align=\"left\"><input type=\"radio\" name=\"resetb\" value=\"yes\">Да<input type=\"radio\" name=\"resetb\" value=\"no\" checked>Нет</td></tr>\n");
 	$modcomment = htmlspecialchars($user["modcomment"]);
 	print("<tr><td class=rowhead>История пользователя</td><td colspan=2 align=left><textarea cols=60 rows=8".(get_user_class() < UC_SYSOP ? " readonly" : " name=modcomment").">$modcomment</textarea></td></tr>\n");
@@ -74,6 +71,8 @@ begin_main_frame();
 	print("<tr><td class=rowhead>Инфо</td><td colspan=2 align=left>");
 	textbbcode("modtask", "info", htmlspecialchars($user["info"] ?? ""));
 	print("</td></tr>\n");
+  }
+  if (classAllows('warn')) {
 	$warned = $user["warned"] == "yes";
 
 
@@ -85,7 +84,7 @@ begin_main_frame();
 
 	if ($warned) {
 		$warneduntil = $user['warneduntil'];
-		if ($warneduntil == '0000-00-00 00:00:00')
+		if (in_array($warneduntil, ['0000-00-00 00:00:00', '9999-12-31 23:59:59'], true))
     		print("<td align=\"center\">На неограниченый срок</td></tr>\n");
 		else {
     		print("<td align=\"center\">До $warneduntil");
@@ -99,12 +98,14 @@ begin_main_frame();
     print("<option value=\"4\">4 недели</option>\n");
     print("<option value=\"8\">8 недель</option>\n");
     print("<option value=\"255\">Неограничено</option>\n");
-    print("</select>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Комментарий в ЛС:</td></tr>\n");
+    print("</select>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Причина в истории:</td></tr>\n");
     print("<tr><td colspan=\"2\" align=\"left\"><input type=\"text\" size=\"60\" name=\"warnpm\"></td></tr>");
   }
   ////////////////////////////////////////////////////////
   
   
+  }
+  if (classAllows('users')) {
   	$chat_ban = $user["chat_ban"] == "yes";
 
  	print("<tr><td class=\"rowhead\"" . (!$chat_ban ? " rowspan=\"2\"": "") . ">Бан в чате</td>
@@ -132,7 +133,7 @@ begin_main_frame();
     print("<option value=\"144\">6 дней</option>\n");
     print("<option value=\"504\">2 недели</option>\n");
     print("<option value=\"555\">Неограничено</option>\n");
-    print("</select>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Комментарий в ЛС:</td></tr>\n");
+    print("</select>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Причина в истории:</td></tr>\n");
     print("<tr><td colspan=\"2\" align=\"left\"><input type=\"text\" size=\"60\" name=\"chat_ban_pm\"></td></tr>");
   }
   
@@ -170,11 +171,10 @@ function togglepic(bu, picid, formid)
   print("<tr><td class=\"rowhead\">Изменить раздачу</td><td align=\"left\"><img src=\"pic/plus.gif\" id=\"uppic\" onClick=\"togglepic('$DEFAULTBASEURL','uppic','upchange')\" style=\"cursor: pointer;\">&nbsp;<input type=\"text\" name=\"amountup\" size=\"10\" /><td>\n<select name=\"formatup\">\n<option value=\"mb\">MB</option>\n<option value=\"gb\">GB</option></select></td></tr>");
   print("<tr><td class=\"rowhead\">Изменить скачку</td><td align=\"left\"><img src=\"pic/plus.gif\" id=\"downpic\" onClick=\"togglepic('$DEFAULTBASEURL','downpic','downchange')\" style=\"cursor: pointer;\">&nbsp;<input type=\"text\" name=\"amountdown\" size=\"10\" /><td>\n<select name=\"formatdown\">\n<option value=\"mb\">MB</option>\n<option value=\"gb\">GB</option></select></td></tr>");
   print("<tr><td class=\"rowhead\">Сбросить passkey</td><td colspan=\"2\" align=\"left\"><input name=\"resetkey\" value=\"1\" type=\"checkbox\"></td></tr>\n");
-  if ($CURUSER["class"] < UC_ADMINISTRATOR)
-  	print("<input type=\"hidden\" name=\"deluser\">");
-  else
-  	print("<tr><td class=\"rowhead\">Удалить</td><td colspan=\"2\" align=\"left\"><input type=\"checkbox\" name=\"deluser\"></td></tr>");
-  print("</td></tr>");
+  }
+  if (classAllows('remove')) {
+      echo '<tr><td class="rowhead">Удалить</td><td colspan="2"><label><input type="checkbox" name="deluser" value="1"> Удалить аккаунт</label></td></tr>';
+  }
   print("<tr><td colspan=\"3\" align=\"center\"><input type=\"submit\" class=\"btn\" value=\"ОК\"></td></tr>\n");
   print("</table>\n");
   print("<input type=\"hidden\" id=\"upchange\" name=\"upchange\" value=\"plus\"><input type=\"hidden\" id=\"downchange\" name=\"downchange\" value=\"plus\">\n");

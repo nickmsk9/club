@@ -7,10 +7,14 @@ dbconn();
 global $mysqli;
 mysqli_query($mysqli, "SET SESSION sql_mode = ''");
 loggedinorreturn();
-if (get_user_class() < UC_ADMINISTRATOR)
+if (!classAllows('create'))
 	stderr($lang['error'], $lang['access_denied']);
 if ($_SERVER["REQUEST_METHOD"] == "POST")
 {
+    if (!isset($_SESSION['create_token']) || !is_string($_POST['token'] ?? null)
+        || !hash_equals($_SESSION['create_token'], $_POST['token'])) {
+        stderr($lang['error'], 'Обновите форму добавления пользователя.');
+    }
 	if ($_POST["username"] == "" || $_POST["password"] == "" || $_POST["email"] == "")
 		stderr($lang['error'], $lang['missing_form_data']);
 	if ($_POST["password"] != $_POST["password2"])
@@ -41,6 +45,8 @@ stdhead($lang['add_user']);
 ?>
 <h1><?=$lang['add_user'];?></h1>
 <form method=post action=adduser.php>
+<?php $_SESSION['create_token'] ??= bin2hex(random_bytes(32)); ?>
+<input type="hidden" name="token" value="<?= $_SESSION['create_token'] ?>">
 <table border=1 cellspacing=0 cellpadding=5>
 <tr><td class=rowhead><?=$lang['username'];?></td><td><input type=text name=username size=40></td></tr>
 <tr><td class=rowhead><?=$lang['password'];?></td><td><input type=password name=password size=40></td></tr>

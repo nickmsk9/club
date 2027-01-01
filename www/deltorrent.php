@@ -8,7 +8,7 @@ dbconn();
 
 loggedinorreturn();
 
-if (get_user_class() < UC_MODERATOR)
+if (get_user_class() < UC_MODERATOR || !classAllows('delete'))
 	stderr($lang["error"], $lang["access_denied"]);
 
 stdhead("Удалить торрент");

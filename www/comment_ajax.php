@@ -13,7 +13,7 @@ include_once 'include/htmlcode.php';
 
 
 $Wall = new Wall_Updates();
-if(isSet($_POST['comment']))
+if (classAllows('comment') && isset($_POST['comment']))
 {
 $comment=mysql_real_escape_string($_POST['comment']);
 

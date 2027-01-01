@@ -1,7 +1,7 @@
 <?
 loggedinorreturn();
 
-if (get_user_class() < UC_ADMINISTRATOR)
+if (!classAllows('admin'))
 	stderr($lang['error'], "Что вы тут забыли?");
 
 require_once($rootpath . "ad_min/core.php");
@@ -16,6 +16,16 @@ function BuildMenu($url, $title, $image = '') {
 	} else {
 		$counter++;
 	}
+}
+
+if ($op === 'Radio') {
+    require __DIR__ . '/modules/radio.php';
+    return;
+}
+
+if ($op === 'UserClasses') {
+    require __DIR__ . '/modules/classes.php';
+    return;
 }
 
 switch ($op) {

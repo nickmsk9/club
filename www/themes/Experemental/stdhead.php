@@ -91,7 +91,10 @@ $themeUrl = '/themes/Experemental/';
           <a href="/sub.php">Подписки</a>
           <a href="/mybonus.php">Бонусы <b><?= (float)$CURUSER['bonus'] ?></b></a>
           <a href="/vip_shop.php">VIP-магазин <b><?= (float)$CURUSER['bal'] ?> ₽</b></a>
-          <a href="/upload.php">Загрузить релиз</a>
+          <?php if (classAllows('upload') && $CURUSER['upload'] === 'yes'): ?><a href="/upload.php">Загрузить релиз</a><?php endif ?>
+          <?php if (classAllows('admin')): ?><a href="/admincp.php">Админка</a><?php endif ?>
+          <?php if (classAllows('create')): ?><a href="/adduser.php">Добавить пользователя</a><?php endif ?>
+          <?php if (classAllows('mass')): ?><a href="/staffmess.php">Массовое ЛС</a><?php endif ?>
           <a href="/logout.php">Выйти</a>
         </div>
       </details>

@@ -153,6 +153,10 @@ if($_SERVER['HTTP_X_REQUESTED_WITH'] == 'XMLHttpRequest')
 ////////////////////////////////////////////////////////////////////////////////////
 */
 		case 'add_comment' :
+            if (!classAllows('comment')) {
+                http_response_code(403);
+                exit('Добавление комментариев запрещено.');
+            }
 		
 global $mcache;
 

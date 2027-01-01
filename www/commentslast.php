@@ -114,10 +114,12 @@ echo("</td></tr></table>");
 
 $oldday = $day; // старая дата
 }
+if ($pagerbottom !== '') {
+    echo "<tr><td>$pagerbottom</td></tr>";
+}
 } else {
 echo("<tr><td align='center'><b><font color='red'>Комментариев для отображения нет...</font></b></td></tr>");}
-echo $pagerbottom;
 echo("</table>");
 end_main_frame();
 stdfoot('all');
-?> 
+?>

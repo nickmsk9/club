@@ -8,7 +8,7 @@ stdhead($lang['upload_torrent']);
 include("upload_new_func.php");
 	begin_main_frame();
     begin_frame($frame_caption, true);
-if (get_user_class() < UC_USER)
+if (!classAllows('upload'))
 {
   stdmsg($lang['error'], $lang['access_denied']);
   stdfoot();

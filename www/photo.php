@@ -1,61 +1,59 @@
 <?php
-include "include/bittorrent.php";
-global $mcache;
+require_once 'include/bittorrent.php';
 dbconn();
-gzip();
-loggedinorreturn(); 
-stdhead("Фотографии");
-begin_main_frame();
-?>
-<link rel="stylesheet" type="text/css" href="fancybox/fancybox.css"/>
-<script type="text/javascript" src="fancybox/fancybox.js"></script>
-<script>
-jQuery(document).ready(function() {
- jQuery("a.screen").fancybox({
- 'overlayShow' : false,
- });
- });
+loggedinorreturn();
 
-</script>
-<?
-
-	begin_frame("Фотографии", true);
-	$mem_get_r = $mcache->get_value('photo');
-if ($mem_get_r === false) {
-$res1 = sql_query("SELECT COUNT(*) FROM users WHERE photo > '0'"); 
-$row1 = mysql_fetch_array($res1); 
-$count = $row1[0]; 
-$mcache->cache_value('photo', $count, 3600);
-} else $count = $mem_get_r;
- 
-	$perpage = 16;
-	list($pagertop, $pagerbottom, $limit) = pager($perpage, $count, $_SERVER["PHP_SELF"] . "?" ); 
-	echo $pagertop; 
-	$res = sql_query("SELECT id , username , class, photo FROM users WHERE photo > '0' ORDER BY id ASC $limit") or sqlerr(__FILE__, __LINE__);
-	$perrow = 4; // Количество картинок в ряду
-	$i = 0;
-	echo '<table width="100%" cellspacing="5" cellpadding="5"><tr>';
-	while($row=mysql_fetch_array($res)){
-
-	echo "<td  class='brd' style='width:30%;padding:5px;text-align:center;'><noindex><a class=\"screen\" href=\"".$BASEURL."/photo/".$row['photo']."\"  >
-	<img border=0 style='max-width:200px; max-height:160px' src=\"/thumb.php?file=/photo/".$row['photo']."&size=160&nocache=1\" /></a></noindex><br>
-	 Фото by <a href=user/id".$row['id'].">" .get_user_class_color($row["class"], htmlspecialchars_uni($row["username"]))."</a>";
-	 if(get_user_class() >= UC_MODERATOR)
-	 echo " - <a href='/foto.php?act=deladmin&id=".$row['id']."'>D</a>";
-	 echo "</td>";
-
-$i++;
-    if ($i == $perrow)
-      {
-        echo "</tr><tr>";
-        $i = 0;
-      }
-
+$photos = [];
+$result = sql_query("SELECT id, username, class, photo FROM users WHERE photo NOT IN ('', '0') ORDER BY id")
+    or sqlerr(__FILE__, __LINE__);
+while ($row = $result->fetch_assoc()) {
+    $file = $row['photo'];
+    if ($file === basename($file) && is_file(__DIR__ . '/photo/' . $file)) {
+        $photos[] = $row;
+    }
 }
-echo '</tr></table>';
-    echo $pagerbottom; 
+
+stdhead('Фотографии');
+begin_main_frame();
+begin_frame('Фотографии', true);
+
+if (!$photos) {
+    echo '<p>Фотографий пока нет. Добавить свою фотографию можно в <a href="/my.php">настройках профиля</a>.</p>';
+} else {
+    $perPage = 16;
+    $page = min(max(0, (int)($_GET['page'] ?? 0)), intdiv(count($photos) - 1, $perPage));
+    [$pagerTop, $pagerBottom] = pager($perPage, count($photos), '/photo.php?', ['page' => $page]);
+    ?>
+    <link rel="stylesheet" href="/fancybox/fancybox.css">
+    <script src="/fancybox/fancybox.js"></script>
+    <script>
+    jQuery(function ($) {
+        if ($.fn.fancybox) $('.gallery a.screen').fancybox({overlayShow: false});
+    });
+    </script>
+    <?= $pagerTop ?>
+    <div class="gallery" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:16px">
+        <?php foreach (array_slice($photos, $page * $perPage, $perPage) as $row):
+            $id = (int)$row['id'];
+            $name = htmlspecialchars($row['username']);
+            $photo = '/photo/' . rawurlencode($row['photo']);
+            ?>
+            <div style="text-align:center">
+                <a class="screen" href="<?= $photo ?>" rel="profile-photos">
+                    <img src="<?= $photo ?>" alt="Фото пользователя <?= $name ?>" loading="lazy"
+                         style="width:100%;max-width:200px;height:160px;object-fit:contain">
+                </a><br>
+                <a href="/user/id<?= $id ?>"><?= get_user_class_color($row['class'], $name) ?></a>
+                <?php if (get_user_class() >= UC_MODERATOR): ?>
+                    · <a href="/foto.php?act=deladmin&amp;id=<?= $id ?>" onclick="return confirm('Удалить фотографию?')">Удалить</a>
+                <?php endif ?>
+            </div>
+        <?php endforeach ?>
+    </div>
+    <?= $pagerBottom ?>
+    <?php
+}
+
 end_frame();
 end_main_frame();
 stdfoot();
-
-?>

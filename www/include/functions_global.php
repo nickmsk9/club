@@ -140,47 +140,51 @@ break;
 
 }
   
+  $classTitle = htmlspecialchars(get_user_class_name($class));
   switch ($class)
   {
     case UC_SYSOP:
-      return "<span style=\"color:#0F6CEE\" title=\"".$lang['class_sysop']."\">" . $username . "</span>";
+      return "<span style=\"color:#0F6CEE\" title=\"".$classTitle."\">" . $username . "</span>";
       break;
     
 	case UC_ADMINISTRATOR:
-      return "<span style=\"color:green\" title=\"".$lang['class_administrator']."\">" . $username . "</span>";
+      return "<span style=\"color:green\" title=\"".$classTitle."\">" . $username . "</span>";
       break;
     
 	case UC_MODERATOR:
-      return "<span style=\"color:red\" title=\"".$lang['class_moderator']."\">" . $username . "</span>";
+      return "<span style=\"color:red\" title=\"".$classTitle."\">" . $username . "</span>";
       break;
 	 case UC_UPLOADER:
-      return "<span style=\"color:#fb780f\" title=\"".$lang['class_uploader']."\">" . $username . "</span>";
+      return "<span style=\"color:#fb780f\" title=\"".$classTitle."\">" . $username . "</span>";
       break;
 	  
 	  case UC_CURATOR:
-      return "<span style=\"color:#389b85\" title=\"".$lang['class_curator']."\">" . $username . "</span>";
+      return "<span style=\"color:#389b85\" title=\"".$classTitle."\">" . $username . "</span>";
       break;
 	  
 	  case UC_VIP_P:
-      return "<span style=\"color:#100596\" title=\"".$lang['class_vip_p']."\">" . $username . "</span>";
+      return "<span style=\"color:#100596\" title=\"".$classTitle."\">" . $username . "</span>";
       break;
 	  	 
       case UC_VIP:
-      return "<span style=\"color:#7503C9\" title=\"".$lang['class_vip']."\">" . $username . "</span>";
+      return "<span style=\"color:#7503C9\" title=\"".$classTitle."\">" . $username . "</span>";
       break;      
 
 	  case UC_SPOWER:
-      return "<span style=\"color:#567B9A\" title=\"".$lang['class_spower']."\">" . $username . "</span>";
+      return "<span style=\"color:#567B9A\" title=\"".$classTitle."\">" . $username . "</span>";
       break;
 	  
      case UC_POWER_USER:
-      return "<span style=\"color:#D21E36\" title=\"".$lang['class_power_user']."\">" . $username . "</span>";
+      return "<span style=\"color:#D21E36\" title=\"".$classTitle."\">" . $username . "</span>";
       break;
      case UC_USER:
-      return "<span title=\"".$lang['class_user']."\">" . $username . "</span>";
+      return "<span title=\"".$classTitle."\">" . $username . "</span>";
       break;
 	  }
 
+  if ($classTitle !== '') {
+      return '<span title="' . $classTitle . '">' . $username . '</span>';
+  }
   return "$username";
 }
 
@@ -651,6 +655,10 @@ global $DEFAULTBASEURL;
 }
 
 function get_user_class_name($class) {
+    return trackerClasses()[$class]['name'] ?? '';
+}
+
+function builtinClassName($class) {
   global $lang;
   switch ($class) {
     case UC_USER: return $lang['class_user'];
@@ -677,7 +685,7 @@ function get_user_class_name($class) {
 }
 
 function is_valid_user_class($class) {
-  return is_numeric($class) && floor($class) == $class && $class >= UC_USER && $class <= UC_SYSOP;
+  return is_numeric($class) && isset(trackerClasses()[$class]);
 }
 
 //----------------------------------

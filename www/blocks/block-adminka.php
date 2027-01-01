@@ -8,11 +8,11 @@ $b = (int)blockRows('pending', 60, "SELECT COUNT(*) AS n FROM torrents WHERE mod
 $c = $b ? '<b><span style="color: red;">(+' . $b . ')</span></b>' : '';
 $content='
 <table border="0"><tr>
-<td id="no_border"><a href="admincp.php">Админка</a>&nbsp;|&nbsp;
+<td id="no_border">'.(classAllows('admin') ? '<a href="admincp.php">Админка</a>&nbsp;|&nbsp;' : '').'
 <a href="ddos.php">Анти DDOS</a>&nbsp;|&nbsp;
 <a href="same.php">ОМА</a>&nbsp;|&nbsp;
 <a href="bans.php">Баны</a>&nbsp;|&nbsp;
-<a href="staffmess.php">Массовое ЛС</a>&nbsp;|&nbsp;
+'.(classAllows('mass') ? '<a href="staffmess.php">Массовое ЛС</a>&nbsp;|&nbsp;' : '').'
 <a href="redis.php">Redis</a>&nbsp;|&nbsp;
 <a href="polloverview.php">Обзор опросов</a>&nbsp;|&nbsp;
 <a href="makepoll.php">Опросы</a>&nbsp;|&nbsp

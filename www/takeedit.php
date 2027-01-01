@@ -26,7 +26,7 @@ if (!$res) bark("Ошибка БД: " . $mysqli->error);
 $row = $res->fetch_assoc();
 if (!$row) die();
 
-if ($CURUSER["id"] != $row["owner"] && get_user_class() < UC_MODERATOR)
+if (!classAllows('edit', (int)$row['owner']))
     bark("Вы не владелец!");
 
 $updateset = array();

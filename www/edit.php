@@ -93,7 +93,7 @@ end_frame();
 ?>
 			</span>
 <?
-if (!isset($CURUSER) || ($CURUSER['id'] != $row['owner'] && get_user_class() < UC_MODERATOR)) {
+if (!classAllows('edit', (int)$row['owner'])) {
 
     stdmsg(isset($lang['error']) ? $lang['error'] : 'Ошибка', 'Вы не можете редактировать этот торрент.');
 } else {

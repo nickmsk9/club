@@ -7,6 +7,7 @@ if (!defined("IN_TRACKER")) {
 // === ПОДКЛЮЧЕНИЕ ОСНОВНЫХ ФАЙЛОВ ===
 require_once($rootpath . 'include/functions.php');         // Основные функции
 require_once($rootpath . 'include/init.php');              // Инициализация БД
+require_once($rootpath . 'include/user_classes.php');
 require_once($rootpath . 'include/global.php');            // Глобальные переменные
 require_once($rootpath . 'include/config.php');            // Конфигурация трекера
 require_once($rootpath . 'include/blocks.php');            // Система блоков

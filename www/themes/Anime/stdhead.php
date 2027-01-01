@@ -73,11 +73,9 @@ $ratio = "---";
 <a href="<?=$DEFAULTBASEURL?>/sub.php"><img src="<?=$DEFAULTBASEURL?>/pic/subs.png" alt="" title="Подписки" class="brd" /></a>&nbsp;
 <a href="<?=$DEFAULTBASEURL?>/blogs.php"><img src="<?=$DEFAULTBASEURL?>/pic/blog/blogs.png" alt="" title="Блоги" class="brd" /></a>&nbsp;
 <a href="<?=$DEFAULTBASEURL?>/support.php"><img src="<?=$DEFAULTBASEURL?>/pic/support.png" alt="" title="<?=$lang['support']?>" class="brd" /></a>&nbsp;
-<a href="javascript: void(1)" 
-   onclick="window.open('/radio/index.html', 
-  'windowname1',
-  'width=225, height=200'); 
-   return false;"><img src="<?=$DEFAULTBASEURL?>/pic/radio.png" alt="" title="<?=$lang['radio']?>" class="brd" /></a>&nbsp;
+<a href="/radio/index.html" target="AnimeClubRadio" title="Аниме Радио"
+   onclick="const player = window.open('', this.target, 'popup,width=430,height=610,resizable=yes,scrollbars=yes'); if (!player) return true; if (player.location.href === 'about:blank') player.location.replace(this.href); player.focus(); return false;">
+   <img src="<?=$DEFAULTBASEURL?>/pic/radio.png" alt="Аниме Радио" class="brd" /></a>&nbsp;
 <a href="<?=$DEFAULTBASEURL?>/photo.php"><img src="<?=$DEFAULTBASEURL?>/pic/foto.png" alt="" title="<?=$lang['fotoalbum']?>" class="brd" /></a>&nbsp;
 <a href="http://xrupic.ru/" target="_blank"><img src="<?=$DEFAULTBASEURL?>/pic/foto_hosting.png" alt="" title="Фото Хостинг" class="brd" /></a>&nbsp;
 <a href="http://twitter.com/animeclublv" target="_blank"><img src="<?=$DEFAULTBASEURL?>/pic/twitter.png" alt="" title="Лента в Твиттере" class="brd" /></a>&nbsp;

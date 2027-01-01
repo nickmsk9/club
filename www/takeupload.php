@@ -15,7 +15,7 @@ dbconn();
 loggedinorreturn();
 parked();
 
-if (get_user_class() < UC_USER || $CURUSER['upload'] !== 'yes')
+if (!classAllows('upload') || $CURUSER['upload'] !== 'yes')
     die('Access denied');
 
 foreach (explode(":", "descr:type:name") as $v) {

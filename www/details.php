@@ -105,9 +105,10 @@ if ($CURUSER){
     $thanksby = '';
 				begin_main_frame();
 				
-				$do = " - [<a href=".$DEFAULTBASEURL."/bookmark.php?torrent=$id><span style='color:#63236e;'>Добавить в Закладки</span></a>] 
-				[<a href=".$DEFAULTBASEURL."/sub.php?torid=$id&amp;act=add><span style='color:#236a39;'>Подписаться</span></a>]";
+				$do = " - [<a href='/bookmark.php?torrent=$id'>Добавить в закладки</a>]";
                 begin_frame($lang['torrent_details'] . $do);
+                $subscription = sql_query("SELECT id FROM subscribe WHERE userid=$currentUserId AND torid=$id LIMIT 1");
+                subscriptionButton($id, $subscription->num_rows > 0);
                 $p .= ( get_user_class() >= UC_MODERATOR ? "<span id=\"moderated\"><b>Проверен? </b> - ".($row["modded"] == "no" ? "<a onclick=\"javascript: check(".$row["id"].")\">Нет</a>" : "<a href=\"".$DEFAULTBASEURL."/user/id".$row["modby"]."\">".$row["modname"]."</a>")."</span>" : "")."";
 				   if (get_user_class() >= UC_MODERATOR)
 				$unp .= ($row["modded"] == "yes" ? "<span id=\"unmoderated\">[<a onclick=\"javascript: uncheck(".$row["id"].")\">Отправить на проверку !</a>]</span>":"");
@@ -133,9 +134,17 @@ if ($CURUSER){
 				<br /><b>".$lang['added']."</b> - ".$datum." <br> <b>Категория</b> - <a href='".$DEFAULTBASEURL."/browse/cat{$row["category"]}' title='".cat_name($row["category"],true)."'>".cat_name($row["category"],true)."</a><br />".$p." ".$unp."";
                 $s = "<p class=\"download\"><a class=\"h3\" href=\"$DEFAULTBASEURL/download.php?id=$id\">" . $row["name"] . "</a></p>";
                 $s .= "<a href=\"$DEFAULTBASEURL/torrent_info.php?id=$id\">Моя статистика и данные торрента</a>";
-				if ($owned)
+				if (classAllows('edit', (int)$row['owner']))
                 $s .= " $spacer ".$editlink."[".$lang['edit']."]</a></p>";
-				$s .= " ".$info."<br />";
+				if (classAllows('delete', (int)$row['owner'])) {
+                    $_SESSION['torrent_delete_token'] ??= bin2hex(random_bytes(32));
+                    $s .= '<details><summary>Удалить торрент</summary><form method="post" action="/delete.php" onsubmit="return confirm(&quot;Удалить торрент?&quot;)">'
+                        . '<input type="hidden" name="token" value="'.$_SESSION['torrent_delete_token'].'">'
+                        . '<input type="hidden" name="id" value="'.(int)$row['id'].'">'
+                        . '<input type="hidden" name="reasontype" value="5">'
+                        . '<input name="reason[3]" required placeholder="Причина удаления"> <button>Удалить</button></form></details>';
+                }
+                $s .= " ".$info."<br />";
 				if ($owned)
 				$s .= $p1;
 
@@ -414,7 +423,7 @@ if (!$count) {
 }
 
 // Форма добавления комментария
-if ($CURUSER) {
+if (classAllows('comment')) {
     echo "<table style='margin-top: 2px;' cellpadding='5' width='100%'>";
     echo "<tr><td class='colhead' align='left' colspan='2'><b>:: Добавить комментарий</b></td></tr>";
     echo "<tr><td align='center'>";

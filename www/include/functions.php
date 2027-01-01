@@ -701,12 +701,13 @@ function loggedinorreturn($nowarn = false) {
 }
 
 function deletetorrent($id) {
-	global $torrent_dir;
+	global $torrent_dir, $mcache;
 
+	$mcache->delete_value("torrent_" . $id);
 	sql_query("DELETE FROM torrents WHERE id = $id");
 	forgetReleaseBlocks();
 	sql_query("DELETE FROM snatched WHERE torrent = $id");
-	sql_query("DELETE FROM bookmarks WHERE id = $id");
+	sql_query("DELETE FROM bookmarks WHERE torrentid = $id");
 
 	foreach(explode(".","peers.files.comments") as $x)
 		sql_query("DELETE FROM $x WHERE torrent = $id");

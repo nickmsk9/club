@@ -4,7 +4,7 @@ require "include/bittorrent.php";
 dbconn(false);
 loggedinorreturn();
 
-if (get_user_class() < UC_ADMINISTRATOR) die('Access denied, u\'re not sysop'); 
+if (!classAllows('mass')) stderr($lang['error'], $lang['access_denied']);
 
 
 stdhead("Общее сообщение", false);
@@ -14,6 +14,8 @@ begin_main_frame();
 <tr><td class=embedded>
 <div align=center>
 <form method=post id=messages name=messages action=takestaffmess.php>
+<?php $_SESSION['mass_token'] ??= bin2hex(random_bytes(32)); ?>
+<input type="hidden" name="token" value="<?= $_SESSION['mass_token'] ?>">
 <?
 $body = '';
 if (!empty($_GET["returnto"]) || !empty($_SERVER["HTTP_REFERER"]))
@@ -27,25 +29,11 @@ if (!empty($_GET["returnto"]) || !empty($_SERVER["HTTP_REFERER"]))
 <tr><td class="colhead" colspan="2">Общее сообщение всем членам администрации и пользователям</td></tr>
 <tr>
 <td>Кому отправлять:<br />
-  <table style="border: 0" width="100%" cellpadding="0" cellspacing="0">
-<?
-	$per_line = 4;
-	for ($class = UC_USER; $class <= UC_SYSOP; $class++) {
-	if ($class % $per_line == 0 && $class > 0)
-		echo '</tr><tr>';
-?><td style="border: 0" width="20"><input type="checkbox" name="clases[]" value="<?=$class;?>">
-</td>
-<td style="border: 0"><?=get_user_class_name($class);?></td><?
-	}
-	while ($class % $per_line != 0) {
-		$class++;
-		?><td style="border: 0">&nbsp;</td><?
-	}
-     ?>
-       <td style="border: 0">&nbsp;</td>
-       <td style="border: 0">&nbsp;</td>
-      </tr>
-    </table>
+  <div style="display: flex; flex-wrap: wrap; gap: 6px 16px">
+    <?php foreach (trackerClasses() as $class => $definition): ?>
+      <label><input type="checkbox" name="clases[]" value="<?= $class ?>"> <?= htmlspecialchars($definition['name']) ?></label>
+    <?php endforeach; ?>
+  </div>
   </td>
 </tr>
 <TD colspan="2">Тема:

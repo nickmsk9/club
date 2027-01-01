@@ -8,6 +8,9 @@ dbconn(false);
 loggedinorreturn();
 parked();
 
+if (in_array($action, ['add', 'quote'], true) && !classAllows('comment')) {
+    stderr($lang['error'], $lang['access_denied']);
+}
 if ($action == "add")
 {
   if ($_SERVER["REQUEST_METHOD"] == "POST")

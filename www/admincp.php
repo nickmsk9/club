@@ -3,7 +3,7 @@ require "include/bittorrent.php";
 dbconn(false);
 ob_start();
 //httpauth();
-if (get_user_class() < UC_ADMINISTRATOR) die('Access denied, u\'re not sysop'); 
+if (!classAllows('admin')) stderr($lang['error'], $lang['access_denied']);
 stdhead("Панель администратора");
 define("ADMIN_FILE", 1);
 $admin_file = "admincp";

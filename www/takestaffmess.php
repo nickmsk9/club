@@ -3,13 +3,17 @@ require "include/bittorrent.php";
 
 dbconn();
 loggedinorreturn();
-if (get_user_class() < UC_ADMINISTRATOR) die('Access denied, u\'re not sysop'); 
+if (!classAllows('mass')) stderr($lang['error'], $lang['access_denied']);
 
-if ($HTTP_SERVER_VARS["REQUEST_METHOD"] != "POST")
- stderr($lang['error'], "Шутник!");
-
-if (get_user_class() < UC_MODERATOR)
-stderr($lang['error'], $lang['access_denied']);
+if ($_SERVER['REQUEST_METHOD'] !== 'POST' || !isset($_SESSION['mass_token'])
+    || !is_string($_POST['token'] ?? null) || !hash_equals($_SESSION['mass_token'], $_POST['token'])) {
+    stderr($lang['error'], 'Обновите форму рассылки.');
+}
+$classes = $_POST['clases'] ?? [];
+if (!is_array($classes) || !$classes || array_filter($classes, 'is_valid_user_class') !== $classes) {
+    stderr($lang['error'], 'Проверьте выбранные классы.');
+}
+$recipients = implode(',', array_map('intval', $classes));
 
 $sender_id = ($_POST['sender'] == 'system' ? 0 : $CURUSER['id']);
 $dt = sqlesc(get_date_time());
@@ -21,20 +25,12 @@ $subject = $_POST['subject'];
 if (!$subject)
 stderr($lang['error'],"Пожалуста, введите тему!");
 
-$clases = $_POST['clases'];
-if (!$_POST['clases'])
-	stderr($lang['error'],"Выберите 1 или более классов для отправки сообщения.");
-
-/*$query = sql_query("SELECT id FROM users WHERE class IN (".implode(", ", array_map("sqlesc", $clases)).")");
-
-while ($dat=mysql_fetch_assoc($query)) {
-	sql_query("INSERT INTO messages (sender, receiver, added, msg, subject) VALUES ($sender_id, $dat[id], '" . get_date_time() . "', " . sqlesc($msg) .", " . sqlesc($subject) .")") or sqlerr(__FILE__,__LINE__);
-}*/
-
+sql_query("INSERT INTO messages (sender, receiver, added, msg, subject, spam)
+    SELECT $sender_id, id, NOW(), ".sqlesc($msg).", ".sqlesc($subject).", 0
+    FROM users WHERE class IN ($recipients)") or sqlerr(__FILE__, __LINE__);
+$counter = mysqli_affected_rows($mysqli);
+unset($_SESSION['mass_token']);
 write_log("Массовое сообщение от пользователя $CURUSER[username]","FFAE00","tracker");
-
-sql_query("INSERT INTO messages (sender, receiver, added, msg, subject) SELECT $sender_id, id, NOW(), ".sqlesc($msg).", ".sqlesc($subject)." FROM users WHERE class IN (".implode(", ", array_map("sqlesc", $clases)).")") or sqlerr(__FILE__,__LINE__);
-$counter = mysql_affected_rows();
 
 header("Refresh: 2; url=staffmess.php");
 

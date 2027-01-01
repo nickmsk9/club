@@ -156,6 +156,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($ajax || ($_POST['do'] ?? '') === 
 ////////////////////////////////////////////////////////////////////////////////////
 */
 		case 'add_comment' :
+            if (!classAllows('comment')) {
+                http_response_code(403);
+                exit('Добавление комментариев запрещено.');
+            }
 		
 global $mcache;
         if (!trim($_POST['text'] ?? '')) { http_response_code(422); exit('Введите текст комментария.'); }

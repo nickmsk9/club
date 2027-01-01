@@ -331,7 +331,8 @@ visitorsHistory($id,5);
     print("<p>\n");
 	if ($CURUSER['id'] != $id)
 {
-    print("<a href=\"".$DEFAULTBASEURL."/message.php?receiver=$id&action=sendmessage\"><img src='".$DEFAULTBASEURL."/pic/user/user_l.png' border='0px' alt='Личное сообщение' /></a>&nbsp;|\n");
+    if (classAllows('pm'))
+        print("<a href=\"".$DEFAULTBASEURL."/message.php?receiver=$id&action=sendmessage\"><img src='".$DEFAULTBASEURL."/pic/user/user_l.png' border='0px' alt='Личное сообщение' /></a>&nbsp;|\n");
     $res = sql_query("SELECT id FROM friends WHERE userid=" . sqlesc($CURUSER['id']) . " AND friendid = $id AND status = 'yes'") or sqlerr(__FILE__, __LINE__);
     if (mysqli_num_rows($res) > 0)
         print("<a href=\"javascript:void(0);\" onclick=\"javascript:addtofriends('$id', 'delete');\"><img src='".$DEFAULTBASEURL."/pic/user/user_df.png' border='0px' alt='Удалить из друзей' /></a>&nbsp;|\n");
@@ -339,7 +340,7 @@ visitorsHistory($id,5);
         print("<a href=\"javascript:void(0);\" onclick=\"javascript:addtofriends('$id', 'add');\"><img src='".$DEFAULTBASEURL."/pic/user/user_af.png' border='0px' alt='Добавить в друзья' /></a>&nbsp;|\n");
 }		
     print("<a id=\"profile-statistics\" href=\"#actions\"><img src='".$DEFAULTBASEURL."/pic/user/user_s.png' border='0px' alt='Статистика' /></a>\n");
-    if (get_user_class() >= UC_MODERATOR && $user["class"] < get_user_class())
+    if (canModerateUser((int)$user['class']))
         print("&nbsp;|&nbsp;<a href=\"".$DEFAULTBASEURL."/edituser.php?id=$id\"><img src='".$DEFAULTBASEURL."/pic/user/user_m.png' border='0px' alt='Модерирование' /></a>\n");
     print("</p>\n");
     print("<div id=\"actions\"></div>\n");

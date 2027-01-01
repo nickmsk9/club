@@ -54,15 +54,21 @@ stdhead("Статистика Сервера");
 begin_main_frame();
 begin_frame();
 
-//SERVER UPTIME (Windows)
-$uptime = shell_exec('powershell -Command "$bootTime = (Get-CimInstance -ClassName Win32_OperatingSystem).LastBootUpTime; $uptime = (Get-Date) - $bootTime; \'{0} дней, {1} часов, {2} минут, {3} секунд\' -f $uptime.Days, $uptime.Hours, $uptime.Minutes, $uptime.Seconds"');
-echo "<b>Время работы:</b> $uptime<br /><br />\n";
+$isWindows = PHP_OS_FAMILY === 'Windows';
+$uptime = shell_exec($isWindows
+    ? 'powershell -NoProfile -Command "(Get-Date) - (Get-CimInstance Win32_OperatingSystem).LastBootUpTime | Select-Object -ExpandProperty TotalHours"'
+    : 'uptime');
+$uptimeText = trim((string)$uptime);
+if ($isWindows && $uptimeText !== '') {
+    $uptimeText .= ' ч.';
+}
+echo '<b>Время работы:</b> ' . htmlspecialchars($uptimeText !== '' ? $uptimeText : 'Нет данных') . "<br /><br />\n";
 
 // DISK SPACE (Whole server)
 echo "<b>Использовано ресурсов HDD:</b><br />\n";
-$output = shell_exec('wmic logicaldisk get size,freespace,caption');
+$output = trim((string)shell_exec($isWindows ? 'wmic logicaldisk get size,freespace,caption' : 'df -h /'));
 echo "<pre>\n";
-echo htmlspecialchars($output) . "\n";
+echo htmlspecialchars($output !== '' ? $output : 'Нет данных') . "\n";
 echo "</pre>\n";
 
 if (ENABLE_MY_ACCOUNT) {
@@ -72,12 +78,12 @@ if (ENABLE_MY_ACCOUNT) {
     foreach (MY_PATHS as $path) {
         if (is_dir($path)) {
             // Для Windows и Mac/Linux использовать подходящий способ
-            if (strtoupper(substr(PHP_OS, 0, 3)) === 'WIN') {
+            if ($isWindows) {
                 $size = shell_exec('powershell -Command "(Get-ChildItem -Path ' . escapeshellarg($path) . ' -Recurse -ErrorAction SilentlyContinue | Measure-Object -Property Length -Sum).Sum / 1GB"');
             } else {
                 $size = shell_exec('du -s -B1G ' . escapeshellarg($path) . ' | awk \'{print $1}\'');
             }
-            $size = is_numeric(trim($size)) ? round($size, 2) : 'n/a';
+            $size = is_numeric(trim((string)$size)) ? round($size, 2) : 'n/a';
             $result[] = "$path: $size GB";
         } else {
             $result[] = "$path: (нет такой папки)";

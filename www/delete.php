@@ -22,11 +22,11 @@ dbconn();
 loggedinorreturn();
 
 $res = sql_query("SELECT name,owner,seeders,image1,tags FROM torrents WHERE id = $id");
-$row = mysql_fetch_array($res);
+$row = mysqli_fetch_array($res);
 if (!$row)
 	stderr($lang['error'],"Такого торрента не существует.");
 
-if ($CURUSER["id"] != $row["owner"] && get_user_class() < UC_MODERATOR)
+if (!classAllows('delete', (int)$row['owner']))
 	bark("Вы не владелец! Как такое могло произойти?\n");
 
 $rt = 0 + $_POST["reasontype"];
@@ -34,7 +34,10 @@ $rt = 0 + $_POST["reasontype"];
 if (!is_int($rt) || $rt < 1 || $rt > 5)
 	bark("Неверная причина $rt.");
 
-$r = $_POST["r"];
+if (!isset($_SESSION['torrent_delete_token']) || !is_string($_POST['token'] ?? null)
+    || !hash_equals($_SESSION['torrent_delete_token'], $_POST['token'])) {
+    bark('Обновите страницу торрента.');
+}
 $reason = $_POST["reason"];
 
 if ($rt == 1)

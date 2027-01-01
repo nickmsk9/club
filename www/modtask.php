@@ -15,7 +15,7 @@ function barf($text = "Пользователь удален") {
     stderr($lang['success'], $text);
 }
 
-if (get_user_class() < UC_MODERATOR) puke($lang['access_denied']);
+
 
 $action = $_POST['action'] ?? '';
 
@@ -31,9 +31,56 @@ if ($action === "edituser") {
     $modcomment = $arr['modcomment'] ?? '';
 
     $curclass = (int)$arr["class"];
-    $class = (int)($_POST["class"] ?? 0);
-    if (!is_valid_user_class($class) || $curclass >= get_user_class() || $class >= get_user_class())
+    if (!canModerateUser($curclass) || !isset($_SESSION['moderation_token'])
+        || !is_string($_POST['token'] ?? null) || !hash_equals($_SESSION['moderation_token'], $_POST['token'])) {
+        puke($lang['access_denied']);
+    }
+    if (!empty($_POST['deluser'])) {
+        if (!classAllows('remove')) puke($lang['access_denied']);
+        $mcache->delete_value('users_' . $userid);
+        $username = $arr["username"];
+        sql_query("DELETE FROM users WHERE id = $userid AND class=$curclass") or sqlerr(__FILE__, __LINE__);
+        if ($mysqli->affected_rows !== 1) puke("Пользователь или его класс изменились.");
+        sql_query("DELETE FROM messages WHERE receiver = $userid") or sqlerr(__FILE__, __LINE__);
+        sql_query("DELETE FROM friends WHERE userid = $userid OR friendid = $userid") or sqlerr(__FILE__, __LINE__);
+        sql_query("DELETE FROM blocks WHERE userid = $userid OR blockid = $userid") or sqlerr(__FILE__, __LINE__);
+        sql_query("DELETE FROM peers WHERE userid = $userid") or sqlerr(__FILE__, __LINE__);
+
+        write_log("Пользователь $username был удален пользователем {$CURUSER['username']}");
+        barf("Пользователь $username удален");
+    }
+
+    $class = filter_var($_POST['class'] ?? $curclass, FILTER_VALIDATE_INT);
+    if ($class !== $curclass && (!classAllows('users') || $class === false || !canAssignClass($class))) {
         puke("Недостаточно прав для изменения класса пользователя");
+    }
+    $weeks = (int)($_POST['warnlength'] ?? 0);
+    $clear = ($_POST['warned'] ?? '') === 'no' && $arr['warned'] === 'yes';
+    if ($weeks || $clear) {
+        if (!classAllows('warn') || !in_array($weeks, [0, 1, 2, 4, 8, 255], true)) {
+            puke($lang['access_denied']);
+        }
+        if ($clear) {
+            $updateset[] = "warned='no'";
+            $updateset[] = "warneduntil=NOW()";
+            $note = 'Предупреждение снято';
+        } else {
+            $updateset[] = "warned='yes'";
+            $updateset[] = "lastwarned=NOW()";
+            $updateset[] = $weeks === 255 ? "warneduntil='9999-12-31 23:59:59'" : "warneduntil=DATE_ADD(NOW(), INTERVAL $weeks WEEK)";
+            $note = 'Предупреждение. ' . trim($_POST['warnpm'] ?? '');
+        }
+        $modcomment = date('Y-m-d') . " — {$CURUSER['username']}. $note\n" . $modcomment;
+        $updateset['history'] = 'modcomment=' . sqlesc($modcomment);
+    }
+    if (!classAllows('users')) {
+        if ($updateset) {
+            sql_query("UPDATE users SET " . implode(', ', $updateset) . " WHERE id=$userid AND class=$curclass") or sqlerr(__FILE__, __LINE__);
+            $mcache->delete_value('users_' . $userid);
+        }
+        header("Location: /user/id$userid");
+        exit;
+    }
 
     $title = trim($_POST["title"] ?? '');
     $avatar = trim($_POST["avatar"] ?? '');
@@ -43,15 +90,10 @@ if ($action === "edituser") {
     $bonus = max(0, min($bonus, 2147483647));
     $last_upload = trim($_POST["last_upload"] ?? '');
     $enabled = $_POST["enabled"] ?? 'yes';
-    $warned = $_POST["warned"] ?? 'no';
     $chat_ban = $_POST["chat_ban"] ?? 'no';
-    $warnlength = (int)($_POST["warnlength"] ?? 0);
-    // Гарантируем неотрицательное значение warnlength
-    $warnlength = max(0, $warnlength);
     $chat_ban_length = (int)($_POST["chat_ban_length"] ?? 0);
     // Гарантируем неотрицательное значение chat_ban_length
     $chat_ban_length = max(0, $chat_ban_length);
-    $warnpm = trim($_POST["warnpm"] ?? '');
     $chat_ban_pm = trim($_POST["chat_ban_pm"] ?? '');
     $donor = $_POST["donor"] ?? 'no';
     $upload = $_POST["upload"] ?? 'yes';
@@ -66,7 +108,7 @@ if ($action === "edituser") {
     $mpdown = $_POST["downchange"] ?? 'plus';
     $modcomm = trim($_POST["modcomm"] ?? '');
     $info = trim($_POST["info"] ?? '');
-    $deluser = $_POST["deluser"] ?? '';
+
 
     $updateset[] = "enabled = " . sqlesc($enabled);
     $updateset[] = "donor = " . sqlesc($donor);
@@ -84,10 +126,13 @@ if ($action === "edituser") {
         $updateset[] = "last_upload = " . sqlesc('1970-01-01 00:00:01');
     }
     $updateset[] = "title = " . sqlesc($title);
-    $updateset[] = "class = $class";
+    if ($class !== $curclass) {
+        $updateset[] = "class = $class";
+        $updateset[] = "override_class = 255";
+    }
     if (!empty($modcomm))
         $modcomment = date("Y-m-d") . " - Заметка от {$CURUSER['username']}: $modcomm\n" . $modcomment;
-    $updateset[] = "modcomment = " . sqlesc($modcomment);
+    $updateset['history'] = "modcomment = " . sqlesc($modcomment);
     $updateset[] = "info = " . sqlesc($info);
 
     if (!empty($_POST['resetkey'])) {
@@ -95,7 +140,12 @@ if ($action === "edituser") {
         $updateset[] = "passkey = " . sqlesc($passkey);
     }
 
-    sql_query("UPDATE users SET " . implode(", ", $updateset) . " WHERE id = $userid") or sqlerr(__FILE__, __LINE__);
+    $where = "id=$userid AND class=$curclass";
+    if ($class !== $curclass && builtinClassName($class) === '') {
+        $where .= " AND EXISTS (SELECT 1 FROM tracker_classes WHERE id=$class)";
+    }
+    sql_query("UPDATE users SET " . implode(", ", $updateset) . " WHERE $where") or sqlerr(__FILE__, __LINE__);
+    if ($class !== $curclass && !$mysqli->affected_rows) puke("Класс изменился. Обновите страницу.");
 
     // Обработка изменения аплоада/даунлоада
     $mult = [
@@ -119,23 +169,11 @@ if ($action === "edituser") {
 
     $mcache->delete_value('users_' . $userid);
 
-    if (!empty($deluser)) {
-        $username = $arr["username"];
-        sql_query("DELETE FROM users WHERE id = $userid") or sqlerr(__FILE__, __LINE__);
-        sql_query("DELETE FROM messages WHERE receiver = $userid") or sqlerr(__FILE__, __LINE__);
-        sql_query("DELETE FROM friends WHERE userid = $userid OR friendid = $userid") or sqlerr(__FILE__, __LINE__);
-        sql_query("DELETE FROM blocks WHERE userid = $userid OR blockid = $userid") or sqlerr(__FILE__, __LINE__);
-        sql_query("DELETE FROM peers WHERE userid = $userid") or sqlerr(__FILE__, __LINE__);
-
-        write_log("Пользователь $username был удален пользователем {$CURUSER['username']}");
-        barf("Пользователь $username удален");
-    }
-
     $returnto = htmlentities($_POST["returnto"] ?? '');
     header("Location: $DEFAULTBASEURL/$returnto");
     die;
 
-} elseif ($action === "confirmuser") {
+} elseif ($action === "confirmuser" && classAllows("users") && get_user_class() >= UC_MODERATOR) {
     $userid = (int)($_POST["userid"] ?? 0);
     $confirm = $_POST["confirm"] ?? '';
 

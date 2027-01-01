@@ -130,14 +130,7 @@ $highlight = " bgcolor=#BBAF9B";
       $class = '';
   }
   $class = (isset($_GET['c']) ? (int)$_GET['c'] : 0);
-  if (get_user_class() == UC_SYSOP)
-    $maxclass = UC_ADMINISTRATOR;
-  elseif (get_user_class() == UC_ADMINISTRATOR)
-    $maxclass = UC_UPLOADER;
-  else
-    $maxclass = get_user_class() - 0;
-  // Формируем опции без неинициализированных переменных
-  for ($i = 0; $i <= $maxclass; ++$i)
+  foreach (array_keys(trackerClasses()) as $i)
     print("<option value=\"$i\"" . ($class  == $i ? " selected" : "") . ">" . get_user_class_name($i) . "\n");
   ?>
     </select></td></tr>
