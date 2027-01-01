@@ -71,7 +71,10 @@
                 volume: fields.volume.value, stream: fields.stream.value, fallback: fields.fallback.checked};
             Object.assign(radio, await send('', JSON.stringify(data)));
             render();
-            status.textContent = 'Настройки сохранены.';
+            status.textContent = radio.mode === 'playlist' && !radio.tracks.length
+                ? 'Настройки сохранены. Плейлист пуст: загрузите трек или выберите прямой эфир.'
+                : 'Настройки сохранены.';
+            document.dispatchEvent(new Event('club-radio-updated'));
         });
     };
     async function upload(file) {
@@ -105,5 +108,6 @@
         files.value = '';
         for (const file of selected) await upload(file);
         status.textContent = 'Добавлено треков — ' + selected.length;
+        document.dispatchEvent(new Event('club-radio-updated'));
     });
 })();

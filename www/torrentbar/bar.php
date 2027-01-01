@@ -23,207 +23,76 @@
 //
 // See doc/copying.txt for details
 //
-//===========================================================================
-// Info
-//===========================================================================
-//
-// [IN]
-//   userid - ID of user in TorrentPier forum
-//
-// [OUT]
-//   PNG file
-//
-// [Example]
-//   http://127.0.0.1/bar.php/USERID.png
-//
-//===========================================================================
-// Presets
-//===========================================================================
+// Original TBDev port: StirolXXX a.k.a Yuna Scatari, Copyright (C) 2006.
 
-// Ported from phpBB 2 + TorrentPier to TBDev: StirolXXX a.k.a Yuna Scatari
-// E-Mail: stirol@gmail.com
-// Copyright (C) 2006  StirolXXX
+declare(strict_types=1);
 
-// Database Presets
-$config_path = __DIR__ . "/../include/secrets.php";
-
-$template_file = "./template.png";
-
-$rating_x = 41;
-$rating_y = 6;
-
-$upload_x = 109;
-$upload_y = 6;
-
-$download_x = 201;
-$download_y = 6;
-
-$digits_template = "./digits.png";
-$digits_config = "./digits.ini";
-
-//===========================================================================
-// Funtions
-//===========================================================================
-
-function getParam() {
-        $res = $_GET["id"];
-        if (! is_numeric($res)) { die("Invalid user_id or hacking attempt."); }
-        return $res;
-}
-
-
-function ifthen($ifcondition, $iftrue, $iffalse) {
-	if ($ifcondition) {
-		return $iftrue;
-	} else {
-		return $iffalse;
-	}
-}
-
-function getPostfix($val) {
-	$postfix = "b";
-	if ($val>=1024)             { $postfix = "kb"; }
-	if ($val>=1048576)          { $postfix = "mb"; }
-	if ($val>=1073741824)       { $postfix = "gb"; }
-	if ($val>=1099511627776)    { $postfix = "tb"; }
-	if ($val>=1125899906842624) { $postfix = "pb"; }
-	if ($val>=1152921504606846976)       { $postfix = "eb"; }
-	if ($val>=1180591620717411303424)    { $postfix = "zb"; }
-	if ($val>=1208925819614629174706176) { $postfix = "yb"; }
-	
-	return $postfix;
-}
-
-function roundCounter($value, $postfix) {
-	$val=$value;
-	switch ($postfix) {
-	case "kb": $val=$val / 1024;
-		break;
-	case "mb": $val=$val / 1048576;
-		break;
-	case "gb": $val=$val / 1073741824;
-		break;
-	case "tb": $val=$val / 1099511627776;
-		break;
-	case "pb": $val=$val / 1125899906842624;
-		break;
-	case "eb": $val=$val / 1152921504606846976;
-		break;
-	case "zb": $val=$val / 1180591620717411303424;
-		break;
-	case "yb": $val=$val / 1208925819614629174706176;
-		break;
-		
-	default:
-		break;
-	}
-	return $val;
-}
-
-//===========================================================================
-// Main body
-//===========================================================================
-
-// Digits initialization - begin
-$digits_ini = @parse_ini_file($digits_config) or die("Cannot load Digits Configuration file!");
-$digits_img = @imagecreatefrompng($digits_template) or die("Cannot Initialize new GD image stream!");
-// Digits initialization - end
-
-$download_counter = 0;
-$upload_counter = 0;
-$rating_counter = 0;
-
-$img = @imagecreatefrompng($template_file) or die ("Cannot Initialize new GD image stream!");
-
-$userid = getParam();
-if (isset($userid)) {
-    include($config_path);
-    require_once __DIR__ . '/../include/class/class.mcache.php';
-    $mcache = new CACHE();
-
-    if (!isset($mysqli) || !($mysqli instanceof mysqli)) {
-        die("Ошибка: не удалось подключиться к базе данных.");
-    }
-
-    if (false === ($userdata = $mcache->get_value('userss'.$userid))) {
-        $query = "SELECT uploaded, downloaded FROM users WHERE id = ?";
-        $stmt = $mysqli->prepare($query);
-        $stmt->bind_param("i", $userid);
-        $stmt->execute();
-        $result = $stmt->get_result();
-        $userdata = [];
-        while ($data = $result->fetch_assoc()) {
-            $userdata[] = $data;
+function barSize(float $bytes): string
+{
+    foreach (['B', 'KiB', 'MiB', 'GiB', 'TiB', 'PiB', 'EiB'] as $unit) {
+        if ($bytes < 1024 || $unit === 'EiB') {
+            return round($bytes, $bytes < 10 ? 2 : 1) . ' ' . $unit;
         }
-        $stmt->close();
-        $mcache->cache_value('userss'.$userid, $userdata, 3600);
-    }
-    foreach ($userdata as $data)
-    {
-        $upload_counter = $data['uploaded'];
-        $download_counter = $data['downloaded'];
-        if ($download_counter>0) {
-            $rating_counter = $upload_counter / $download_counter;
-        }
+        $bytes /= 1024;
     }
 }
 
-$dot_pos = strpos((string) $rating_counter, ".");
-if ($dot_pos>0) {
-    $rating_counter = (string) round(substr((string) $rating_counter, 0, $dot_pos+1+2), 2);
-} else {
-	$rating_counter = (string) $rating_counter;
-}
-$counter_x = $rating_x;
-for ($i=0; $i<strlen($rating_counter); $i++) {
-	$d_x=$digits_ini[ifthen($rating_counter[$i]==".", "dot", $rating_counter[$i])."_x"];
-	$d_w=$digits_ini[ifthen($rating_counter[$i]==".", "dot", $rating_counter[$i])."_w"];
-	imagecopy($img, $digits_img, $counter_x, $rating_y, $d_x, 0, $d_w, imagesy($digits_img));
-	$counter_x=$counter_x+$d_w-1;
+function renderBar(float $up, float $down): string
+{
+    $image = imagecreate(350, 32);
+    $background = imagecolorallocate($image, 24, 36, 52);
+    $text = imagecolorallocate($image, 241, 247, 252);
+    $muted = imagecolorallocate($image, 163, 183, 199);
+    $accent = imagecolorallocate($image, 112, 227, 197);
+    $divider = imagecolorallocate($image, 58, 76, 93);
+    imagefilledrectangle($image, 0, 0, 2, 31, $accent);
+    imagestring($image, 2, 10, 4, 'AnimeClub', $text);
+    imagestring($image, 1, 10, 18, 'TRACKER', $accent);
+
+    $ratio = $down > 0 ? $up / $down : 0;
+    $fields = [
+        [80, 'RATIO', $ratio >= 10000 ? sprintf('%.1e', $ratio) : number_format($ratio, 2, '.', '')],
+        [161, 'UPLOAD', barSize($up)],
+        [255, 'DOWNLOAD', barSize($down)],
+    ];
+    foreach ($fields as [$x, $label, $value]) {
+        imageline($image, $x - 6, 5, $x - 6, 26, $divider);
+        imagestring($image, 1, $x, 3, $label, $muted);
+        imagestring($image, 3, $x, 13, $value, $text);
+    }
+    ob_start();
+    imagepng($image);
+    return ob_get_clean();
 }
 
+$id = filter_var($_GET['id'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+if ($id === false) {
+    http_response_code(400);
+    exit;
+}
 
-$postfix = getPostfix($upload_counter);
-$upload_counter = roundCounter($upload_counter, $postfix);
-$dot_pos = strpos((string) $upload_counter, ".");
-if ($dot_pos>0) {
-    $upload_counter = (string) round(substr((string) $upload_counter, 0, $dot_pos+1+2), 2);
-} else {
-	$upload_counter = (string) $upload_counter;
+require_once dirname(__DIR__) . '/include/class/class.mcache.php';
+$cache = new CACHE();
+$key = 'torrentbar:v2:' . $id;
+$png = $cache->get_value($key);
+if ($png === false) {
+    require dirname(__DIR__) . '/include/secrets.php';
+    $user = $mysqli->execute_query('SELECT uploaded, downloaded FROM users WHERE id=?', [$id])->fetch_assoc();
+    if (!$user) {
+        http_response_code(404);
+        exit;
+    }
+    $png = renderBar((float)$user['uploaded'], (float)$user['downloaded']);
+    $cache->cache_value($key, $png, 300);
 }
-$counter_x = $upload_x;
-for ($i=0; $i<strlen($upload_counter); $i++) {
-	$d_x=$digits_ini[ifthen($upload_counter[$i]==".", "dot", $upload_counter[$i])."_x"];
-	$d_w=$digits_ini[ifthen($upload_counter[$i]==".", "dot", $upload_counter[$i])."_w"];
-	imagecopy($img, $digits_img, $counter_x, $upload_y, $d_x, 0, $d_w, imagesy($digits_img));
-	$counter_x=$counter_x+$d_w-1;
-}
-$counter_x+=3;
-$d_x=$digits_ini[$postfix."_x"];
-$d_w=$digits_ini[$postfix."_w"];
-imagecopy($img, $digits_img, $counter_x, $upload_y, $d_x, 0, $d_w, imagesy($digits_img));
 
-
-$postfix = getPostfix($download_counter);
-$download_counter = roundCounter($download_counter, $postfix);
-$dot_pos = strpos((string) $download_counter, ".");
-if ($dot_pos>0) {
-    $download_counter = (string) round(substr((string) $download_counter, 0, $dot_pos+1+2), 2);
-} else {
-	$download_counter = (string) $download_counter;
+$etag = '"' . hash('sha256', $png) . '"';
+header('Cache-Control: public, max-age=300');
+header('ETag: ' . $etag);
+if (in_array($etag, array_map('trim', explode(',', $_SERVER['HTTP_IF_NONE_MATCH'] ?? '')), true)) {
+    http_response_code(304);
+    exit;
 }
-$counter_x = $download_x;
-for ($i=0; $i<strlen($download_counter); $i++) {
-	$d_x=$digits_ini[ifthen($download_counter[$i]==".", "dot", $download_counter[$i])."_x"];
-	$d_w=$digits_ini[ifthen($download_counter[$i]==".", "dot", $download_counter[$i])."_w"];
-	imagecopy($img, $digits_img, $counter_x, $download_y, $d_x, 0, $d_w, imagesy($digits_img));
-	$counter_x=$counter_x+$d_w-1;
-}
-$counter_x+=3;
-$d_x=$digits_ini[$postfix."_x"];
-$d_w=$digits_ini[$postfix."_w"];
-imagecopy($img, $digits_img, $counter_x, $download_y, $d_x, 0, $d_w, imagesy($digits_img));
-header("Content-type: image/png");
-imagepng($img);
-unset($img);
-?>
+header('Content-Type: image/png');
+header('Content-Length: ' . strlen($png));
+echo $png;

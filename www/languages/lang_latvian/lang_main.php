@@ -85,7 +85,11 @@ $lang['my_messages_per_page'] = 'Ziņojumu uz lapu';
 $lang['my_show_avatars'] = 'Attēlot avatārus';
 $lang['my_info'] = 'Informācija';
 $lang['my_userbar'] = 'Jūzerbārs';
-$lang['my_userbar_descr'] = 'Tas ir tavs jūzerbārs. To tu vari ievietot forumos kā parakstu .<br />Foruma lietotājiem būs redzams tavs ratio mūsu trekerī, Ja tu ievietosi arī īssaiti uz mūsu trekeru - viņi varēs arī pāriet uz to vienkārši uzspiežot uz attēlu.<br /><br />lūk tavs <b>BB-kоds</b> priekš ievietošanas forumu parakstos.';
+$lang['my_bar_alt'] = 'Reitings, augšupielāde un lejupielāde';
+$lang['my_bar_label'] = 'BB kods foruma parakstam';
+$lang['my_bar_copy'] = 'Kopēt';
+$lang['my_bar_copied'] = 'Nokopēts';
+$lang['my_bar_selected'] = 'Kods ir atlasīts kopēšanai';
 $lang['my_mail'] = 'E-pasts';
 
 

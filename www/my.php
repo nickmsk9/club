@@ -214,12 +214,30 @@ textbbcode("profile", "info", $CURUSER["info"]);
 $bbcode_editor = ob_get_clean();
 tr($lang['my_info'], $bbcode_editor . "<br />Показывается на вашей публичной странице. Может содержать <a href='tags.php' target='_new'>BB коды</a>.", 1);
 tr("Рефферальная  ссылка- ","<input type=\"text\" size=65 value=\"$DEFAULTBASEURL/ref.php?ref=$idurl\" readonly />",1);
-tr(
-  $lang['my_userbar'], 
-  "<img src=\"torrentbar/bar.php?id={$CURUSER["id"]}\" border=\"0\"><br />" .
-  $lang['my_userbar_descr'] . ":<br />" .
-  "<input type=\"text\" size=65 value=\"[url={$DEFAULTBASEURL}][img]{$DEFAULTBASEURL}/torrentbar/bar.php?id={$CURUSER["id"]}[/img][/url]\" readonly />", 
-1);
+$barUrl = '/torrentbar/bar.php?id=' . (int)$CURUSER['id'];
+$siteUrl = rtrim($DEFAULTBASEURL, '/');
+$barCode = htmlspecialchars("[url={$siteUrl}][img]{$siteUrl}{$barUrl}[/img][/url]", ENT_QUOTES, 'UTF-8');
+tr($lang['my_userbar'], <<<HTML
+    <img src="$barUrl" width="350" height="32" style="max-width:100%;height:auto" alt="{$lang['my_bar_alt']}">
+    <p><label for="torrentbar-code">{$lang['my_bar_label']}</label></p>
+    <input id="torrentbar-code" type="text" size="52" style="max-width:100%;box-sizing:border-box" value="$barCode" readonly>
+    <button id="torrentbar-copy" type="button">{$lang['my_bar_copy']}</button>
+    <span id="torrentbar-status" role="status"></span>
+    <script>
+    document.getElementById('torrentbar-copy').addEventListener('click', async () => {
+        const field = document.getElementById('torrentbar-code');
+        const status = document.getElementById('torrentbar-status');
+        try {
+            await navigator.clipboard.writeText(field.value);
+            status.textContent = '{$lang['my_bar_copied']}';
+        } catch {
+            field.focus();
+            field.select();
+            status.textContent = '{$lang['my_bar_selected']}';
+        }
+    });
+    </script>
+    HTML, 1);
 tr($lang['my_mail'], "<input type=\"text\" name=\"email\" size=50 value=\"" . htmlspecialchars($CURUSER["email"]) . "\" />", 1);
 print("<tr><td colspan=\"2\" align=left><b>Примечание:</b> Если вы смените ваш Email адрес, то вам придет запрос о подтверждении на ваш новый Email-адрес. Если вы не подтвердите письмо, то Email адрес не будет изменен.</td></tr>\n");
 tr("Сменить пасскей","<input type=checkbox name=resetpasskey value=1 /> (Вы должны перекачать все активные торренты после смены пасскея)", 1);

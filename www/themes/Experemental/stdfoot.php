@@ -22,7 +22,7 @@ $orbital_blocks = $originalBlocks;
   </nav>
   <nav aria-label="Сообщество">
     <a href="/photo.php">Фотоальбом</a>
-    <a href="/radio/index.html" target="_blank" rel="noopener">Радио</a>
+    <a href="/radio/index.html">Радио</a>
     <a href="http://xrupic.ru/" target="_blank" rel="noopener">Фотохостинг</a>
     <a href="https://vk.com/animeclublv">ВКонтакте</a>
     <a href="https://twitter.com/animeclublv">Twitter</a>

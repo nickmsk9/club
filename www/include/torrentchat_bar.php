@@ -12,6 +12,11 @@ global $CURUSER;
   <?php else: ?>
     <button type="button" data-view="room"><span class="tc-dot"></span> Общий чат</button>
     <button type="button" data-view="news">Объявления</button>
+  <?php endif ?>
+    <button type="button" id="club-radio-play" aria-label="Включить радио" aria-pressed="false" disabled>▶ Радио</button>
+    <audio id="club-radio-audio" preload="none"></audio>
+    <span id="club-radio-status" role="status" class="radio-status"></span>
+  <?php if (!empty($CURUSER['id'])): ?>
     <button id="tc-gear" type="button" popovertarget="tc-settings" title="Оформление чата" aria-label="Оформление чата">⚙</button>
     <div id="tc-settings" popover>
       <label for="tc-theme">Тема чата</label>
@@ -38,6 +43,7 @@ global $CURUSER;
     </section>
   <?php endif ?>
 </nav>
+<script src="/radio/player.js?v=<?= filemtime(ROOT_PATH . 'radio/player.js') ?>" defer></script>
 <?php if (!empty($CURUSER['id'])): ?>
 <script src="/torrentchat/bar.js?v=<?= filemtime(ROOT_PATH . 'torrentchat/bar.js') ?>" defer></script>
 <?php endif ?>

@@ -4,18 +4,20 @@ require_once __DIR__ . '/../../radio/station.php';
 $_SESSION['radio_token'] ??= bin2hex(random_bytes(32));
 ?>
 <style>
-#radio-admin {max-width:780px;margin:0 auto;text-align:left;font:15px/1.5 Arial,sans-serif}
-#radio-admin .settings {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:14px}
-#radio-admin input:not([type=checkbox]),#radio-admin select {display:block;box-sizing:border-box;width:100%;padding:8px;font-size:14px}
-#radio-admin button {cursor:pointer;padding:7px 12px}
-#radio-admin .track {display:flex;align-items:center;gap:6px;padding:8px 0;flex-wrap:wrap;border-bottom:1px solid #ddd}
+#radio-admin {max-width:680px;margin:0 auto;text-align:left;font:inherit}
+#radio-admin .settings {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:8px 12px}
+#radio-admin input:not([type=checkbox]),#radio-admin select {display:block;box-sizing:border-box;width:100%;padding:4px 6px;font:inherit}
+#radio-admin button {cursor:pointer;padding:3px 8px;font:inherit}
+#radio-admin .track {display:flex;align-items:center;gap:6px;padding:4px 0;flex-wrap:wrap;border-bottom:1px solid #ddd}
 #radio-admin .track input {flex:1 1 200px;min-width:0}
 #radio-admin audio {width:100%;height:34px}
 #radio-admin output {display:block;font-weight:bold;margin:10px 0}
+#radio-admin h2,#radio-admin h3 {font:inherit;font-weight:bold;margin:8px 0}
+#radio-admin fieldset {border:0;padding:0}
 </style>
 <section id="radio-admin">
 <h2>Аниме Радио</h2>
-<p><a href="/radio/index.html" target="AnimeClubRadio">Открыть плеер ↗</a></p>
+<p><a href="/radio/index.html">Слушать эфир</a></p>
 <form id="radio-form">
 <fieldset>
 <div class="settings">

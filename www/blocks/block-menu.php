@@ -13,7 +13,7 @@ $menuItems = [
     ['url' => '/viewrequests.php', 'label' => 'Запросы'],
     ['url' => '/afisha.php', 'label' => 'Афиша'],
     ['url' => '/forum/', 'label' => 'Форум'],
-    ['url' => 'http://radio.animeshiro.lv:8000/listen.pls', 'label' => 'Аниме Радио', 'class' => 'menu-link--highlight'],
+    ['url' => '/radio/index.html', 'label' => 'Аниме Радио', 'class' => 'menu-link--highlight'],
     ['url' => '/allalbum.php', 'label' => 'Фото Галерея'],
     ['url' => '/uploadapp.php', 'label' => 'Стать Аплоудером', 'class' => 'menu-link--highlight'],
     ['url' => '/rules.php', 'label' => 'Правила'],
