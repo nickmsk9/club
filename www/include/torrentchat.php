@@ -14,6 +14,15 @@ function torrentChat(array $user, array $request): array
     global $mysqli;
     $uid = (int)$user['id'];
     $view = $request['view'] ?? 'status';
+    if ($view === 'theme') {
+        $theme = $request['theme'] ?? '';
+        if (!in_array($theme, ['classic', 'night', 'forest'], true)) {
+            chatError(400, 'Выберите тему из списка.');
+        }
+        $mysqli->execute_query('INSERT INTO avps (arg,value_s) VALUES (?,?)
+            ON DUPLICATE KEY UPDATE value_s=?', ["tc_theme_$uid", $theme, $theme]);
+        return ['theme' => $theme];
+    }
     $peer = (int)($request['peer'] ?? 0);
     $text = trim((string)($request['text'] ?? ''));
     $now = time();
@@ -77,11 +86,21 @@ function torrentChat(array $user, array $request): array
             "SELECT m.id,m.userid,m.message,m.sent,u.username FROM cometchat_chatroommessages m
              JOIN users u ON u.id=m.userid WHERE m.chatroomid=2 AND m.id>? ORDER BY m.id DESC LIMIT 60", [$after])->fetch_all(MYSQLI_ASSOC));
     } elseif ($view === 'news') {
-        $result['messages'] = $mysqli->execute_query("SELECT id,announcement AS message,`time` AS sent
-            FROM cometchat_announcements WHERE `to` IN ('0','all',?) ORDER BY id DESC LIMIT 20",
-            [(string)$uid])->fetch_all(MYSQLI_ASSOC);
+        $result['messages'] = $mysqli->query('SELECT id, subject, body, UNIX_TIMESTAMP(added) AS sent
+            FROM news ORDER BY added DESC, id DESC LIMIT 20')->fetch_all(MYSQLI_ASSOC);
+        foreach ($result['messages'] as &$item) {
+            $formatted = format_comment($item['body']);
+            $item['message'] = html_entity_decode(strip_tags(preg_replace('~<br\s*/?>~i', "\n", $formatted)),
+                ENT_QUOTES | ENT_HTML5, 'UTF-8');
+            unset($item['body']);
+        }
+        unset($item);
     }
 
+    if (isset($request['appearance'])) {
+        $result['theme'] = $mysqli->execute_query('SELECT value_s FROM avps WHERE arg=?',
+            ["tc_theme_$uid"])->fetch_column() ?: 'classic';
+    }
     $unreadFilter = 'FROM cometchat WHERE `to`=? AND `read`=0 AND NOT EXISTS
         (SELECT 1 FROM blocks b WHERE (b.userid=? AND b.blockid=cometchat.`from`)
         OR (b.userid=cometchat.`from` AND b.blockid=?))';

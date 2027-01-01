@@ -16,7 +16,7 @@ function chatToken(array $permissions, int $ttl): ?string
 
 function chatSubscribe(int $user): bool
 {
-    $token = chatToken(['subscribe' => ["urn:club:chat:user:$user", 'urn:club:chat:room']], 3600);
+    $token = chatToken(['subscribe' => ["urn:club:chat:user:$user", 'urn:club:chat:room', 'urn:club:chat:news']], 3600);
     if (!$token) return false;
     return setcookie('mercureAuthorization', $token, [
         'expires' => time() + 3600, 'path' => '/chat-events',

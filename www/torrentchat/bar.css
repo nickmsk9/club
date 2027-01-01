@@ -13,7 +13,7 @@
     right: 15px;
     display: flex;
     align-items: stretch;
-    background: #e8e8e8 url(themes/default/images/bgrepeat.png) repeat-x top;
+    background: #e8edf0;
     border: 1px solid #b5b5b5;
     border-bottom: 0;
     box-shadow: 0 -2px 6px #0001;
@@ -37,9 +37,7 @@
     font: inherit;
     cursor: pointer;
 }
-#cometchat_base .tc-brand { margin-left: auto; color: #526371 }
 #cometchat_base > button:last-of-type { margin-left: auto; border-left: 1px solid #ccc; border-right: 0 }
-#cometchat_base > .tc-brand + button { margin-left: 0 }
 #cometchat_base > button:hover, #cometchat_base > a:hover, #cometchat_base > button[aria-expanded=true] { background: white }
 .tc-dot { width: 8px; height: 8px; border-radius: 50%; background: #4ea440 }
 #tc-count, #tc-list b { background: #b63743; color: white; padding: 0 6px; border-radius: 10px }
@@ -76,7 +74,36 @@
 #tc-error { padding: 6px; color: #943d2a; background: #fff3de }
 @media (max-width: 560px) {
     #cometchat_base { left: 0; right: 0 }
-    #cometchat_base .tc-brand { display: none }
     #cometchat_base > button { flex: 1; min-height: 40px; padding: 2px 4px }
     #tc-form input { font-size: 16px }
 }
+
+#cometchat_base, #tc-panel {
+    --tc-bar: #e8edf0; --tc-surface: #fff; --tc-text: #263d4d;
+    --tc-muted: #526371; --tc-accent: #216889; --tc-other: #f0f3f5; --tc-own: #d8f2ff;
+    color: var(--tc-text);
+}
+:is(#cometchat_base,#tc-panel)[data-theme="night"] {
+    --tc-bar: #202735; --tc-surface: #171d29; --tc-text: #ecf1fb;
+    --tc-muted: #bcc7d7; --tc-accent: #4a4986; --tc-other: #293344; --tc-own: #38385b;
+    color-scheme: dark;
+}
+:is(#cometchat_base,#tc-panel)[data-theme="forest"] {
+    --tc-bar: #dae8dc; --tc-surface: #f8fbf6; --tc-text: #203e32;
+    --tc-muted: #4b6657; --tc-accent: #39684f; --tc-other: #e5eee3; --tc-own: #cce4ce;
+}
+#cometchat_base { background: var(--tc-bar) }
+#cometchat_base > #tc-gear { margin-left: auto; font-size: 19px }
+#cometchat_base > #tc-gear ~ button { margin-left: 0 }
+#tc-panel, #tc-settings, #tc-form input { color: var(--tc-text); background: var(--tc-surface) }
+#tc-panel .tc-head, #tc-form button { background: var(--tc-accent); color: white }
+#tc-list .tc-line { background: var(--tc-other) }
+#tc-list .tc-own { background: var(--tc-own) }
+#tc-list time, #tc-list button { color: var(--tc-muted) }
+#tc-list .tc-person:hover, #cometchat_base > button:hover,
+#cometchat_base > button[aria-expanded=true] { background: var(--tc-other) }
+#tc-list .tc-news-title { display: block; color: inherit; font-weight: bold; margin-bottom: 4px }
+#tc-settings { position: fixed; inset: auto 16px calc(46px + env(safe-area-inset-bottom)) auto;
+    margin: 0; padding: 14px; border: 1px solid var(--tc-muted); border-radius: 6px }
+#tc-settings select { margin-left: 8px; background: var(--tc-surface); color: var(--tc-text) }
+#tc-theme-status:not(:empty) { display: block; margin-top: 6px }

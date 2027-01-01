@@ -17,6 +17,37 @@
     let view = 'status', peer = 0, version = 0, read = 0, timer, previous;
     let stream, streamView, renewAt = 0, pending = false, busy = false, cursor = 0, history = [];
 
+    const themeSelect = byId('tc-theme');
+    const themeStatus = byId('tc-theme-status');
+    let themeLoaded = false;
+
+    function applyTheme(theme) {
+        bar.dataset.theme = panel.dataset.theme = theme;
+        themeSelect.value = theme;
+    }
+
+    themeSelect.onchange = async () => {
+        const previousTheme = bar.dataset.theme;
+        const theme = themeSelect.value;
+        applyTheme(theme);
+        themeSelect.disabled = true;
+        themeStatus.textContent = 'Сохранение…';
+        try {
+            const response = await fetch('/chat.php', {
+                method: 'POST', headers: {'X-Requested-With': 'TorrentChat'},
+                body: new URLSearchParams({account, view: 'theme', theme}),
+                signal: AbortSignal.timeout(12000)
+            });
+            if (!response.ok || (await response.json()).theme !== theme) throw new Error();
+            themeStatus.textContent = 'Сохранено';
+        } catch {
+            applyTheme(previousTheme);
+            themeStatus.textContent = 'Не удалось сохранить тему.';
+        } finally {
+            themeSelect.disabled = false;
+        }
+    };
+
     function refreshSoon() {
         if (document.hidden) return;
         pending = true;
@@ -27,12 +58,12 @@
     }
 
     function connect() {
-        const channel = view === 'room' ? 'room' : 'account';
+        const channel = ['room', 'news'].includes(view) ? view : 'account';
         if (stream && streamView === channel) return;
         stream?.close();
         const url = new URL('/chat-events', location.origin);
         url.searchParams.append('topic', 'urn:club:chat:user:' + account);
-        if (channel === 'room') url.searchParams.append('topic', 'urn:club:chat:room');
+        if (channel !== 'account') url.searchParams.append('topic', 'urn:club:chat:' + channel);
         streamView = channel;
         stream = new EventSource(url);
         stream.onmessage = refreshSoon;
@@ -104,6 +135,12 @@
             const time = element('time', clock.format(date));
             time.title = date.toLocaleString('ru');
             line.append(time);
+            if (view === 'news') {
+                const link = element('a', row.subject || 'Новость', 'tc-news-title');
+                link.href = '/news_view.php?newsid=' + Number(row.id);
+                time.textContent = date.toLocaleDateString('ru');
+                line.append(link);
+            }
             if (view === 'room' && !own) {
                 line.append(person(row.userid, row.username), document.createElement('br'));
             }
@@ -112,7 +149,7 @@
         }
         if (!rows.length) nodes.push(element('div', view === 'contacts'
             ? 'Здесь появятся друзья, пользователи онлайн и ваши собеседники.'
-            : view === 'news' ? 'Пока нет объявлений.' : 'Пока нет сообщений.'));
+            : view === 'news' ? 'Пока нет новостей.' : 'Пока нет сообщений.'));
         list.replaceChildren(...nodes);
         if (bottom && (view === 'room' || view === 'private')) list.scrollTop = list.scrollHeight;
     }
@@ -123,6 +160,7 @@
         pending = false;
         const current = ++version;
         const body = new URLSearchParams({account, view, peer});
+        if (!themeLoaded) body.set('appearance', '1');
         if (cursor) body.set('after', cursor);
         if (window.EventSource && Date.now() >= renewAt) body.set('subscribe', '1');
         if (text) body.set('text', text);
@@ -157,6 +195,11 @@
                 renewAt = Date.now() + (data.push ? 3000000 : 60000);
                 if (data.push && !document.hidden) connect();
             } else if (stream && !document.hidden) connect();
+            if (!themeLoaded && data.theme) {
+                applyTheme(data.theme);
+                themeLoaded = true;
+                themeSelect.disabled = false;
+            }
             render(data);
         } catch {
             if (current === version) {

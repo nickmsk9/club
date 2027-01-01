@@ -12,7 +12,16 @@ global $CURUSER;
   <?php else: ?>
     <button type="button" data-view="room"><span class="tc-dot"></span> Общий чат</button>
     <button type="button" data-view="news">Объявления</button>
-    <a href="/chat.php" class="tc-brand" title="Открыть на отдельной странице">TorrentChat ↗</a>
+    <button id="tc-gear" type="button" popovertarget="tc-settings" title="Оформление чата" aria-label="Оформление чата">⚙</button>
+    <div id="tc-settings" popover>
+      <label for="tc-theme">Тема чата</label>
+      <select id="tc-theme" disabled>
+        <option value="classic">Светлая</option>
+        <option value="night">Ночная</option>
+        <option value="forest">Лесная</option>
+      </select>
+      <small id="tc-theme-status" role="status"></small>
+    </div>
     <button type="button" data-view="contacts">Диалоги <strong id="tc-count" hidden></strong></button>
     <section id="tc-panel" hidden aria-label="Окно чата">
       <div class="tc-head">

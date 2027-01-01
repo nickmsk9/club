@@ -1,6 +1,7 @@
 <?php
 
 require "include/bittorrent.php";
+require_once __DIR__ . '/include/chat_events.php';
 
 dbconn();
 loggedinorreturn();
@@ -28,6 +29,7 @@ if ($action == 'delete')
 
   sql_query("DELETE FROM news WHERE id=$newsid") or sqlerr(__FILE__, __LINE__);
     forgetBlocks('news');
+    chatNotify(['urn:club:chat:news']);
     $mcache->delete_value('news_' . $newsid);
   global $mysqli;
 	if (mysqli_affected_rows($mysqli) === 1)
@@ -61,6 +63,7 @@ if ($action == 'add')
   sql_query("INSERT INTO news (userid, added, body, subject) VALUES (".
   	$CURUSER['id'] . ", $added, " . sqlesc($body) . ", " . sqlesc($subject) . ")") or sqlerr(__FILE__, __LINE__);
     forgetBlocks('news');
+    chatNotify(['urn:club:chat:news']);
   global $mysqli;
 	if (mysqli_affected_rows($mysqli) === 1)
 		$warning = "Новость <b>успешно добавлена</b>";
@@ -106,6 +109,7 @@ if ($action == 'edit')
 
     sql_query("UPDATE news SET body=$body, subject=$subject WHERE id=$newsid") or sqlerr(__FILE__, __LINE__);
     forgetBlocks('news');
+    chatNotify(['urn:club:chat:news']);
     $mcache->delete_value('news_' . $newsid);
 
     $returnto = htmlentities($_POST['returnto']);
