@@ -18,6 +18,11 @@ function BuildMenu($url, $title, $image = '') {
 	}
 }
 
+if ($op === 'Redis') {
+    require __DIR__ . '/modules/redis.php';
+    return;
+}
+
 if ($op === 'Radio') {
     require __DIR__ . '/modules/radio.php';
     return;

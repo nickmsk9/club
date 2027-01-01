@@ -1,7 +1,8 @@
 <?php
+require_once __DIR__ . '/include/redis_settings.php';
 // Капча использует одну сессию для формы, изображения и проверки кода.
 if (session_status() === PHP_SESSION_NONE) {
-    session_start();
+    startClubSession();
 }
 
 require "include/bittorrent.php";

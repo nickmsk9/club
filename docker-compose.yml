@@ -6,6 +6,7 @@ services:
       dockerfile: Dockerfile
     container_name: animeclub-app
     environment:
+      REDIS_SESSION_HOST: redis-session
       DB_NAME: ${DB_NAME:-555}
       DB_USER: ${DB_USER:-user}
       DB_PASSWORD: ${DB_PASSWORD:-password}
@@ -20,11 +21,18 @@ services:
       - ./www:/var/www/html
       - ./database:/var/www/database:ro
       - ./config:/var/www/config
+      - chat-key:/run/chat-key:ro
     ports:
       - "127.0.0.1:9000:9000"
     depends_on:
       - redis
+      - redis-session
       - db
+
+  chat-hub:
+    extends:
+      file: docker/chat-hub.yaml
+      service: chat-hub
 
   nginx:
     image: nginx:stable-alpine
@@ -36,6 +44,7 @@ services:
       - ./nginx.conf:/etc/nginx/conf.d/default.conf
     depends_on:
       - app
+      - chat-hub
 
   db:
     image: mysql:8.4
@@ -65,5 +74,14 @@ services:
     restart: unless-stopped
     command: ["redis-server", "--maxmemory", "64mb", "--maxmemory-policy", "allkeys-lru", "--save", "", "--appendonly", "no"]
 
+  redis-session:
+    image: redis:7.4-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - redis-sessions:/data
+
 volumes:
+  chat-key:
+  redis-sessions:
   mysql84-data:

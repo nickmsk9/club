@@ -10,10 +10,8 @@
 //
 // START SETTINGS //
 $cache_lifetime = 30;
-$cache_filename = "kagujcjigohmxges.tmp";
-$cache_smart = 1;
-//$file_whereis = dirname(__FILE__)."/".$cache_filename; // for windows
-$file_whereis = "/tmp/".$cache_filename; // for *nix.. Linux, FreeBSD etc...
+require_once dirname(__DIR__, 2) . '/include/class/class.mcache.php';
+$cache = new CACHE();
 $users_messages = 0; // Show messages from users in block...
 $anime_show_type = 2;
 // END SETTINGS //
@@ -28,14 +26,10 @@ header("Pragma: nocache");
 header("Content-Type: text/xml; charset=windows-1251");
 
 
-if (file_exists($file_whereis) && filemtime($file_whereis) > (time() - $cache_lifetime)) {
-	
-	$error = FALSE;
-	$data = unserialize(implode('', file($file_whereis)));
-	if (@$data['1'] != 'ready') {
-			$error = TRUE;
-		}
-
+$entry = $cache->get_value('radio:rib');
+if (is_array($entry)) {
+    $error = $entry['error'];
+    $data = $entry['data'];
 } else {
 	//
 	$error = FALSE;
@@ -112,36 +106,7 @@ if (file_exists($file_whereis) && filemtime($file_whereis) > (time() - $cache_li
 		$data = '<div style="text-align: center; font-style: italic;">Connection failed..retrying...</div>';
 	}
 
-	$serialized = serialize($data);
-
-	$change_smart_cache_time = 0;
-
-	if (file_exists($file_whereis) && $cache_smart) {
-		$time_here_cache = filemtime($file_whereis);
-		$time_at_server = $data['7'];
-		if ($time_here_cache > $time_at_server) {
-			$change_smart_cache_time = $cache_lifetime/2; //was3
-			//echo "<h1>Gettted!</h1>";
-		}
-	}
-
-	
-
-	// file operations..
-	if (!$handle = @fopen($file_whereis, 'w')) {
-		$error = TRUE;
-		$data = "<font color='red'><b><u>CRITICAL ERROR</u>! Cannot open file ({$file_whereis} !!!</b></font>";
-	}
-	if (@fwrite($handle, $serialized) === FALSE) {
-		$error = TRUE;
-		$data = "<font color='red'><b><u>CRITICAL ERROR</u>! Cannot write to file ({$file_whereis}) !!!</b></font>";
-	}
-	@fclose($handle);
-	if (!$error && $cache_smart && $change_smart_cache_time) {
-		clearstatcache();
-		$time_here_cache = filemtime($file_whereis) - ($cache_lifetime - $change_smart_cache_time);
-		touch($file_whereis, $time_here_cache);
-	}
+    $cache->cache_value('radio:rib', ['data' => $data, 'error' => $error], $cache_lifetime);
 }
 
 

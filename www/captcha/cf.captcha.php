@@ -1,11 +1,12 @@
 <?php
+require_once __DIR__ . '/../include/redis_settings.php';
 // ------------------------------
 // CF Captcha (переписано под PHP 8+, сессии и логами)
 // ------------------------------
 
 // Запускаем сессию
 if (session_status() === PHP_SESSION_NONE) {
-    session_start();
+    startClubSession();
 }
 
 // Настройки
@@ -19,7 +20,7 @@ define('CAPTCHA_LOG', __DIR__ . '/../logs/captcha_debug.log');
 // Проверка капчи
 function check_captcha(string $input): bool {
     if (session_status() === PHP_SESSION_NONE) {
-        session_start();
+        startClubSession();
     }
 
     $input = strtolower(trim($input));

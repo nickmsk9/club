@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/include/class/class.mcache.php';
 /**
  * TimThumb by Ben Gillbanks and Mark Maunder
  * Based on work done by Tim McDaniels and Darren Hoyt
@@ -155,6 +156,8 @@ class timthumb {
 	protected $myHost = "";
 	protected $isURL = false;
 	protected $cachefile = '';
+    private CACHE $redisCache;
+    private $cachedImage;
 	protected $errors = array();
 	protected $toDeletes = array();
 	protected $cacheDirectory = '';
@@ -191,24 +194,8 @@ class timthumb {
 		//On windows systems I'm assuming fileinode returns an empty string or a number that doesn't change. Check this.
 		$this->salt = @filemtime(__FILE__) . '-' . @fileinode(__FILE__);
 		$this->debug(3, "Salt is: " . $this->salt);
-		if(FILE_CACHE_DIRECTORY){
-			if(! is_dir(FILE_CACHE_DIRECTORY)){
-				@mkdir(FILE_CACHE_DIRECTORY);
-				if(! is_dir(FILE_CACHE_DIRECTORY)){
-					$this->error("Could not create the file cache directory.");
-					return;
-				}
-			}
-			$this->cacheDirectory = FILE_CACHE_DIRECTORY;
-			if (!touch($this->cacheDirectory . '/index.html')) {
-				$this->error("Could not create the index.html file - to fix this create an empty file named index.html file in the cache directory.");
-			}
-		} else {
-			$this->cacheDirectory = sys_get_temp_dir();
-		}
-		//Clean the cache before we do anything because we don't want the first visitor after FILE_CACHE_TIME_BETWEEN_CLEANS expires to get a stale image. 
-		$this->cleanCache();
-		
+        $this->redisCache = new CACHE();
+        $this->cacheDirectory = sys_get_temp_dir();
 		$this->myHost = preg_replace('/^www\./i', '', $_SERVER['HTTP_HOST']);
 		$this->src = $this->param('src');
 		$this->url = parse_url($this->src);
@@ -268,7 +255,7 @@ class timthumb {
 		if($this->isURL){
 			$arr = explode('&', $_SERVER ['QUERY_STRING']);
 			asort($arr);
-			$this->cachefile = $this->cacheDirectory . '/' . FILE_CACHE_PREFIX . $cachePrefix . md5($this->salt . implode('', $arr) . $this->fileCacheVersion) . FILE_CACHE_SUFFIX;
+			$this->cachefile = 'image:timthumb:' . $cachePrefix . md5($this->salt . implode('', $arr) . $this->fileCacheVersion) . FILE_CACHE_SUFFIX;
 		} else {
 			$this->localImage = $this->getLocalImagePath($this->src);
 			if(! $this->localImage){
@@ -280,8 +267,9 @@ class timthumb {
 			$this->debug(1, "Local image path is {$this->localImage}");
 			$this->localImageMTime = @filemtime($this->localImage);
 			//We include the mtime of the local file in case in changes on disk.
-			$this->cachefile = $this->cacheDirectory . '/' . FILE_CACHE_PREFIX . $cachePrefix . md5($this->salt . $this->localImageMTime . $_SERVER ['QUERY_STRING'] . $this->fileCacheVersion) . FILE_CACHE_SUFFIX;
+			$this->cachefile = 'image:timthumb:' . $cachePrefix . md5($this->salt . $this->localImageMTime . $_SERVER ['QUERY_STRING'] . $this->fileCacheVersion) . FILE_CACHE_SUFFIX;
 		}
+        $this->cachedImage = $this->redisCache->get_value($this->cachefile);
 		$this->debug(2, "Cache file is: " . $this->cachefile);
 
 		return;
@@ -344,19 +332,7 @@ class timthumb {
 		if(BROWSER_CACHE_DISABLE){ $this->debug(3, "Browser caching is disabled"); return false; }
 		if(!empty($_SERVER['HTTP_IF_MODIFIED_SINCE']) ){
 			$this->debug(3, "Got a conditional get");
-			$mtime = false;
-			//We've already checked if the real file exists in the constructor
-			if(! is_file($this->cachefile)){
-				//If we don't have something cached, regenerate the cached image.
-				return false;
-			}
-			if($this->localImageMTime){
-				$mtime = $this->localImageMTime;
-				$this->debug(3, "Local real file's modification time is $mtime");
-			} else if(is_file($this->cachefile)){ //If it's not a local request then use the mtime of the cached file to determine the 304
-				$mtime = @filemtime($this->cachefile);
-				$this->debug(3, "Cached file's modification time is $mtime");
-			}
+            $mtime = empty($this->cachedImage['data']) ? 0 : ($this->localImageMTime ?: $this->cachedImage['time']);
 			if(! $mtime){ return false; }
 
 			$iftime = strtotime($_SERVER['HTTP_IF_MODIFIED_SINCE']);
@@ -378,39 +354,13 @@ class timthumb {
 		return false;
 	}
 	protected function tryServerCache(){
-		$this->debug(3, "Trying server cache");
-		if(file_exists($this->cachefile)){
-			$this->debug(3, "Cachefile {$this->cachefile} exists");
-			if($this->isURL){
-				$this->debug(3, "This is an external request, so checking if the cachefile is empty which means the request failed previously.");
-				if(filesize($this->cachefile) < 1){
-					$this->debug(3, "Found an empty cachefile indicating a failed earlier request. Checking how old it is.");
-					//Fetching error occured previously
-					if(time() - @filemtime($this->cachefile) > WAIT_BETWEEN_FETCH_ERRORS){
-						$this->debug(3, "File is older than " . WAIT_BETWEEN_FETCH_ERRORS . " seconds. Deleting and returning false so app can try and load file.");
-						@unlink($this->cachefile);
-						return false; //to indicate we didn't serve from cache and app should try and load
-					} else {
-						$this->debug(3, "Empty cachefile is still fresh so returning message saying we had an error fetching this image from remote host.");
-						$this->set404();
-						$this->error("An error occured fetching image.");
-						return false; 
-					}
-				}
-			} else {
-				$this->debug(3, "Trying to serve cachefile {$this->cachefile}");
-			}
-			if($this->serveCacheFile()){
-				$this->debug(3, "Succesfully served cachefile {$this->cachefile}");
-				return true;
-			} else {
-				$this->debug(3, "Failed to serve cachefile {$this->cachefile} - Deleting it from cache.");
-				//Image serving failed. We can't retry at this point, but lets remove it from cache so the next request recreates it
-				@unlink($this->cachefile);
-				return true;
-			}
-		}
-	}
+        if (!$this->cachedImage) return false;
+        if (empty($this->cachedImage['data'])) {
+            $this->set404();
+            return $this->error("Error fetching image.");
+        }
+        return $this->serveCacheFile();
+    }
 	protected function error($err){
 		$this->debug(3, "Adding error message: $err");
 		$this->errors[] = $err;
@@ -458,43 +408,7 @@ class timthumb {
 			return false;
 		}
 	}
-	protected function cleanCache(){
-		if (FILE_CACHE_TIME_BETWEEN_CLEANS < 0) {
-			return;
-		}
-		$this->debug(3, "cleanCache() called");
-		$lastCleanFile = $this->cacheDirectory . '/timthumb_cacheLastCleanTime.touch';
-		
-		//If this is a new timthumb installation we need to create the file
-		if(! is_file($lastCleanFile)){
-			$this->debug(1, "File tracking last clean doesn't exist. Creating $lastCleanFile");
-			if (!touch($lastCleanFile)) {
-				$this->error("Could not create cache clean timestamp file.");
-			}
-			return;
-		}
-		if(@filemtime($lastCleanFile) < (time() - FILE_CACHE_TIME_BETWEEN_CLEANS) ){ //Cache was last cleaned more than 1 day ago
-			$this->debug(1, "Cache was last cleaned more than " . FILE_CACHE_TIME_BETWEEN_CLEANS . " seconds ago. Cleaning now.");
-			// Very slight race condition here, but worst case we'll have 2 or 3 servers cleaning the cache simultaneously once a day.
-			if (!touch($lastCleanFile)) {
-				$this->error("Could not create cache clean timestamp file.");
-			}
-			$files = glob($this->cacheDirectory . '/*' . FILE_CACHE_SUFFIX);
-			if ($files) {
-				$timeAgo = time() - FILE_CACHE_MAX_FILE_AGE;
-				foreach($files as $file){
-					if(@filemtime($file) < $timeAgo){
-						$this->debug(3, "Deleting cache file $file older than max age: " . FILE_CACHE_MAX_FILE_AGE . " seconds");
-						@unlink($file);
-					}
-				}
-			}
-			return true;
-		} else {
-			$this->debug(3, "Cache was cleaned less than " . FILE_CACHE_TIME_BETWEEN_CLEANS . " seconds ago so no cleaning needed.");
-		}
-		return false;
-	}
+
 	protected function processImageAndWriteToCache($localImage){
 		$sData = getimagesize($localImage);
 		$origType = $sData[2];
@@ -801,33 +715,11 @@ class timthumb {
 			@unlink($todel);
 		}
 
-		$this->debug(3, "Rewriting image with security header.");
-		$tempfile4 = tempnam($this->cacheDirectory, 'timthumb_tmpimg_');
-		$context = stream_context_create ();
-		$fp = fopen($tempfile,'r',0,$context);
-		file_put_contents($tempfile4, $this->filePrependSecurityBlock . $imgType . ' ?' . '>'); //6 extra bytes, first 3 being image type 
-		file_put_contents($tempfile4, $fp, FILE_APPEND);
-		fclose($fp);
-		@unlink($tempfile);
-		$this->debug(3, "Locking and replacing cache file.");
-		$lockFile = $this->cachefile . '.lock';
-		$fh = fopen($lockFile, 'w');
-		if(! $fh){
-			return $this->error("Could not open the lockfile for writing an image.");
-		}
-		if(flock($fh, LOCK_EX)){
-			@unlink($this->cachefile); //rename generally overwrites, but doing this in case of platform specific quirks. File might not exist yet.
-			rename($tempfile4, $this->cachefile);
-			flock($fh, LOCK_UN);
-			fclose($fh);
-			@unlink($lockFile);
-		} else {
-			fclose($fh);
-			@unlink($lockFile);
-			@unlink($tempfile4);
-			return $this->error("Could not get a lock for writing.");
-		}
-		$this->debug(3, "Done image replace with security header. Cleaning up and running cleanCache()");
+        $bytes = file_get_contents($tempfile);
+        unlink($tempfile);
+        if (!$bytes) return $this->error("Image encoding failed.");
+        $this->cachedImage = ['data' => $bytes, 'type' => $imgType, 'time' => time()];
+        $this->redisCache->cache_value($this->cachefile, $this->cachedImage, FILE_CACHE_MAX_FILE_AGE);
 		unset($canvas);
 		unset($image);
 		return true;
@@ -993,8 +885,7 @@ class timthumb {
 		$this->toDelete($tempfile);
 		#fetch file here
 		if(! $this->getURL($this->src, $tempfile)){
-			@unlink($this->cachefile);
-			touch($this->cachefile);
+			$this->redisCache->cache_value($this->cachefile, ['time' => time()], WAIT_BETWEEN_FETCH_ERRORS);
 			$this->debug(3, "Error fetching URL: " . $this->lastURLError);
 			$this->error("Error reading the URL you specified from remote host." . $this->lastURLError);
 			return false;
@@ -1003,8 +894,7 @@ class timthumb {
 		$mimeType = $this->getMimeType($tempfile);
 		if(! preg_match("/^image\/(?:jpg|jpeg|gif|png)$/i", $mimeType)){
 			$this->debug(3, "Remote file has invalid mime type: $mimeType");
-			@unlink($this->cachefile);
-			touch($this->cachefile);
+			$this->redisCache->cache_value($this->cachefile, ['time' => time()], WAIT_BETWEEN_FETCH_ERRORS);
 			$this->error("The remote file is not a valid image.");
 			return false;
 		}
@@ -1025,38 +915,10 @@ class timthumb {
 		}
 	}
 	protected function serveCacheFile(){
-		$this->debug(3, "Serving {$this->cachefile}");
-		if(! is_file($this->cachefile)){
-			$this->error("serveCacheFile called in timthumb but we couldn't find the cached file.");
-			return false;
-		}
-		$fp = fopen($this->cachefile, 'rb');
-		if(! $fp){ return $this->error("Could not open cachefile."); }
-		fseek($fp, strlen($this->filePrependSecurityBlock), SEEK_SET);
-		$imgType = fread($fp, 3);
-		fseek($fp, 3, SEEK_CUR);
-		if(ftell($fp) != strlen($this->filePrependSecurityBlock) + 6){
-			@unlink($this->cachefile);
-			return $this->error("The cached image file seems to be corrupt.");
-		}
-		$imageDataSize = filesize($this->cachefile) - (strlen($this->filePrependSecurityBlock) + 6);
-		$this->sendImageHeaders($imgType, $imageDataSize);
-		$bytesSent = @fpassthru($fp);
-		fclose($fp);
-		if($bytesSent > 0){
-			return true;
-		}
-		$content = file_get_contents ($this->cachefile);
-		if ($content != FALSE) {
-			$content = substr($content, strlen($this->filePrependSecurityBlock) + 6);
-			echo $content;
-			$this->debug(3, "Served using file_get_contents and echo");
-			return true;
-		} else {
-			$this->error("Cache file could not be loaded.");
-			return false;
-		}
-	}
+        $this->sendImageHeaders($this->cachedImage['type'], strlen($this->cachedImage['data']));
+        echo $this->cachedImage['data'];
+        return true;
+    }
 	protected function sendImageHeaders($mimeType, $dataSize){
 		if(! preg_match('/^image\//i', $mimeType)){
 			$mimeType = 'image/' . $mimeType;

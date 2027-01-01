@@ -1,0 +1,8 @@
+FROM nick-php:full
+RUN rm -f /usr/local/etc/php/conf.d/docker-php-ext-memcached.ini \
+    && pecl uninstall memcached \
+    && php -r 'exit(extension_loaded("redis") && !extension_loaded("memcached") ? 0 : 1);'
+
+RUN a2enmod remoteip \
+    && printf 'RemoteIPHeader X-Forwarded-For\nRemoteIPInternalProxy 192.168.0.0/16\nRemoteIPInternalProxy 172.16.0.0/12\nRemoteIPInternalProxy 10.0.0.0/8\n' > /etc/apache2/conf-available/frontend-ip.conf \
+    && a2enconf frontend-ip

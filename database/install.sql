@@ -2891,15 +2891,3 @@ CREATE TABLE IF NOT EXISTS tracker_classes (
     name VARCHAR(64) NOT NULL UNIQUE,
     permissions TEXT NOT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
-CREATE TABLE IF NOT EXISTS cometchat_status (
-    userid INT UNSIGNED NOT NULL PRIMARY KEY,
-    username VARCHAR(255) NOT NULL DEFAULT '',
-    avatar TEXT NULL,
-    gender VARCHAR(16) NOT NULL DEFAULT '',
-    last_access BIGINT UNSIGNED NOT NULL DEFAULT 0,
-    status VARCHAR(32) NOT NULL DEFAULT 'available',
-    message TEXT NULL,
-    typingto INT UNSIGNED NOT NULL DEFAULT 0,
-    typingtime BIGINT UNSIGNED NOT NULL DEFAULT 0,
-    INDEX typing (typingto, typingtime)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

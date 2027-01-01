@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/include/class/class.mcache.php';
 /* 
 	thumb.php v1.1
 	______________________________________________________________________ 
@@ -104,25 +105,12 @@ $filename=rtrim($filename);
 $filename=str_replace("//","/",$filename);
 $fileextension=substr($filename, strrpos ($filename, ".") + 1);
 
-$cache_file=str_replace('//','/',$site_config['document_root'].$site_config['path_thumbnail'].md5($filename.@$thumb_size.@$thumb_size_x.@$thumb_size_y.@$quality).'.'.$fileextension);
-
-# remove cache thumbnail?
-if (@$_GET['nocache']==1)
-{
-	if (file_exists($cache_file))
-	{
-		#remove the cached thumbnail
-		unlink($cache_file);
-	}
-}
-
-if ((file_exists($cache_file)) && (@filemtime($cache_file)>@filemtime($filename)))
-{
-	header('Content-type: image/'.$fileextension);
-	header("Expires: Mon, 26 Jul 2030 05:00:00 GMT");    
-	header('Content-Disposition: inline; filename='.str_replace('/','',md5($filename.$thumb_size.$thumb_size_x.$thumb_size_y.$quality).'.'.$fileextension));
-	echo (join('', file( $cache_file )));
-	exit; # no need to create thumbnail - it already exists in the cache
+$cache = new CACHE();
+$key = 'image:thumb:' . hash('sha256', serialize([$filename, @filemtime($filename), $_GET['tag'] ?? '', $thumb_size, $thumb_size_x, $thumb_size_y, $quality]));
+if (empty($_GET['nocache']) && ($entry = $cache->get_value($key))) {
+    header('Content-Type: image/' . $entry['type']);
+    echo $entry['data'];
+    exit;
 }
 
 $gd_version = gd_info();
@@ -149,11 +137,6 @@ switch ($image_type)
 			# not a valid jpeg file
 			$image = imagecreatefrompng ($image_error);
 			$file_type="png";
-			if (file_exists($cache_file))
-			{
-				# remove the cached thumbnail
-				unlink($cache_file);
-			}
 		} 
 		break;
 
@@ -162,12 +145,7 @@ switch ($image_type)
 		{
 			# not a valid png file
 			$image = imagecreatefrompng ($image_error);
-			$file_type="png";			
-			if (file_exists($cache_file))
-			{
-				# remove the cached thumbnail
-				unlink($cache_file);
-			}
+			$file_type="png";
 		}			 
 		break;
 
@@ -176,12 +154,7 @@ switch ($image_type)
 		{
 			# not a valid gif file
 			$image = imagecreatefrompng ($image_error);
-			$file_type="png";			
-			if (file_exists($cache_file))
-			{
-				# remove the cached thumbnail
-				unlink($cache_file);
-			}
+			$file_type="png";
 		}			 
 		break;
 	default:
@@ -257,37 +230,24 @@ if (@$_GET['tag']<>"")
 	imagestring ($thumbnail, $font, 2, $thumb_height-10, $string, $white);
 }
 
-switch ($image_type)
-{
-	case 2:	# JPG
-		header('Content-type: image/jpeg');
-		header('Content-Disposition: inline; filename='.str_replace('/','',md5($filename.$thumb_size.$thumb_size_x.$thumb_size_y.$quality).'.jpeg'));
-		@imagejpeg($thumbnail,$cache_file, $quality);
-		imagejpeg($thumbnail,'',$quality);
-
-		break;
-	case 3: # PNG
-		header('Content-type: image/png');
-		header('Content-Disposition: inline; filename='.str_replace('/','',md5($filename.$thumb_size.$thumb_size_x.$thumb_size_y.$quality).'.png'));
-		@imagepng($thumbnail,$cache_file);
-		imagepng($thumbnail); 
-		break;
-
-	case 1:	# GIF 
-		if (function_exists('imagegif'))
-		{
-			header('Content-type: image/gif');
-			header('Content-Disposition: inline; filename='.str_replace('/','',md5($filename.$thumb_size.$thumb_size_x.$thumb_size_y.$quality).'.gif'));
-			@imagegif($thumbnail,$cache_file);
-			imagegif($thumbnail);  
-		} else {
-			header('Content-type: image/jpeg');
-			header('Content-Disposition: inline; filename='.str_replace('/','',md5($filename.$thumb_size.$thumb_size_x.$thumb_size_y.$quality).'.jpg'));
-			@imagejpeg($thumbnail,$cache_file);
-			imagejpeg($thumbnail); 
-		}
-		break;
+ob_start();
+if ($image_type === 3) {
+    $type = 'png';
+    imagepng($thumbnail);
+} elseif ($image_type === 1 && function_exists('imagegif')) {
+    $type = 'gif';
+    imagegif($thumbnail);
+} else {
+    $type = 'jpeg';
+    imagejpeg($thumbnail, null, (int)$quality);
 }
+$data = ob_get_clean();
+header('Content-Type: image/' . $type);
+header('Content-Disposition: inline; filename=' . md5($key) . '.' . $type);
+if ($data !== '') {
+    $cache->cache_value($key, ['type' => $type, 'data' => $data], 86400);
+}
+echo $data;
 
 //clear memory
 unset($image);

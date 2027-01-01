@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/redis_settings.php';
 if (!defined('IN_TRACKER')) {
     exit;
 }
@@ -111,7 +112,7 @@ function userlogin(bool $lightmode = false): void {
 
     // Инициализируем сессию, если она ещё не активна
     if (session_status() === PHP_SESSION_NONE) {
-        session_start();
+        startClubSession();
     }
 
     // Обновляем доступ раз в 2.5 минуты

@@ -17,6 +17,7 @@ function torrentChat(array $user, array $request): array
     $peer = (int)($request['peer'] ?? 0);
     $text = trim((string)($request['text'] ?? ''));
     $now = time();
+    $after = max(0, (int)($request['after'] ?? 0));
     if (!in_array($view, ['status', 'contacts', 'room', 'private', 'news'], true)
         || ($view === 'private' && ($peer < 1 || $uid === $peer))) {
         chatError(400, 'Выберите собеседника.');
@@ -50,11 +51,11 @@ function torrentChat(array $user, array $request): array
             }
             $mysqli->execute_query('INSERT INTO cometchat (`from`,`to`,message,sent) VALUES (?,?,?,?)',
                 [$uid, $peer, $text, $now]);
-            forgetBlocks("tc:inbox:$peer");
+            chatNotify(["urn:club:chat:user:$peer", "urn:club:chat:user:$uid"]);
         } else {
             $mysqli->execute_query('INSERT INTO cometchat_chatroommessages (userid,chatroomid,message,sent) VALUES (?,2,?,?)',
                 [$uid, $text, $now]);
-            forgetBlocks('tc:room:2');
+            chatNotify(['urn:club:chat:room']);
         }
     }
 
@@ -64,48 +65,52 @@ function torrentChat(array $user, array $request): array
         if ($read > 0) {
             $mysqli->execute_query('UPDATE cometchat SET `read`=1 WHERE `to`=? AND `from`=? AND `read`=0 AND id<=?',
                 [$uid, $peer, $read]);
-            forgetBlocks("tc:inbox:$uid");
+            if ($mysqli->affected_rows) chatNotify(["urn:club:chat:user:$uid"]);
         }
         $result['name'] = $contact['username'];
         $result['messages'] = array_reverse($mysqli->execute_query(
-            'SELECT id, `from` AS userid, message, sent FROM cometchat
-             WHERE (`from`=? AND `to`=?) OR (`from`=? AND `to`=?) ORDER BY id DESC LIMIT 60',
-            [$uid, $peer, $peer, $uid])->fetch_all(MYSQLI_ASSOC));
+            'SELECT id, `from` AS userid, message, sent, `read` FROM cometchat
+             WHERE id>? AND ((`from`=? AND `to`=?) OR (`from`=? AND `to`=?)) ORDER BY id DESC LIMIT 60',
+            [$after, $uid, $peer, $peer, $uid])->fetch_all(MYSQLI_ASSOC));
     } elseif ($view === 'room') {
-        $result['messages'] = array_reverse(blockRows('tc:room:2', 5,
+        $result['messages'] = array_reverse($mysqli->execute_query(
             "SELECT m.id,m.userid,m.message,m.sent,u.username FROM cometchat_chatroommessages m
-             JOIN users u ON u.id=m.userid WHERE m.chatroomid=2 ORDER BY m.id DESC LIMIT 60"));
+             JOIN users u ON u.id=m.userid WHERE m.chatroomid=2 AND m.id>? ORDER BY m.id DESC LIMIT 60", [$after])->fetch_all(MYSQLI_ASSOC));
     } elseif ($view === 'news') {
         $result['messages'] = $mysqli->execute_query("SELECT id,announcement AS message,`time` AS sent
             FROM cometchat_announcements WHERE `to` IN ('0','all',?) ORDER BY id DESC LIMIT 20",
             [(string)$uid])->fetch_all(MYSQLI_ASSOC);
     }
 
-    $inbox = blockRows("tc:inbox:$uid", 5, "SELECT `from` AS sender, COUNT(*) AS n FROM cometchat
-        WHERE `to`=$uid AND `read`=0 AND NOT EXISTS (SELECT 1 FROM blocks b
-        WHERE (b.userid=$uid AND b.blockid=cometchat.`from`) OR (b.userid=cometchat.`from` AND b.blockid=$uid))
-        GROUP BY `from`");
+    $unreadFilter = 'FROM cometchat WHERE `to`=? AND `read`=0 AND NOT EXISTS
+        (SELECT 1 FROM blocks b WHERE (b.userid=? AND b.blockid=cometchat.`from`)
+        OR (b.userid=cometchat.`from` AND b.blockid=?))';
+    if ($view !== 'contacts') {
+        $result['unread'] = (int)$mysqli->execute_query("SELECT COUNT(*) $unreadFilter",
+            [$uid, $uid, $uid])->fetch_row()[0];
+        return $result;
+    }
+    $inbox = $mysqli->execute_query("SELECT `from` AS sender, COUNT(*) AS n $unreadFilter GROUP BY `from`",
+        [$uid, $uid, $uid])->fetch_all(MYSQLI_ASSOC);
     $result['unread'] = array_sum(array_column($inbox, 'n'));
-    if ($view === 'contacts') {
-        $cutoff = get_date_time($now - 900);
-        $result['contacts'] = $mysqli->execute_query("SELECT u.id,u.username,
-            (u.hiden='no' AND u.last_access>=?) AS online,
-            EXISTS(SELECT 1 FROM friends WHERE userid=? AND friendid=u.id AND status='yes') AS friend,
-            recent.last_id
-            FROM users u LEFT JOIN (
-                SELECT IF(`from`=?,`to`,`from`) AS other_id, MAX(id) AS last_id
-                FROM cometchat WHERE `from`=? OR `to`=? GROUP BY other_id
-            ) recent ON recent.other_id=u.id
-            WHERE u.id<>? AND u.enabled='yes' AND u.status='confirmed'
-            AND NOT EXISTS(SELECT 1 FROM blocks b WHERE (b.userid=? AND b.blockid=u.id) OR (b.userid=u.id AND b.blockid=?))
-            HAVING online OR friend OR last_id IS NOT NULL
-            ORDER BY last_id DESC, online DESC, friend DESC, u.username LIMIT 150",
-            [$cutoff, $uid, $uid, $uid, $uid, $uid, $uid, $uid])->fetch_all(MYSQLI_ASSOC);
-        $counts = array_column($inbox, 'n', 'sender');
-        foreach ($result['contacts'] as &$row) {
-            $row['unread'] = (int)($counts[$row['id']] ?? 0);
-            unset($row['last_id']);
-        }
+    $cutoff = get_date_time($now - 900);
+    $result['contacts'] = $mysqli->execute_query("SELECT u.id,u.username,
+        (u.hiden='no' AND u.last_access>=?) AS online,
+        EXISTS(SELECT 1 FROM friends WHERE userid=? AND friendid=u.id AND status='yes') AS friend,
+        recent.last_id
+        FROM users u LEFT JOIN (
+            SELECT IF(`from`=?,`to`,`from`) AS other_id, MAX(id) AS last_id
+            FROM cometchat WHERE `from`=? OR `to`=? GROUP BY other_id
+        ) recent ON recent.other_id=u.id
+        WHERE u.id<>? AND u.enabled='yes' AND u.status='confirmed'
+        AND NOT EXISTS(SELECT 1 FROM blocks b WHERE (b.userid=? AND b.blockid=u.id) OR (b.userid=u.id AND b.blockid=?))
+        HAVING online OR friend OR last_id IS NOT NULL
+        ORDER BY last_id DESC, online DESC, friend DESC, u.username LIMIT 150",
+        [$cutoff, $uid, $uid, $uid, $uid, $uid, $uid, $uid])->fetch_all(MYSQLI_ASSOC);
+    $counts = array_column($inbox, 'n', 'sender');
+    foreach ($result['contacts'] as &$row) {
+        $row['unread'] = (int)($counts[$row['id']] ?? 0);
+        unset($row['last_id']);
     }
     return $result;
 }

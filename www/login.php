@@ -1,9 +1,10 @@
 <?php
+require_once __DIR__ . '/include/redis_settings.php';
 
 require "include/bittorrent.php";
 
 // Запускаем сессию
-session_start();
+startClubSession();
 
 // Если уже вошёл — перекидываем на главную
 if (isset($CURUSER)) {

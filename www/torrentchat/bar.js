@@ -15,6 +15,41 @@
     const drafts = new Map();
     const clock = new Intl.DateTimeFormat('ru', {hour: '2-digit', minute: '2-digit'});
     let view = 'status', peer = 0, version = 0, read = 0, timer, previous;
+    let stream, streamView, renewAt = 0, pending = false, busy = false, cursor = 0, history = [];
+
+    function refreshSoon() {
+        if (document.hidden) return;
+        pending = true;
+        if (!busy) {
+            clearTimeout(timer);
+            timer = setTimeout(() => update(), 80);
+        }
+    }
+
+    function connect() {
+        const channel = view === 'room' ? 'room' : 'account';
+        if (stream && streamView === channel) return;
+        stream?.close();
+        const url = new URL('/chat-events', location.origin);
+        url.searchParams.append('topic', 'urn:club:chat:user:' + account);
+        if (channel === 'room') url.searchParams.append('topic', 'urn:club:chat:room');
+        streamView = channel;
+        stream = new EventSource(url);
+        stream.onmessage = refreshSoon;
+        stream.onopen = refreshSoon;
+        stream.onerror = () => {
+            if (stream.readyState === EventSource.CLOSED) {
+                stream.close();
+                stream = null;
+                renewAt = 0;
+            }
+            if (!busy && !document.hidden) {
+                clearTimeout(timer);
+                timer = setTimeout(() => update(), 5000);
+            }
+        };
+    }
+
     if (page) {
         page.append(panel);
         byId('tc-close').hidden = true;
@@ -39,7 +74,16 @@
         badge.textContent = String(data.unread);
         if (view === 'status') return;
         if (data.name) byId('tc-title').textContent = data.name;
-        const rows = data.contacts || data.messages || [];
+        if (view === 'room' || view === 'private') {
+            history = history.concat(data.messages || []).slice(-60);
+            cursor = Number(history.at(-1)?.id || 0);
+            for (const row of data.messages || []) {
+                if (view === 'private' && +row.userid !== account && !Number(row.read)) {
+                    read = Math.max(read, Number(row.id));
+                }
+            }
+        }
+        const rows = view === 'room' || view === 'private' ? history : data.contacts || data.messages || [];
         const signature = JSON.stringify(rows);
         if (signature === previous) return;
         const bottom = !previous || list.scrollHeight - list.clientHeight - list.scrollTop < 50;
@@ -65,7 +109,6 @@
             }
             line.append(row.message);
             nodes.push(line);
-            if (view === 'private' && !own) read = Math.max(read, Number(row.id));
         }
         if (!rows.length) nodes.push(element('div', view === 'contacts'
             ? 'Здесь появятся друзья, пользователи онлайн и ваши собеседники.'
@@ -76,8 +119,12 @@
 
     async function update(text) {
         clearTimeout(timer);
+        busy = true;
+        pending = false;
         const current = ++version;
         const body = new URLSearchParams({account, view, peer});
+        if (cursor) body.set('after', cursor);
+        if (window.EventSource && Date.now() >= renewAt) body.set('subscribe', '1');
         if (text) body.set('text', text);
         if (read) body.set('read', read);
         try {
@@ -89,7 +136,16 @@
             const data = await response.json();
             if (current !== version) return;
             if (data.error || !response.ok) {
-                if (response.status === 401 || response.status === 403) list.replaceChildren();
+                if (response.status === 401 || response.status === 403) {
+                    list.replaceChildren();
+                    history = [];
+                    cursor = 0;
+                    previous = null;
+                    read = 0;
+                    stream?.close();
+                    stream = null;
+                    renewAt = 0;
+                }
                 error.textContent = data.error || 'Чат временно недоступен.';
                 error.hidden = false;
                 return;
@@ -97,6 +153,10 @@
             if (text && input.value.trim() === text) input.value = '';
             if (read && body.has('read')) read = 0;
             error.hidden = true;
+            if ('push' in data) {
+                renewAt = Date.now() + (data.push ? 3000000 : 60000);
+                if (data.push && !document.hidden) connect();
+            } else if (stream && !document.hidden) connect();
             render(data);
         } catch {
             if (current === version) {
@@ -105,8 +165,11 @@
             }
         } finally {
             if (current === version) {
+                busy = false;
                 input.readOnly = false;
-                if (!document.hidden) timer = setTimeout(() => update(), view === 'status' ? 20000 : 4000);
+                const connected = stream?.readyState === 1;
+                const interval = connected ? 60000 : view === 'status' ? 20000 : 5000;
+                if (!document.hidden) timer = setTimeout(() => update(), pending || (read && error.hidden) ? 100 : interval);
             }
         }
     }
@@ -117,6 +180,8 @@
         peer = id;
         read = 0;
         previous = null;
+        cursor = 0;
+        history = [];
         list.textContent = 'Загрузка…';
         panel.hidden = view === 'status';
         error.hidden = true;
@@ -145,7 +210,12 @@
         update(text);
     };
     document.addEventListener('visibilitychange', () => {
-        if (document.hidden) clearTimeout(timer);
+        if (document.hidden) {
+            clearTimeout(timer);
+            stream?.close();
+            stream = null;
+            renewAt = 0;
+        }
         else if (!input.readOnly) update();
     });
     document.addEventListener('keydown', event => {

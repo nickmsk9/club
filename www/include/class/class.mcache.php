@@ -1,5 +1,5 @@
 <?php
-// include/class/class.mcache.php
+require_once dirname(__DIR__) . '/redis_settings.php';
 
 /**
  * Класс CACHE — реализует кэширование страниц и данных
@@ -190,9 +190,25 @@ class CACHE {
     /**
      * Запись значения в кэш
      */
+    private function policyGroup(string $key): ?string {
+        if (str_starts_with($key, 'blocks:html:block-menu.php:')) return 'menu';
+        if (str_starts_with($key, 'blocks:') && $key !== 'blocks:release-version') return 'blocks';
+        if (preg_match('/^(torrent_|torrent_desc|comment_count)[0-9]+$/D', $key)) return 'details';
+        return null;
+    }
+
+    private function policyKey(string $key, string $group): string {
+        return 'cache:' . (redisSettings()['generation'] ?? '1') . ':' . $group . ':' . $key;
+    }
+
     function cache_value($Key, $Value, $Duration = 3600) {
         if (!$this->isEnabled) return;
 
+        if ($group = $this->policyGroup($Key)) {
+            $Duration = redisSettings()[$group];
+            if (!$Duration) return;
+            $Key = $this->policyKey($Key, $group);
+        }
         $this->cacheWriteTimes++;
         try {
             if ($Duration > 0) {
@@ -218,6 +234,10 @@ class CACHE {
             return false;
         }
 
+        if ($group = $this->policyGroup($Key)) {
+            if (!redisSettings()[$group]) return false;
+            $Key = $this->policyKey($Key, $group);
+        }
         try {
             $value = $this->redis->get($Key);
         } catch (RedisException $e) {
@@ -233,7 +253,8 @@ class CACHE {
     function delete_value($Key) {
         if ($this->isEnabled) {
             try {
-                $this->redis->del($Key);
+                $group = $this->policyGroup($Key);
+                $this->redis->del($group ? $this->policyKey($Key, $group) : $Key);
             } catch (RedisException $e) {
                 $this->disable();
             }

@@ -1,0 +1,10 @@
+services:
+  chat-hub:
+    image: dunglas/mercure:v0.18
+    restart: unless-stopped
+    environment:
+      SERVER_NAME: ":80"
+    command: ["sh", "/opt/chat-hub.sh"]
+    volumes:
+      - ./chat-hub.sh:/opt/chat-hub.sh:ro
+      - chat-key:/run/chat-key
