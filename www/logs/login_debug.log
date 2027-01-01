@@ -129,3 +129,70 @@
 [2026-12-31 14:28:16] Ошибка: данные формы username/password отсутствуют или пустые. POST=[]
 [2026-12-31 14:28:18] Ошибка: данные формы username/password отсутствуют или пустые. POST=[]
 [2026-12-31 14:28:20] Ошибка: данные формы username/password отсутствуют или пустые. POST=[]
+[2026-12-31 20:18:02] IP: 192.168.147.1 | Статус: confirmed | Enabled: yes
+[2026-12-31 20:18:02] Остановка авторизации: Неверный пароль.
+[2026-12-31 20:18:08] IP: 192.168.147.1 | Статус: confirmed | Enabled: yes
+[2026-12-31 20:18:08] Пиров: 0 | IP в БД: 192.168.147.1
+[2026-12-31 20:18:08] Старые куки удалены
+[2026-12-31 20:18:08] Старые куки удалены
+[2026-12-31 20:18:08] Куки установлены: uid=1, pass=9ffe742541cd97210d05230429412f2c, lang=russian, домен=localhost
+[2026-12-31 20:18:08] Заголовки: Array
+(
+    [0] => X-Powered-By: PHP/8.4.26
+    [1] => Set-Cookie: uid=deleted; expires=Thu, 01 Jan 1970 00:00:01 GMT; Max-Age=0; path=/
+    [2] => Set-Cookie: pass=deleted; expires=Thu, 01 Jan 1970 00:00:01 GMT; Max-Age=0; path=/
+    [3] => Set-Cookie: lang=deleted; expires=Thu, 01 Jan 1970 00:00:01 GMT; Max-Age=0; path=/
+    [4] => Set-Cookie: uid=deleted; expires=Thu, 01 Jan 1970 00:00:01 GMT; Max-Age=0; path=/; domain=localhost
+    [5] => Set-Cookie: pass=deleted; expires=Thu, 01 Jan 1970 00:00:01 GMT; Max-Age=0; path=/; domain=localhost
+    [6] => Set-Cookie: lang=deleted; expires=Thu, 01 Jan 1970 00:00:01 GMT; Max-Age=0; path=/; domain=localhost
+    [7] => Set-Cookie: uid=1; expires=Fri, 31 Dec 2027 20:18:08 GMT; Max-Age=31536000; path=/; domain=localhost
+    [8] => Set-Cookie: pass=9ffe742541cd97210d05230429412f2c; expires=Fri, 31 Dec 2027 20:18:08 GMT; Max-Age=31536000; path=/; domain=localhost
+    [9] => Set-Cookie: lang=russian; expires=Fri, 31 Dec 2027 20:18:08 GMT; Max-Age=31536000; path=/; domain=localhost
+)
+
+[2026-12-31 20:18:08] Куки установлены: uid=1, lang=russian
+[2026-12-31 20:18:08] Успешный вход: пользователь ID 1 (webnet)
+[2026-12-31 20:31:12] IP: 192.168.147.1 | Статус: confirmed | Enabled: yes
+[2026-12-31 20:31:12] Остановка авторизации: Неверный пароль.
+[2026-12-31 20:31:17] IP: 192.168.147.1 | Статус: confirmed | Enabled: yes
+[2026-12-31 20:31:17] Пиров: 0 | IP в БД: 192.168.97.1
+[2026-12-31 20:31:17] Старые куки удалены
+[2026-12-31 20:31:17] Старые куки удалены
+[2026-12-31 20:31:17] Куки установлены: uid=2, pass=70444c53e9b1efab8882434bed1454f6, lang=russian, домен=localhost
+[2026-12-31 20:31:17] Заголовки: Array
+(
+    [0] => X-Powered-By: PHP/8.4.26
+    [1] => Set-Cookie: uid=deleted; expires=Thu, 01 Jan 1970 00:00:01 GMT; Max-Age=0; path=/
+    [2] => Set-Cookie: pass=deleted; expires=Thu, 01 Jan 1970 00:00:01 GMT; Max-Age=0; path=/
+    [3] => Set-Cookie: lang=deleted; expires=Thu, 01 Jan 1970 00:00:01 GMT; Max-Age=0; path=/
+    [4] => Set-Cookie: uid=deleted; expires=Thu, 01 Jan 1970 00:00:01 GMT; Max-Age=0; path=/; domain=localhost
+    [5] => Set-Cookie: pass=deleted; expires=Thu, 01 Jan 1970 00:00:01 GMT; Max-Age=0; path=/; domain=localhost
+    [6] => Set-Cookie: lang=deleted; expires=Thu, 01 Jan 1970 00:00:01 GMT; Max-Age=0; path=/; domain=localhost
+    [7] => Set-Cookie: uid=2; expires=Fri, 31 Dec 2027 20:31:17 GMT; Max-Age=31536000; path=/; domain=localhost
+    [8] => Set-Cookie: pass=70444c53e9b1efab8882434bed1454f6; expires=Fri, 31 Dec 2027 20:31:17 GMT; Max-Age=31536000; path=/; domain=localhost
+    [9] => Set-Cookie: lang=russian; expires=Fri, 31 Dec 2027 20:31:17 GMT; Max-Age=31536000; path=/; domain=localhost
+)
+
+[2026-12-31 20:31:17] Куки установлены: uid=2, lang=russian
+[2026-12-31 20:31:17] Успешный вход: пользователь ID 2 (merdox)
+[2026-12-31 20:32:50] IP: 192.168.147.1 | Статус: confirmed | Enabled: yes
+[2026-12-31 20:32:50] Пиров: 0 | IP в БД: 192.168.147.1
+[2026-12-31 20:32:50] Старые куки удалены
+[2026-12-31 20:32:50] Старые куки удалены
+[2026-12-31 20:32:50] Куки установлены: uid=1, pass=9ffe742541cd97210d05230429412f2c, lang=russian, домен=localhost
+[2026-12-31 20:32:50] Заголовки: Array
+(
+    [0] => X-Powered-By: PHP/8.4.26
+    [1] => Set-Cookie: uid=deleted; expires=Thu, 01 Jan 1970 00:00:01 GMT; Max-Age=0; path=/
+    [2] => Set-Cookie: pass=deleted; expires=Thu, 01 Jan 1970 00:00:01 GMT; Max-Age=0; path=/
+    [3] => Set-Cookie: lang=deleted; expires=Thu, 01 Jan 1970 00:00:01 GMT; Max-Age=0; path=/
+    [4] => Set-Cookie: uid=deleted; expires=Thu, 01 Jan 1970 00:00:01 GMT; Max-Age=0; path=/; domain=localhost
+    [5] => Set-Cookie: pass=deleted; expires=Thu, 01 Jan 1970 00:00:01 GMT; Max-Age=0; path=/; domain=localhost
+    [6] => Set-Cookie: lang=deleted; expires=Thu, 01 Jan 1970 00:00:01 GMT; Max-Age=0; path=/; domain=localhost
+    [7] => Set-Cookie: uid=1; expires=Fri, 31 Dec 2027 20:32:50 GMT; Max-Age=31536000; path=/; domain=localhost
+    [8] => Set-Cookie: pass=9ffe742541cd97210d05230429412f2c; expires=Fri, 31 Dec 2027 20:32:50 GMT; Max-Age=31536000; path=/; domain=localhost
+    [9] => Set-Cookie: lang=russian; expires=Fri, 31 Dec 2027 20:32:50 GMT; Max-Age=31536000; path=/; domain=localhost
+)
+
+[2026-12-31 20:32:50] Куки установлены: uid=1, lang=russian
+[2026-12-31 20:32:50] Успешный вход: пользователь ID 1 (webnet)

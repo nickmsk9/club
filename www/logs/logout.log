@@ -14,3 +14,46 @@ Array
 (
 )
 
+[2026-12-31 20:04:25] Разлогинивание IP: 192.168.147.1 | Домены перебраны: , localhost:18102, localhost, 127.0.0.1, animeclub.local
+Оставшиеся куки после удаления:
+Array
+(
+    [hb] => a:1:{i:62;i:62;}
+    [NICK2] => f5b5ec217769e9db522b91d954deb019
+    [browsemode] => full
+)
+Сессия после уничтожения:
+Array
+(
+)
+
+[2026-12-31 20:31:04] Разлогинивание IP: 192.168.147.1 | Домены перебраны: , localhost:18102, localhost, 127.0.0.1, animeclub.local
+Оставшиеся куки после удаления:
+Array
+(
+    [block_state_1] => 62
+    [has_voted_1] => 1
+    [browsemode] => simple
+    [NICK2] => f5b5ec217769e9db522b91d954deb019
+)
+Сессия после уничтожения:
+Array
+(
+)
+
+[2026-12-31 20:32:37] Разлогинивание IP: 192.168.147.1 | Домены перебраны: , localhost:18102, localhost, 127.0.0.1, animeclub.local
+Оставшиеся куки после удаления:
+Array
+(
+    [show_message] => no
+    [block_guest] => 26816b8f59290ce7d3f8f9cc9c0116a7
+    [block_state_1] => 62
+    [has_voted_1] => 1
+    [browsemode] => simple
+    [NICK2] => f5b5ec217769e9db522b91d954deb019
+)
+Сессия после уничтожения:
+Array
+(
+)
+

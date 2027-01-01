@@ -302,3 +302,27 @@
 [2026-12-31 14:34:25] After format_comment(): ап
 [2026-12-31 14:34:25] FINAL message for chat and DB: ап
 [2026-12-31 14:34:25] Message inserted into DB.
+[2026-12-31 14:55:49] RAW input (hex): 2a31362a
+[2026-12-31 14:55:49] RAW input (string): *16*
+[2026-12-31 14:55:49] After direct UTF-8 read: *16*
+[2026-12-31 14:55:49] After removing control chars: *16*
+[2026-12-31 14:55:49] After length limit (500 chars max): *16*
+[2026-12-31 14:55:49] After format_comment(): 
+[2026-12-31 14:55:49] FINAL message for chat and DB: 
+[2026-12-31 14:55:49] Message inserted into DB.
+[2026-12-31 19:43:00] RAW input (hex): 72d0bad183d0bad183
+[2026-12-31 19:43:00] RAW input (string): rкуку
+[2026-12-31 19:43:00] After direct UTF-8 read: rкуку
+[2026-12-31 19:43:00] After removing control chars: rкуку
+[2026-12-31 19:43:00] After length limit (500 chars max): rкуку
+[2026-12-31 19:43:00] After format_comment(): rкуку
+[2026-12-31 19:43:00] FINAL message for chat and DB: rкуку
+[2026-12-31 19:43:00] Message inserted into DB.
+[2027-01-01 07:21:45] RAW input (hex): 2a31302a
+[2027-01-01 07:21:45] RAW input (string): *10*
+[2027-01-01 07:21:45] After direct UTF-8 read: *10*
+[2027-01-01 07:21:45] After removing control chars: *10*
+[2027-01-01 07:21:45] After length limit (500 chars max): *10*
+[2027-01-01 07:21:45] After format_comment(): 
+[2027-01-01 07:21:45] FINAL message for chat and DB: 
+[2027-01-01 07:21:45] Message inserted into DB.

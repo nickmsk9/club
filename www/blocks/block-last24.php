@@ -11,6 +11,12 @@ $usersactivetoday = 0;
 
 $res = blockVisitorsToday();
 
+$currentUserId = (int)($CURUSER['id'] ?? 0);
+if ($currentUserId > 0 && !in_array($currentUserId, array_map('intval', array_column($res, 'id')), true)) {
+    // Текущий посетитель видит себя, даже если его ещё нет в общем списке.
+    array_unshift($res, $CURUSER);
+}
+
 foreach ($res as $arr) 
 {  
 
@@ -20,7 +26,7 @@ foreach ($res as $arr)
         $todayactive .= ", "; 
 
     $uid = (int)$arr["id"];
-    $uname = get_user_class_color($arr["class"], $arr["username"]);
+    $uname = get_user_class_color($arr["class"], htmlspecialchars_uni($arr["username"]));
     $todayactive .= "<a href='user/id$uid'>$uname</a>";
    
     $female = $arr["gender"] == "2"; 
@@ -37,7 +43,7 @@ $todayactive .= "<img alt=\"Парень\" src=\"pic/ico_m.gif\">";
 
 $content .= "<br><center>
 <table class=\"main\" cellspacing=\"0\" cellpadding=\"5\" border=\"0\" width=\"100%\"><tr><td class=\"embedded\">"
-."<h3>".$usersactivetoday." человек посетили сегодня наш сайт .</h3> <hr>"
+."<h3>Посетителей сегодня — ".$usersactivetoday."</h3> <hr>"
 ."<div align='left'>".$todayactive."</div><hr>"
 ."</td></tr></table></center>";  
 

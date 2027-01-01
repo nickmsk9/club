@@ -1,86 +1,113 @@
 <?php
-if (!defined("ADMIN_FILE")) die("Illegal File Access");
-
-global $mysqli;
-$dbname = $mysql_db;
-
-if (!is_string($dbname) || trim($dbname) === '') {
-    die("Ошибка: имя базы данных не задано");
+if (!defined('ADMIN_FILE')) {
+    die('Illegal File Access');
 }
 
-function StatusDB() {
-	global $prefix, $admin_file, $dbname, $mysqli;
-
-	// Оборачиваем имя базы в обратные кавычки
-	$query_tables = "SHOW TABLES FROM `".$dbname."`";
-	$result = mysqli_query($mysqli, $query_tables);
-	if (!$result) {
-		die("Ошибка запроса SHOW TABLES: " . mysqli_error($mysqli));
-	}
-	$content = "";
-	while (list($name) = mysqli_fetch_array($result)) {
-		$content .= "<option value=\"".$name."\" selected>".$name."</option>";
-	}
-	echo "<table border=\"0\" cellspacing=\"0\" cellpadding=\"3\" align=\"center\">"
-	."<form method=\"post\" action=\"".$admin_file.".php\">"
-	."<tr><td><select name=\"datatable[]\" size=\"10\" multiple=\"multiple\" style=\"width:400px\">".$content."</select></td><td>"
-	."<table border=\"0\" cellspacing=\"0\" cellpadding=\"3\">"
-	."<tr><td valign=\"top\"><input type=\"radio\" name=\"type\" value=\"Optimize\" checked></td><td>Оптимизация базы данных<br /><font class=\"small\">Производя оптимизацию базы данных, Вы уменьшаете её размер и соответственно с этим ускоряете её работу. Рекомендуется использовать данную функцию минимум один раз в неделю.</font></td></tr>"
-	."<tr><td valign=\"top\"><input type=\"radio\" name=\"type\" value=\"Repair\"></td><td>Ремонт базы данных<br /><font class=\"small\">При неожиданной остановке MySQL сервера, во время выполнения каких-либо действий, может произойти повреждение структуры таблиц базы данных, использование этой функции произведёт ремонт повреждённых таблиц.</font></td></tr></table>"
-	."</td></tr>"
-	."<input type=\"hidden\" name=\"op\" value=\"StatusDB\">"
-	."<tr><td colspan=\"2\" align=\"center\"><input type=\"submit\" value=\"Выполнить действие\"></td></tr></form></table>";
-
-	if (isset($_POST['type']) && $_POST['type'] == "Optimize") {
-		$query_status = "SHOW TABLE STATUS FROM `".$dbname."`";
-		$result = mysqli_query($mysqli, $query_status);
-		if (!$result) {
-			die("Ошибка запроса SHOW TABLE STATUS: " . mysqli_error($mysqli));
-		}
-		$tables = array();
-		$totaltotal = 0;
-		$totalfree = 0;
-		$i = 0;
-		$content3 = "";
-		while ($row = mysqli_fetch_array($result)) {
-			$total = $row['Data_length'] + $row['Index_length'];
-			$totaltotal += $total;
-			$free = ($row['Data_free']) ? $row['Data_free'] : 0;
-			$totalfree += $free;
-			$i++;
-			$otitle = (!$free) ? "<font color=\"#FF0000\">Не нуждается</font>" : "<font color=\"#009900\">Оптимизирована</font>";
-			$tables[] = $row[0];
-			$content3 .= "<tr class=\"bgcolor1\"><td align=\"center\">".$i."</td><td>".$row[0]."</td><td>".mksize($total)."</td><td align=\"center\">".$otitle."</td><td align=\"center\">".mksize($free)."</td></tr>";
-		}
-		mysqli_query($mysqli, "OPTIMIZE TABLE ".implode(", ", $tables));
-		echo "<center><font class=\"option\">Оптимизация базы данных: ".$dbname."<br />Общий размер базы данных: ".mksize($totaltotal)."<br />Общие накладные расходы: ".mksize($totalfree)."<br /><br />"
-		."<table border=\"0\" cellpadding=\"3\" cellspacing=\"1\" width=\"100%\"><tr><td class=\"colhead\" align=\"center\">№</td><td class=\"colhead\">Таблица</td><td class=\"colhead\">Размер</td><td class=\"colhead\">Статус</td><td class=\"colhead\">Накладные расходы</td></tr>"
-		."".$content3."</table>";
-	} elseif (isset($_POST['type']) && $_POST['type'] == "Repair") {
-		$query_status = "SHOW TABLE STATUS FROM `".$dbname."`";
-		$result = mysqli_query($mysqli, $query_status);
-		if (!$result) {
-			die("Ошибка запроса SHOW TABLE STATUS: " . mysqli_error($mysqli));
-		}
-		$totaltotal = 0;
-		$i = 0;
-		$content4 = "";
-		while ($row = mysqli_fetch_array($result)) {
-			$total = $row['Data_length'] + $row['Index_length'];
-			$totaltotal += $total;
-			$i++;
-			$rresult = mysqli_query($mysqli, "REPAIR TABLE `".$row[0]."`");
-			$otitle = (!$rresult) ? "<font color=\"#FF0000\">Ошибка</font>" : "<font color=\"#009900\">OK</font>";
-			$content4 .= "<tr class=\"bgcolor1\"><td align=\"center\">".$i."</td><td>".$row[0]."</td><td>".mksize($total)."</td><td align=\"center\">".$otitle."</td></tr>";
-		}
-		echo "<center><font class=\"option\">Ремонт базы данных: ".$dbname."<br />Общий размер базы данных: ".mksize($totaltotal)."<br /><br />"
-		."<table border=\"0\" cellpadding=\"3\" cellspacing=\"1\" width=\"100%\"><tr><td class=\"colhead\" align=\"center\">№</td><td class=\"colhead\">Таблица</td><td class=\"colhead\">Размер</td><td class=\"colhead\">Статус</td></tr>"
-		."".$content4."</table>";
-	}
+function databaseMaintenanceQuery($mysqli, string $sql): mysqli_result
+{
+    $result = $mysqli->query($sql);
+    if ($result === false) {
+        throw new RuntimeException($mysqli->error);
+    }
+    return $result;
 }
 
-switch ($op) {
-	case "StatusDB":
-		StatusDB();
-		break;
+function StatusDB(): void
+{
+    global $admin_file, $mysql_db, $mysqli;
+
+    $escape = static fn(string $text): string => htmlspecialchars($text, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+    $quote = static fn(string $name): string => '`' . str_replace('`', '``', $name) . '`';
+    $schema = $quote($mysql_db);
+    try {
+        $result = databaseMaintenanceQuery($mysqli, "SHOW TABLE STATUS FROM $schema");
+        $tables = [];
+        while ($row = $result->fetch_assoc()) {
+            if ($row['Engine'] !== null) {
+                $tables[$row['Name']] = $row['Engine'];
+            }
+        }
+        $result->free();
+    } catch (RuntimeException $error) {
+        echo '<p>Не удалось загрузить список таблиц. ' . $escape($error->getMessage()) . '</p>';
+        return;
+    }
+
+    $_SESSION['db_maintenance_token'] ??= bin2hex(random_bytes(32));
+    echo '<form method="post" action="' . $escape($admin_file) . '.php">'
+        . '<input type="hidden" name="op" value="StatusDB">'
+        . '<input type="hidden" name="db_token" value="' . $escape($_SESSION['db_maintenance_token']) . '">'
+        . '<p><label>Таблицы <select name="datatable[]" size="10" multiple>';
+    foreach ($tables as $name => $engine) {
+        echo '<option value="' . $escape((string)$name) . '" selected>'
+            . $escape("$name ($engine)") . '</option>';
+    }
+    echo '</select></label></p>'
+        . '<p><label><input type="radio" name="type" value="Optimize" checked> Оптимизация</label> '
+        . '<label><input type="radio" name="type" value="Repair"> Проверка и ремонт</label></p>'
+        . '<p>Оптимизация может заблокировать таблицы на время выполнения. '
+        . 'Для InnoDB в режиме ремонта выполняется проверка.</p>'
+        . '<button type="submit">Выполнить действие</button></form>';
+
+    if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
+        return;
+    }
+
+    $token = $_POST['db_token'] ?? '';
+    $type = $_POST['type'] ?? '';
+    $selected = $_POST['datatable'] ?? [];
+    if (!is_string($token) || !hash_equals($_SESSION['db_maintenance_token'], $token)) {
+        echo '<p>Проверка формы не прошла. Обновите страницу и повторите действие.</p>';
+        return;
+    }
+    if (!in_array($type, ['Optimize', 'Repair'], true) || !is_array($selected) || !$selected) {
+        echo '<p>Выберите действие и хотя бы одну таблицу.</p>';
+        return;
+    }
+    foreach ($selected as $name) {
+        if (!is_string($name) || !isset($tables[$name])) {
+            echo '<p>Список таблиц изменился. Проверьте выбор и повторите действие.</p>';
+            return;
+        }
+    }
+
+    set_time_limit(0);
+    echo '<table width="100%"><thead><tr><th>Таблица</th><th>Действие</th>'
+        . '<th>Результат</th><th>Сообщения MySQL</th></tr></thead><tbody>';
+    foreach (array_unique($selected) as $name) {
+        $engine = $tables[$name];
+        $command = $type === 'Optimize' ? 'OPTIMIZE' : 'CHECK';
+        if ($type === 'Repair' && in_array(strtoupper($engine), ['MYISAM', 'ARCHIVE', 'CSV', 'ARIA'], true)) {
+            $command = 'REPAIR';
+        }
+
+        $messages = [];
+        $ok = false;
+        $errorReported = false;
+        try {
+            $result = databaseMaintenanceQuery($mysqli, "$command TABLE $schema." . $quote($name));
+            while ($row = $result->fetch_assoc()) {
+                $messageType = strtolower($row['Msg_type']);
+                $message = $row['Msg_text'];
+                $messages[] = $escape($row['Msg_type'] . ' — ' . $message);
+                $errorReported = $errorReported || $messageType === 'error';
+                if ($messageType === 'status') {
+                    $ok = strcasecmp($message, 'OK') === 0
+                        || ($command === 'OPTIMIZE' && strcasecmp($message, 'Table is already up to date') === 0);
+                }
+            }
+            $result->free();
+        } catch (RuntimeException $error) {
+            $messages[] = $escape($error->getMessage());
+        }
+
+        $status = $ok && !$errorReported ? 'Выполнено' : 'Успех не подтверждён';
+        echo '<tr><td>' . $escape($name) . '</td><td>' . $command . '</td><td>'
+            . $status . '</td><td>' . implode('<br>', $messages) . '</td></tr>';
+    }
+    echo '</tbody></table>';
+}
+
+if ($op === 'StatusDB') {
+    StatusDB();
 }
