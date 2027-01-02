@@ -288,7 +288,7 @@ if($_SERVER['HTTP_X_REQUESTED_WITH'] == 'XMLHttpRequest' && $_SERVER["REQUEST_ME
     }
 
     elseif ($act === 'addtofriends') {
-        global $mcache;
+        global $redisCache;
         $type = $_POST['type'] ?? '';
         if (!in_array($type, ['add','delete'], true) || empty($CURUSER['id'])) {
             die("Прямой доступ закрыт");
@@ -333,8 +333,8 @@ if($_SERVER['HTTP_X_REQUESTED_WITH'] == 'XMLHttpRequest' && $_SERVER["REQUEST_ME
                     . sqlesc('no') . ", " . PM_INBOX . ", 0, " . sqlesc('yes') .
                 ")"
             ) or sqlerr(__FILE__, (string)__LINE__);
-            if (isset($mcache)) {
-                $mcache->delete_value('messages_' . $id);
+            if (isset($redisCache)) {
+                $redisCache->delete('messages_' . $id, 'unread_msgs_user_' . $id);
             }
             die("<div class=\"success\">Запрос отправлен. Дождитесь ответа пользователя.</div>");
         }
@@ -359,8 +359,8 @@ if($_SERVER['HTTP_X_REQUESTED_WITH'] == 'XMLHttpRequest' && $_SERVER["REQUEST_ME
                     . sqlesc('no') . ", " . PM_INBOX . ", 0, " . sqlesc('yes') .
                 ")"
             ) or sqlerr(__FILE__, (string)__LINE__);
-            if (isset($mcache)) {
-                $mcache->delete_value('messages_' . $id);
+            if (isset($redisCache)) {
+                $redisCache->delete('messages_' . $id, 'unread_msgs_user_' . $id);
             }
             die("<div class=\"success\">Пользователь удален из друзей.</div>");
         }

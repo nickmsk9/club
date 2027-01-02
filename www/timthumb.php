@@ -1,5 +1,5 @@
 <?php
-require_once __DIR__ . '/include/class/class.mcache.php';
+require_once __DIR__ . '/include/class/class.redis_cache.php';
 /**
  * TimThumb by Ben Gillbanks and Mark Maunder
  * Based on work done by Tim McDaniels and Darren Hoyt
@@ -156,7 +156,7 @@ class timthumb {
 	protected $myHost = "";
 	protected $isURL = false;
 	protected $cachefile = '';
-    private CACHE $redisCache;
+    private RedisCache $redisCache;
     private $cachedImage;
 	protected $errors = array();
 	protected $toDeletes = array();
@@ -194,7 +194,7 @@ class timthumb {
 		//On windows systems I'm assuming fileinode returns an empty string or a number that doesn't change. Check this.
 		$this->salt = @filemtime(__FILE__) . '-' . @fileinode(__FILE__);
 		$this->debug(3, "Salt is: " . $this->salt);
-        $this->redisCache = new CACHE();
+        $this->redisCache = new RedisCache();
         $this->cacheDirectory = sys_get_temp_dir();
 		$this->myHost = preg_replace('/^www\./i', '', $_SERVER['HTTP_HOST']);
 		$this->src = $this->param('src');
@@ -269,7 +269,7 @@ class timthumb {
 			//We include the mtime of the local file in case in changes on disk.
 			$this->cachefile = 'image:timthumb:' . $cachePrefix . md5($this->salt . $this->localImageMTime . $_SERVER ['QUERY_STRING'] . $this->fileCacheVersion) . FILE_CACHE_SUFFIX;
 		}
-        $this->cachedImage = $this->redisCache->get_value($this->cachefile);
+        $this->cachedImage = $this->redisCache->get($this->cachefile);
 		$this->debug(2, "Cache file is: " . $this->cachefile);
 
 		return;
@@ -719,7 +719,7 @@ class timthumb {
         unlink($tempfile);
         if (!$bytes) return $this->error("Image encoding failed.");
         $this->cachedImage = ['data' => $bytes, 'type' => $imgType, 'time' => time()];
-        $this->redisCache->cache_value($this->cachefile, $this->cachedImage, FILE_CACHE_MAX_FILE_AGE);
+        $this->redisCache->set($this->cachefile, $this->cachedImage, FILE_CACHE_MAX_FILE_AGE);
 		unset($canvas);
 		unset($image);
 		return true;
@@ -885,7 +885,7 @@ class timthumb {
 		$this->toDelete($tempfile);
 		#fetch file here
 		if(! $this->getURL($this->src, $tempfile)){
-			$this->redisCache->cache_value($this->cachefile, ['time' => time()], WAIT_BETWEEN_FETCH_ERRORS);
+			$this->redisCache->set($this->cachefile, ['time' => time()], WAIT_BETWEEN_FETCH_ERRORS);
 			$this->debug(3, "Error fetching URL: " . $this->lastURLError);
 			$this->error("Error reading the URL you specified from remote host." . $this->lastURLError);
 			return false;
@@ -894,7 +894,7 @@ class timthumb {
 		$mimeType = $this->getMimeType($tempfile);
 		if(! preg_match("/^image\/(?:jpg|jpeg|gif|png)$/i", $mimeType)){
 			$this->debug(3, "Remote file has invalid mime type: $mimeType");
-			$this->redisCache->cache_value($this->cachefile, ['time' => time()], WAIT_BETWEEN_FETCH_ERRORS);
+			$this->redisCache->set($this->cachefile, ['time' => time()], WAIT_BETWEEN_FETCH_ERRORS);
 			$this->error("The remote file is not a valid image.");
 			return false;
 		}

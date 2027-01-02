@@ -22,7 +22,7 @@ function chat_unavailable(): void
     exit('Чат временно недоступен.');
 }
 
-$redis = $mcache->connection();
+$redis = $redisCache->connection();
 if (!$redis) {
     chat_unavailable();
 }
@@ -126,10 +126,11 @@ try {
 // Генерация HTML-вывода
 $html = "<table border='0' width='100%' id='chatbox' style='word-wrap: break-word;'>\n";
 $rowNum = 0;
+$canDelete = get_user_class() >= UC_MODERATOR;
 
 foreach ($msg as $arr) {
     $del = '';
-    if (get_user_class() >= UC_MODERATOR) {
+    if ($canDelete) {
         $del = " <span class='delmess' id='{$arr['id']}' tid='{$arr['time']}' style='cursor:pointer;'><img src='pic/delc.png' title='Удалить сообщение' /></span>\n";
     }
 

@@ -5,14 +5,14 @@ loggedinorreturn();
 stdhead("Персонал");
 begin_main_frame();
 
-global $lang, $DEFAULTBASEURL, $mcache;
+global $lang, $DEFAULTBASEURL, $redisCache;
 
 // Инициализация массивов
 $staff_table = [];
 $col = [];
 
 // Кеш staff — 600 сек
-$res = $mcache->get_value('staff');
+$res = $redisCache->get('staff');
 if ($res === false) {
     $res = [];
     $sql = "SELECT id, username, last_access, avatar, class, donor, warned, enabled, gender, birthday
@@ -23,7 +23,7 @@ if ($res === false) {
     while ($row = mysqli_fetch_assoc($q)) {
         $res[] = $row;
     }
-    $mcache->cache_value('staff', $res, 600);
+    $redisCache->set('staff', $res, 600);
 }
 
 // Формируем таблицу

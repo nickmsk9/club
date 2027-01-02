@@ -32,7 +32,7 @@ function dbconn($autoclean = false, $lightmode = false): mysqli
 }
 
 function userlogin(bool $lightmode = false): void {
-    global $SITE_ONLINE, $default_language, $lang, $use_lang, $use_ipbans, $mcache, $mysqli;
+    global $SITE_ONLINE, $default_language, $lang, $use_lang, $use_ipbans, $redisCache, $mysqli;
 
     // Сбрасываем текущего пользователя
     unset($GLOBALS["CURUSER"]);
@@ -43,14 +43,14 @@ function userlogin(bool $lightmode = false): void {
 
     // Проверка IP-блокировок
     if ($use_ipbans && !$lightmode) {
-        $row = $mcache->get_value('bans');
+        $row = $redisCache->get('bans');
         if ($row === false) {
             $res = sql_query("SELECT first, last FROM bans");
             $cache = [];
             while ($ban_row = $res->fetch_assoc()) {
                 $cache[] = $ban_row;
             }
-            $mcache->cache_value('bans', $cache, rand(900, 2300));
+            $redisCache->set('bans', $cache, rand(900, 2300));
             $row = $cache;
         }
 
@@ -410,7 +410,7 @@ function current_theme(): string {
 }
 
 function stdhead($title = "", $msgalert = true, $all_title = false) {
-    global $CURUSER, $SITE_ONLINE, $SITENAME, $DEFAULTBASEURL, $SYSOP_TESTING, $ss_uri, $lang, $default_theme, $get_user_class, $mcache, $link;
+    global $CURUSER, $SITE_ONLINE, $SITENAME, $DEFAULTBASEURL, $SYSOP_TESTING, $ss_uri, $lang, $default_theme, $get_user_class, $redisCache, $link;
 
     // Если сайт выключен — прекращаем работу сразу
     if (!$SITE_ONLINE) {
@@ -449,22 +449,13 @@ function stdhead($title = "", $msgalert = true, $all_title = false) {
     // Проверяем наличие пользователя и кешируем количество непрочитанных сообщений
     $unread = 0;
     if (!empty($CURUSER['id'])) {
-        if ($mcache && method_exists($mcache, 'get_value') && method_exists($mcache, 'cache_value')) {
-            $cache_key = 'unread_msgs_user_' . $CURUSER['id'];
-            $unread = $mcache->get_value($cache_key);
-            if ($unread === false) {
-                $res = sql_query("SELECT COUNT(*) FROM messages WHERE receiver = " . (int)$CURUSER["id"] . " AND unread='yes' LIMIT 1");
-                if ($res) {
-                    $arr = mysqli_fetch_row($res);
-                    $unread = (int)$arr[0];
-                    $mcache->cache_value($cache_key, $unread, 30);
-                }
-            }
-        } else {
-            $res = sql_query("SELECT COUNT(*) FROM messages WHERE receiver = " . (int)$CURUSER["id"] . " AND unread='yes' LIMIT 1");
+        $cacheKey = 'unread_msgs_user_' . $CURUSER['id'];
+        $unread = $redisCache->get($cacheKey);
+        if ($unread === false) {
+            $res = sql_query("SELECT COUNT(*) FROM messages WHERE receiver = " . (int)$CURUSER['id'] . " AND unread='yes'");
             if ($res) {
-                $arr = mysqli_fetch_row($res);
-                $unread = (int)$arr[0];
+                $unread = (int)$res->fetch_row()[0];
+                $redisCache->set($cacheKey, $unread, 30);
             }
         }
     }
@@ -481,7 +472,7 @@ function stdhead($title = "", $msgalert = true, $all_title = false) {
 }
 
 function stdfoot() {
-    global $CURUSER, $ss_uri, $lang, $queries, $tstart, $query_stat, $querytime, $get_user_class, $mcache;
+    global $CURUSER, $ss_uri, $lang, $queries, $tstart, $query_stat, $querytime, $get_user_class, $redisCache;
 
     require_once("themes/" . $ss_uri . "/template.php");
     if (empty($CURUSER['id'])) {
@@ -598,9 +589,9 @@ function loggedinorreturn($nowarn = false) {
 }
 
 function deletetorrent($id) {
-	global $torrent_dir, $mcache;
+	global $torrent_dir, $redisCache;
 
-	$mcache->delete_value("torrent_" . $id);
+	$redisCache->delete("torrent_" . $id);
 	sql_query("DELETE FROM torrents WHERE id = $id");
 	forgetReleaseBlocks();
 	sql_query("DELETE FROM snatched WHERE torrent = $id");
@@ -1055,29 +1046,39 @@ function karma($karma) {
 }
 
 
+function tableSortQuery(): string
+{
+    $params = $_GET;
+    unset($params['sort'], $params['type']);
+    $query = http_build_query($params, '', '&', PHP_QUERY_RFC3986);
+    return $query === '' ? '' : $query . '&';
+}
+
+function tableSortDirections(): array
+{
+    $active = ($_GET['type'] ?? '') === 'desc' ? ($_GET['sort'] ?? '') : '';
+    return array_map(static fn($column) => $active === $column ? 'asc' : 'desc',
+        ['3', '4', '5', '7', '8', '9', '10']);
+}
+
 function cat_name($id, $name = false)
 {
-    global $mcache, $pic_base_url;
+    global $redisCache, $pic_base_url;
 
-    $cacheKey = 'cats_' . (int)$id;
-    $row = false;
-
-    if ($mcache && method_exists($mcache, 'get_value')) {
-        $row = $mcache->get_value($cacheKey);
-    }
-
-    if ($row === false) {
-        $res = sql_query("SELECT * FROM categories WHERE id = " . (int)$id) or sqlerr(__FILE__, __LINE__);
-        $row = mysqli_fetch_assoc($res);
-        if (is_array($row)) {
-            if ($mcache && method_exists($mcache, 'cache_value')) {
-                $mcache->cache_value($cacheKey, $row, 3600);
-            }
-        } else {
-            // Если категории нет — возврат пустой строки или "Неизвестно"
-            return $name ? "Неизвестно" : "";
+    static $categories = [];
+    $id = (int)$id;
+    if (!array_key_exists($id, $categories)) {
+        $key = 'cats_' . $id;
+        $row = $redisCache->get($key);
+        if ($row === false) {
+            $res = sql_query("SELECT name, image FROM categories WHERE id = $id") or sqlerr(__FILE__, __LINE__);
+            $row = mysqli_fetch_assoc($res);
+            if ($row) $redisCache->set($key, $row, 3600);
         }
+        $categories[$id] = $row;
     }
+    $row = $categories[$id];
+    if (!$row) return $name ? 'Неизвестно' : '';
 
     if ($name == false) {
         return "<img border=\"0\" src=\"" . htmlspecialchars($pic_base_url) . "/cats/" . htmlspecialchars($row["image"]) . "\" alt=\"" . htmlspecialchars($row["name"]) . "\" />";
@@ -1120,21 +1121,8 @@ function rus2translit($string) {
     return strtr($string, $converter);
 }
 function friendly_title($str) {
-//global $mcache;
-//$url = md5($str);
-//$mem_url = $mcache->get_value('url_'.$url);
-//if ($mem_url === false) {
- // переводим в транслит
-    $str = rus2translit($str);
-    // в нижний регистр
-    $str = strtolower($str);
-    // заменям все ненужное нам на "-"
-    $str = preg_replace('~[^-a-z0-9_]+~', '_', $str);
-    // удаляем начальные и конечные '-'
-    $str = trim($str, "_");
-	//$mcache->cache_value('url_'.$url, $str, rand(2800 , 6000 )); } 
-	//else  $str = $mem_url;
-    return $str;
+    $slug = strtolower(rus2translit($str));
+    return trim(preg_replace('~[^-a-z0-9_]+~', '_', $slug), '_');
 }
 
 function prof_guest($uid, $profid, $time){

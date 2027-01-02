@@ -1,6 +1,6 @@
 <?php
 require_once 'include/bittorrent.php';
-global $mcache, $mysqli;
+global $redisCache, $mysqli;
 dbconn();
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
@@ -93,7 +93,7 @@ if (isset($_GET['id'], $_GET['secret'])) {
     if ($id <= 0) {
         stderr($tracker_lang['error'], 'Ошибка данных id. Свяжитесь с администратором относительно этой ошибки.');
     }
-    $mcache->delete_value("users_{$id}");
+    $redisCache->delete("users_{$id}");
 
     $res2 = sql_query(
         "SELECT username, email, passhash, editsecret 

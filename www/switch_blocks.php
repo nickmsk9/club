@@ -25,7 +25,7 @@ if (!$block || !canViewBlock($block) || ($block['allow_hide'] !== 'yes' && get_u
 }
 
 try {
-    $redis = $mcache->connection();
+    $redis = $redisCache->connection();
     if (!$redis) {
         http_response_code(503);
         exit;

@@ -1,7 +1,7 @@
 <?php
 require_once("include/bittorrent.php");
 include("include/class/jsend.class.php");
-global $gzip,$mcache,$CURUSER,$dbconn;;
+global $gzip,$redisCache,$CURUSER,$dbconn;;
 dbconn();
 gzip();
 $jSEND = new jSEND(); 
@@ -78,12 +78,17 @@ echo("<table border=\"0\" width=\"100%\" id=\"chatbox\" style=\"word-wrap: break
 </script>
 <?php
 
-$res = sql_query("SELECT * FROM shoutbox ORDER BY date DESC LIMIT 25") or sqlerr(__FILE__, __LINE__);
-				while ($arr = mysqli_fetch_array($res))
- {
- 
- 
-if (get_user_class() >= UC_MODERATOR)
+$res = sql_query("SELECT id, userid, username, gender, date, text FROM shoutbox ORDER BY date DESC LIMIT 25") or sqlerr(__FILE__, __LINE__);
+$messages = $res->fetch_all(MYSQLI_ASSOC);
+$texts = [];
+foreach ($messages as $message) {
+    $texts['shout:' . $message['id'] . ':' . $message['date']] = $message['text'];
+}
+$texts = $redisCache->rememberMany($texts, 'format_comment', 600);
+$viewerClass = get_user_class();
+foreach ($messages as $arr) {
+    $del = $profile = '';
+    if ($viewerClass >= UC_MODERATOR)
 $del = " <span class=\"delmess\" id=\"" . $arr['date'] . "\" style=\"cursor:pointer;\"><img src=\"pic/delc.png\" title=\"Удалить сообщение\" /></span>\n";
 if($arr['gender'] == 1)
 $profile = "<span><a href=\"user/id".$arr['userid']."\"><img src=\"pic/chatm.png\" border=\"0px\" title=\"Посмотреть профиль\" /></a></span>\n";
@@ -94,16 +99,8 @@ $priv = "<span onclick=\"parent.document.shbox.text.focus();parent.document.shbo
 $name = "<a style=\"cursor: pointer;\" onClick=\"parent.document.shbox.text.focus();parent.document.shbox.text.value='[b]".$arr["username"]."[/b]: '+parent.document.shbox.text.value;return false;\">".get_user_class_color($arr["class"], $arr["username"]) .get_user_icons_chat($arr)."</a>";
 $datum = gmdate("H:i:s",$arr["date"] + ($CURUSER["timezone"] + $CURUSER['dst']) * 60);
 		
-		$id = $arr["date"];
-		$uid = $arr["userid"];
-		
-		if(false === ($atext = $mcache->get_value('shout'.$id.$uid)))
-		{
-		$atext = format_comment($arr["text"]);
-		$mcache->cache_value('shout'.$id.$uid, $atext, 600);
-		}
-		$arr['text'] = $atext;
-		
+		$arr['text'] = $texts['shout:' . $arr['id'] . ':' . $arr['date']];
+
 if (strpos($arr["text"], "privat($CURUSER[username])") !== false) {
 $variabila = "privat($CURUSER[username])";
 $nume = substr($variabila, 7);
@@ -114,7 +111,7 @@ $arr["text"] = preg_replace("/privat\(([^()<>\s]+?)\)/i","<b style='color: #0000
 echo("<tr><td>\n<span class=\"date\">[" . $datum . "]</span>$del$profile$priv$name : ".$arr["text"]."\n</td></tr>\n");
 }
 } else
-if ((($CURUSER["id"] == "".$arr["userid"]."") OR (get_user_class() >= UC_ADMINISTRATOR)) AND (get_user_class() >= $arr["class"]) AND (strpos($arr["text"], "privat(") !== false)) {
+if ((($CURUSER["id"] == "".$arr["userid"]."") OR ($viewerClass >= UC_ADMINISTRATOR)) AND (get_user_class() >= $arr["class"]) AND (strpos($arr["text"], "privat(") !== false)) {
 $arr["text"] = preg_replace("/privat\(([^()<>\s]+?)\)/i","<b style='color: red; background:white'>\\1</b>", $arr["text"]);
 echo("<tr><td><span class=\"date\">[" . $datum . "]</span>$del$profile$priv$name : <span style=\"background-color:#a4fdfe\">".$arr["text"]."</span></td></tr>\n");
  } elseif (strpos($arr["text"], "privat(") !== false) 

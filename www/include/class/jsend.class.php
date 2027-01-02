@@ -8,13 +8,13 @@ class jSEND
     public function getData($s)
     {
         // Разделение строки на две части, если есть символ ==
-        [$s1, $s2] = explode('==', $s) + [null, null];
+        if (!is_string($s) || $s === '') return '';
+        [$s1, $s2] = explode('==', $s, 2) + [null, null];
 
         $tmp1 = self::decompressLZW(self::decodeBinary(self::decode847($s1)));
         $tmp2 = $s2 ? self::decompressLZW(self::decodeBinary(self::decode847($s2))) : '';
 
-        $data = '';
-        $unicodeMap = [
+        static $unicodeMap = [
             128 => 8364, 130 => 8218, 131 => 402, 132 => 8222, 133 => 8230, 134 => 8224,
             135 => 8225, 136 => 710, 137 => 8240, 138 => 352, 139 => 8249, 140 => 338,
             142 => 381, 145 => 8216, 146 => 8217, 147 => 8220, 148 => 8221, 149 => 8226,
@@ -22,32 +22,25 @@ class jSEND
             156 => 339, 158 => 382, 159 => 376
         ];
 
-        if (!empty($tmp2)) {
-            for ($i = 0, $len = strlen($tmp1); $i < $len; $i++) {
-                $char1 = $tmp1[$i] ?? '';
-                $char2 = $tmp2[$i] ?? '';
-
-                $ord2 = ord($char2);
-                $ord1 = ord($char1);
-
-                if ($ord2 !== 224) {
-                    $data .= self::unichr($ord1 + 256 * $ord2);
-                } else {
-                    $data .= ($ord1 > 127) ? mb_convert_encoding($char1, 'UTF-8', 'ISO-8859-1') : $char1;
-                }
+        if ($tmp2 !== '') {
+            if (strlen($tmp1) !== strlen($tmp2)) return '';
+            // jSEND передаёт два потока байтов UTF-16. 224 обозначает нулевой старший байт.
+            $bytes = '';
+            for ($i = 0, $len = strlen($tmp1); $i < $len; ++$i) {
+                $bytes .= $tmp1[$i] . ($tmp2[$i] === "\xe0" ? "\0" : $tmp2[$i]);
             }
+            $data = mb_convert_encoding($bytes, 'UTF-8', 'UTF-16LE');
         } else {
             $data = mb_convert_encoding($tmp1, 'UTF-8', 'ISO-8859-1');
         }
 
-        // Замена ANSI символов (128-159) на корректные юникодные символы
-       foreach ($unicodeMap as $k => $v) {
-    $search = mb_convert_encoding('&#' . $k . ';', 'UTF-8', 'HTML-ENTITIES');
-    $replace = self::unichr($v);
-    $data = str_replace($search, $replace, $data);
-}
-
-        return substr($data, 1); // удаляем лишний первый байт
+        static $replacements = [];
+        if (!$replacements) {
+            foreach ($unicodeMap as $from => $to) {
+                $replacements[mb_chr($from, 'UTF-8')] = mb_chr($to, 'UTF-8');
+            }
+        }
+        return strtr(substr($data, 1), $replacements);
     }
 
     /**
@@ -123,7 +116,8 @@ class jSEND
         $prevWord = '';
 
         foreach ($codes as $index => $code) {
-            $entry = $dict[$code] ?? ($prevWord . $prevWord[0] ?? '');
+            if ($code > count($dict) || ($code === count($dict) && $prevWord === '')) return '';
+            $entry = $dict[$code] ?? ($prevWord . $prevWord[0]);
 
             $output .= $entry;
 
@@ -135,28 +129,5 @@ class jSEND
         }
 
         return $output;
-    }
-
-    /**
-     * Юникод-символ по числовому коду
-     */
-    private static function unichr($code)
-    {
-        if ($code <= 0x7F) {
-            return chr($code);
-        } elseif ($code <= 0x7FF) {
-            return chr(0xC0 | ($code >> 6)) . chr(0x80 | ($code & 0x3F));
-        } elseif ($code <= 0xFFFF) {
-            return chr(0xE0 | ($code >> 12)) .
-                   chr(0x80 | (($code >> 6) & 0x3F)) .
-                   chr(0x80 | ($code & 0x3F));
-        } elseif ($code <= 0x10FFFF) {
-            return chr(0xF0 | ($code >> 18)) .
-                   chr(0x80 | (($code >> 12) & 0x3F)) .
-                   chr(0x80 | (($code >> 6) & 0x3F)) .
-                   chr(0x80 | ($code & 0x3F));
-        }
-
-        return ''; // недопустимое значение
     }
 }

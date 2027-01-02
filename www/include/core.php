@@ -22,10 +22,10 @@ require_once __DIR__ . '/class/class.timeago.php';
 require_once __DIR__ . '/class/class.subscribetable.php';
 require_once __DIR__ . '/class/class.commentable.php';
 require_once __DIR__ . '/class/class.commentable_ajax.php';
-require_once __DIR__ . '/class/class.mcache.php';
+require_once __DIR__ . '/class/class.redis_cache.php';
 
 // Инициализация кеша
-$mcache = new CACHE();
+$redisCache = new RedisCache();
 
 // === КОНСТАНТЫ СИСТЕМЫ ===
 define("BETA", 0); // Режим beta

@@ -1,6 +1,6 @@
 <?php
 require_once("include/bittorrent.php");
-global $mcache;
+global $redisCache;
 dbconn();
 loggedinorreturn();
 
@@ -19,7 +19,7 @@ $row = mysqli_fetch_assoc($res);
 
 if ($row["modded"] == "yes")
     die("Раздача уже проверена");
-$mcache->delete_value('torrent_'.$torrent);
+$redisCache->delete('torrent_'.$torrent);
 sql_query("UPDATE torrents SET modded = 'yes', modby = ".sqlesc($CURUSER["id"]).", modname = ".sqlesc($CURUSER["username"]).", modtime = '" . get_date_time() . "', added = ".sqlesc(time())." WHERE id = ".sqlesc($torrent)) or sqlerr(__FILE__,__LINE__);
 forgetReleaseBlocks();
 sql_query("UPDATE users SET moderated = moderated + 1 WHERE id = ".sqlesc($CURUSER["id"])) or sqlerr(__FILE__,__LINE__);

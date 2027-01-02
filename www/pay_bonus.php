@@ -3,9 +3,9 @@ require "include/bittorrent.php";
 dbconn(false);
 loggedinorreturn();
 
-global $mcache, $CURUSER;
+global $redisCache, $CURUSER;
 $userid = is_array($CURUSER['id']) ? 0 : (int)$CURUSER['id'];
-$mcache->delete_value('users_' . $userid);
+$redisCache->delete('users_' . $userid);
 
 if ($_SERVER["REQUEST_METHOD"] == "POST") {
     header("Content-Type: text/html; charset=" . $lang['language_charset']);

@@ -1,6 +1,6 @@
 <?php
 // Глобальные переменные
-global $mcache;
+global $redisCache;
 
 // Защита от прямого доступа
 if (!defined('UC_SYSOP')) {
@@ -29,8 +29,8 @@ $seconds = substr($seconds, 0, 8);
 // Вывод отладочной информации для SYSOP
 if (get_user_class() == UC_SYSOP) {
     echo "<center>" . sprintf($lang["page_generated"], $seconds, $queries, $percentphp, $percentsql)
-        . " | Из кеша - " . $mcache->getCacheReadTimes()
-        . " | В кеш - " . $mcache->getCacheWriteTimes()
+        . " | Из кеша - " . $redisCache->getCacheReadTimes()
+        . " | В кеш - " . $redisCache->getCacheWriteTimes()
         . " | Память - " . mksize(memory_get_usage())
         . " | PHP: " . phpversion() . "</center>";
 }
@@ -71,11 +71,11 @@ if (get_user_class() == UC_SYSOP && DEBUG_MODE) {
         echo "<br />";
     }
 
-    foreach ($mcache->getKeyHits('read') as $keyName => $hits) {
+    foreach ($redisCache->getKeyHits('read') as $keyName => $hits) {
         echo "<div><font color=\"green\">R: " . htmlspecialchars($keyName) . " : $hits</font></div>";
     }
 
-    foreach ($mcache->getKeyHits('write') as $keyName => $hits) {
+    foreach ($redisCache->getKeyHits('write') as $keyName => $hits) {
         echo "<div><font color=\"blue\">W: " . htmlspecialchars($keyName) . " : $hits</font></div>";
     }
 

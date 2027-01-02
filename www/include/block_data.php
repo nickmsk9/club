@@ -6,16 +6,16 @@ if (!defined('IN_TRACKER')) {
 // В Redis храним данные, а права, оформление и ссылки применяем при каждом выводе.
 function blockCached(string $key, int $ttl, callable $load)
 {
-    global $mcache;
+    global $redisCache;
     $key = 'blocks:' . $key;
     if (($_GET['no_cache'] ?? '') != 1) {
-        $value = $mcache->get_value($key);
+        $value = $redisCache->get($key);
         if ($value !== false) {
             return $value;
         }
     }
     $value = $load();
-    $mcache->cache_value($key, $value, $ttl);
+    $redisCache->set($key, $value, $ttl);
     return $value;
 }
 
@@ -29,24 +29,22 @@ function blockRows(string $key, int $ttl, string $sql): array
 
 function forgetBlocks(string ...$keys): void
 {
-    global $mcache;
-    foreach ($keys as $key) {
-        $mcache->delete_value('blocks:' . $key);
-    }
+    global $redisCache;
+    $redisCache->delete(...array_map(static fn($key) => 'blocks:' . $key, $keys));
 }
 
 function forgetReleaseBlocks(): void
 {
-    global $mcache;
+    global $redisCache;
     // Одна смена версии сбрасывает все страницы без перебора ключей Redis.
-    $mcache->cache_value('blocks:release-version', bin2hex(random_bytes(8)), 86400);
+    $redisCache->set('blocks:release-version', bin2hex(random_bytes(8)), 86400);
     forgetBlocks('pending', 'help', 'topten', 'top:owners', 'stats', 'tags');
 }
 
 function homeReleases(int $page = 0): array
 {
-    global $mcache;
-    $version = $mcache->get_value('blocks:release-version') ?: 'initial';
+    global $redisCache;
+    $version = $redisCache->get('blocks:release-version') ?: 'initial';
     $key = "releases:$version";
     $count = (int)blockRows("$key:count", 30, "SELECT COUNT(*) AS n FROM torrents WHERE " . HOME_RELEASE_FILTER)[0]['n'];
     $page = max(0, min($page, intdiv(max(0, $count - 1), 7)));
@@ -80,7 +78,7 @@ function blockVisitorsToday(): array
 
 function blockGuestCount(): int
 {
-    global $mcache, $CURUSER;
+    global $redisCache, $CURUSER;
     static $count;
     if (isset($count)) {
         return $count;
@@ -88,7 +86,7 @@ function blockGuestCount(): int
     $now = time();
     $ip = $_SERVER['REMOTE_ADDR'] ?? '';
     $guest = empty($CURUSER['id']) && filter_var($ip, FILTER_VALIDATE_IP);
-    $redis = $mcache->connection();
+    $redis = $redisCache->connection();
     if ($redis) {
         try {
             $key = 'blocks:guests';
@@ -147,7 +145,7 @@ function blockCookieName(): string
 
 function hiddenBlockIds(): array
 {
-    global $mcache;
+    global $redisCache;
     static $hidden = [];
     $name = blockCookieName();
     if (isset($hidden[$name])) {
@@ -176,7 +174,7 @@ function hiddenBlockIds(): array
     }
 
     $key = blockPreferenceKey();
-    if ($key && ($redis = $mcache->connection())) {
+    if ($key && ($redis = $redisCache->connection())) {
         try {
             foreach ($redis->hGetAll($key) ?: [] as $id => $value) {
                 $states[(int)$id] = (bool)$value;

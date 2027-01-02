@@ -161,7 +161,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($ajax || ($_POST['do'] ?? '') === 
                 exit('Добавление комментариев запрещено.');
             }
 		
-global $mcache;
+global $redisCache;
         if (!trim($_POST['text'] ?? '')) { http_response_code(422); exit('Введите текст комментария.'); }
         if (!mysqli_num_rows(sql_query("SELECT bid FROM blogs WHERE bid=$blogid AND comment='yes'"))) {
             http_response_code(403); exit('Комментарии недоступны.');
@@ -190,7 +190,7 @@ global $mcache;
 			 	$subject = sqlesc("Новый комментарий");
 	$msg = sqlesc("Для записи в Вашем блоге - [url=blog.php?bid=$blogid]".$name."[/url] добавился новый комментарий от пользователя ".$CURUSER["username"]."");
 	sql_query("INSERT INTO messages (sender, receiver, added, msg, poster, subject, spam) SELECT 0, uid, ".sqlesc(date('Y-m-d H:i:s'))." , $msg, 0, $subject, 0 FROM blogs WHERE bid = $blogid AND uid != $CURUSER[id]") or sqlerr(__FILE__,__LINE__);
-		$mcache->delete_value('messages_'.$uid);
+		$redisCache->delete('messages_' . $uid, 'unread_msgs_user_' . $uid);
         if (!$ajax) { header("Location: /blog.php?bid=$blogid#comm$ID", true, 303); exit; }
 
 			 	

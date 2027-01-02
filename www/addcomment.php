@@ -1,6 +1,6 @@
 <?php
 require_once 'include/bittorrent.php';
-GLOBAL  $CURUSER , $lang ,$guest_download , $mcache,$new_ann;
+GLOBAL  $CURUSER , $lang ,$guest_download , $redisCache,$new_ann;
 
 dbconn();
 header("Content-Type: text/html; charset=".$lang['language_charset']);
@@ -14,7 +14,7 @@ if($_SERVER['HTTP_X_REQUESTED_WITH'] == 'XMLHttpRequest')
 	$do = ( isset($_REQUEST['do']) ? strip_tags(htmlspecialchars_uni($_REQUEST['do'])) : '' );
 	$commentid = (isset($_REQUEST['cid']) && is_numeric($_REQUEST['cid']) ? intval($_REQUEST['cid']) : 0 );
 	$torrentid = (isset($_REQUEST['tid']) && is_numeric($_REQUEST['tid']) ? intval($_REQUEST['tid']) : 0 );
-	$mcache->delete_value('comment_count'.$torrentid);
+	$redisCache->delete('comment_count'.$torrentid);
 	switch($do)
 	{
 /*
@@ -27,7 +27,7 @@ if($_SERVER['HTTP_X_REQUESTED_WITH'] == 'XMLHttpRequest')
 		case 'edit_comment' :
 		  // Если id комментария и id торрента не равны 0, тогда продолжаем
 		  if($commentid != 0 && $torrentid != 0) {
-		  $mcache->delete_value('comment'.$commentid);
+		  $redisCache->delete('comment'.$commentid);
 			  // Выбираем из таблиц comments и users необходимые данные
 			  $sql = "SELECT comments.id AS post_id, comments.torrent, comments.user AS author_id, comments.text, users.class FROM comments LEFT JOIN users ON users.id = comments.user WHERE comments.id = $commentid AND comments.torrent = $torrentid LIMIT 1";
 			  $res = sql_query($sql) or sqlerr(__FILE__,__LINE__);
@@ -60,7 +60,7 @@ if($_SERVER['HTTP_X_REQUESTED_WITH'] == 'XMLHttpRequest')
 		  // Проверяем чтобы текст не был пустым, так же проверяем чтобы id комментария и
 		  // id торрента не были равны нулю
 		  if(!empty($text) && $text != '' && $commentid != 0 && $torrentid != 0) {
-		  $mcache->delete_value('comment'.$commentid);
+		  $redisCache->delete('comment'.$commentid);
 			  // Подгатавливаем запрос, который извлечет из базы нужный нам текст комментария
 			  // он будет записан в ячейку таблицы с оригинальным текстом комментария т.е. еще
 			  // не отредактированным
@@ -158,7 +158,7 @@ if($_SERVER['HTTP_X_REQUESTED_WITH'] == 'XMLHttpRequest')
                 exit('Добавление комментариев запрещено.');
             }
 		
-global $mcache;
+global $redisCache;
 
 		
 		  // Получаем текст комментария и преобразеум в нужную кодировку
@@ -184,7 +184,7 @@ global $mcache;
 	$msg = sqlesc("Для торрента [url=details/id$torrentid&viewcomm=$ID#comm$ID]".$name."[/url] добавился новый комментарий.");
 	sql_query("INSERT INTO messages (sender, receiver, added, msg, poster, subject) SELECT 0, owner, ".sqlesc(get_date_time()).", $msg, 0, $subject FROM torrents WHERE id = $torrentid AND checkcomm = 'yes' AND owner != $CURUSER[id]") or sqlerr(__FILE__,__LINE__);
 	$msg2 = "Для торрента <a href='".$DEFAULTBASEURL."/details/id$torrentid&viewcomm=$ID#comm$ID'>".$name."</a> добавился новый комментарий.";
-	$mcache->delete_value('messages_'.$owner);
+	$redisCache->delete('messages_' . $owner, 'unread_msgs_user_' . $owner);
 
 			 	
 			 // Если успешно добавлен
@@ -343,7 +343,7 @@ global $mcache;
 		
 		case 'view_original' :
 		   if($torrentid != 0 && $commentid != 0) {
-				$mcache->delete_value('comment'.$commentid);
+				$redisCache->delete('comment'.$commentid);
 			   $sql = "SELECT text,ori_text FROM comments WHERE id = $commentid AND torrent = $torrentid";
 			   $res = sql_query( $sql ) or sqlerr(__FILE__,__LINE__);
 		       if($res && mysqli_num_rows($res) > 0) {
@@ -369,7 +369,7 @@ global $mcache;
 		
 		case 'recover_original' :
            if($commentid != 0 && $torrentid != 0) {
-			   $mcache->delete_value('comment'.$commentid);
+			   $redisCache->delete('comment'.$commentid);
 			   $sql = "SELECT ori_text FROM comments WHERE id = $commentid AND torrent = $torrentid";
 			   $res = sql_query( $sql ) or sqlerr(__FILE__,__LINE__);
 			  if($res && mysqli_num_rows($res) > 0) {

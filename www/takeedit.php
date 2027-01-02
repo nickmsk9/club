@@ -3,7 +3,7 @@ if ($_SERVER['REQUEST_METHOD'] != 'POST') die("Direct access to this file not al
 
 require_once("include/tracker_files.php");
 require_once("include/bittorrent.php");
-global $mcache, $mysqli, $max_torrent_size, $DEFAULTBASEURL, $SITENAME, $CURUSER;
+global $redisCache, $mysqli, $max_torrent_size, $DEFAULTBASEURL, $SITENAME, $CURUSER;
 
 function bark($msg) {
     stderr("Ошибка", $msg);
@@ -145,8 +145,7 @@ try {
     bark($e->getCode() === 1062 ? 'Такая раздача уже существует' : 'Не удалось обновить раздачу');
 }
 
-$mcache->delete_value('torrent_' . $id);
-$mcache->delete_value('torrent_desc' . $id);
+$redisCache->delete('torrent_' . $id, 'torrent_desc' . $id);
 forgetReleaseBlocks();
 
 write_log("Торрент '" . htmlspecialchars($name) . "' был отредактирован пользователем " . htmlspecialchars($CURUSER['username']), "f99c57", "torrent");

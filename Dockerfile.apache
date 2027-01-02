@@ -1,6 +1,6 @@
 FROM nick-php:full
 RUN rm -f /usr/local/etc/php/conf.d/docker-php-ext-memcached.ini \
-    && pecl uninstall memcached \
+    && if pecl list | grep -q "^memcached "; then pecl uninstall memcached; fi \
     && php -r 'exit(extension_loaded("redis") && !extension_loaded("memcached") ? 0 : 1);'
 
 RUN a2enmod remoteip \

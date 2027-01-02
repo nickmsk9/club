@@ -5,7 +5,7 @@ require_once __DIR__.'/include/tracker_protocol.php';
 dbconn();
 loggedinorreturn();
 parked();
-global $mysqli, $mcache;
+global $mysqli, $redisCache;
 
 // Установка заголовка контента
 header ("Content-Type: text/html; charset=" . (isset($lang['language_charset']) ? $lang['language_charset'] : 'utf-8'));

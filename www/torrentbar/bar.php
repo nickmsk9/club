@@ -71,10 +71,10 @@ if ($id === false) {
     exit;
 }
 
-require_once dirname(__DIR__) . '/include/class/class.mcache.php';
-$cache = new CACHE();
+require_once dirname(__DIR__) . '/include/class/class.redis_cache.php';
+$cache = new RedisCache();
 $key = 'torrentbar:v2:' . $id;
-$png = $cache->get_value($key);
+$png = $cache->get($key);
 if ($png === false) {
     require dirname(__DIR__) . '/include/secrets.php';
     $user = $mysqli->execute_query('SELECT uploaded, downloaded FROM users WHERE id=?', [$id])->fetch_assoc();
@@ -83,7 +83,7 @@ if ($png === false) {
         exit;
     }
     $png = renderBar((float)$user['uploaded'], (float)$user['downloaded']);
-    $cache->cache_value($key, $png, 300);
+    $cache->set($key, $png, 300);
 }
 
 $etag = '"' . hash('sha256', $png) . '"';

@@ -2,7 +2,7 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/tracker_protocol.php';
-require_once __DIR__ . '/class/class.mcache.php';
+require_once __DIR__ . '/class/class.redis_cache.php';
 
 function trackerQuery(mysqli $db, string $sql, array $params = []): ?mysqli_result
 {
@@ -62,7 +62,7 @@ function trackerLimit(array $user): int
 }
 
 // Both address families share a single high-water mark per client.
-function trackerAnnounce(mysqli $db, CACHE $cache, string $key, string $ip, array $q, int $interval): string
+function trackerAnnounce(mysqli $db, RedisCache $cache, string $key, string $ip, array $q, int $interval): string
 {
     $db->begin_transaction();
     try {
@@ -169,8 +169,7 @@ function trackerAnnounce(mysqli $db, CACHE $cache, string $key, string $ip, arra
     $cacheKey = "tracker:peers:$id:".bin2hex($q['info_hash']);
     if (!$peer || $stop || $seed !== $peer['seeder'] || $peer[$v6 ? 'ipv6' : 'ip'] !== $ip
         || $peer[$v6 ? 'port6' : 'port'] !== $q['port']) {
-        $cache->delete_value($cacheKey);
-        $cache->delete_value($cacheKey.':leech');
+        $cache->delete($cacheKey, $cacheKey.':leech');
     }
     if ($q['numwant']) {
         $filter = '';
@@ -178,12 +177,12 @@ function trackerAnnounce(mysqli $db, CACHE $cache, string $key, string $ip, arra
             $filter = " AND seeder='no'";
             $cacheKey .= ':leech';
         }
-        $rows = $cache->get_value($cacheKey);
+        $rows = $cache->get($cacheKey);
         if (!is_array($rows)) {
             $rows = trackerQuery($db, 'SELECT userid,peer_id,ip,ipv6,port,port6,seen4,seen6,seeder
                 FROM peers WHERE torrent=? AND last_action>=?'.$filter.' ORDER BY last_action DESC LIMIT 500',
                 [$id,$cutoff])->fetch_all(MYSQLI_ASSOC);
-            $cache->cache_value($cacheKey, $rows, 15);
+            $cache->set($cacheKey, $rows, 15);
         }
         shuffle($rows);
     }

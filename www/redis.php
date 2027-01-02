@@ -11,7 +11,7 @@ stdhead('Redis');
 begin_main_frame();
 begin_frame('Redis');
 try {
-    $info = $mcache->connection()?->info();
+    $info = $redisCache->connection()?->info();
 } catch (RedisException $e) {
     $info = false;
 }

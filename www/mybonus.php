@@ -2,11 +2,11 @@
 require "include/bittorrent.php";
 dbconn(false);
 loggedinorreturn();
-global $mcache, $CURUSER;
+global $redisCache, $CURUSER;
 
 
 // Удаляем кэш пользователя, если объект успешно создан
-$mcache->delete_value('users_' . $CURUSER['id']);
+$redisCache->delete('users_' . $CURUSER['id']);
 if ($_SERVER["REQUEST_METHOD"] == "POST") {
 	header("Content-Type: text/html; charset=".$lang['language_charset']);
 	if (empty($_POST["id"])) {

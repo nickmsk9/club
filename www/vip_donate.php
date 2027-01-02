@@ -3,11 +3,11 @@ require "include/bittorrent.php";
 dbconn(false);
 
 loggedinorreturn();
-global $mcache, $CURUSER;
+global $redisCache, $CURUSER;
 
 $userid = isset($CURUSER['id']) && !is_array($CURUSER['id']) ? (int)$CURUSER['id'] : 0;
 if ($userid > 0) {
-    $mcache->delete_value('users_' . $userid);
+    $redisCache->delete('users_' . $userid);
 }
 
 $content = '';

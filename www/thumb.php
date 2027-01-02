@@ -1,5 +1,5 @@
 <?php
-require_once __DIR__ . '/include/class/class.mcache.php';
+require_once __DIR__ . '/include/class/class.redis_cache.php';
 /* 
 	thumb.php v1.1
 	______________________________________________________________________ 
@@ -105,9 +105,9 @@ $filename=rtrim($filename);
 $filename=str_replace("//","/",$filename);
 $fileextension=substr($filename, strrpos ($filename, ".") + 1);
 
-$cache = new CACHE();
+$cache = new RedisCache();
 $key = 'image:thumb:' . hash('sha256', serialize([$filename, @filemtime($filename), $_GET['tag'] ?? '', $thumb_size, $thumb_size_x, $thumb_size_y, $quality]));
-if (empty($_GET['nocache']) && ($entry = $cache->get_value($key))) {
+if (empty($_GET['nocache']) && ($entry = $cache->get($key))) {
     header('Content-Type: image/' . $entry['type']);
     echo $entry['data'];
     exit;
@@ -245,7 +245,7 @@ $data = ob_get_clean();
 header('Content-Type: image/' . $type);
 header('Content-Disposition: inline; filename=' . md5($key) . '.' . $type);
 if ($data !== '') {
-    $cache->cache_value($key, ['type' => $type, 'data' => $data], 86400);
+    $cache->set($key, ['type' => $type, 'data' => $data], 86400);
 }
 echo $data;
 

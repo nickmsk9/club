@@ -1,6 +1,6 @@
 <?php
 include('include/bittorrent.php');
-global $show_news, $mcache, $mysqli;
+global $show_news, $redisCache, $mysqli;
 
 // Подключение к БД и включение gzip
 dbconn();
@@ -11,9 +11,9 @@ $newsid = isset($_GET["newsid"]) ? (int)$_GET["newsid"] : 0;
 
 
 // Пытаемся получить новость из Redis
-$mem_get_news = $mcache->get_value('news_' . $newsid);
+$cachedNews = $redisCache->get('news_' . $newsid);
 
-if ($mem_get_news === false) {
+if ($cachedNews === false) {
     // Если нет в кэше — берём из БД
     global $mysqli;
     $stmt = $mysqli->prepare("SELECT id, subject, body, added FROM news WHERE id = ?");
@@ -28,9 +28,9 @@ if ($mem_get_news === false) {
     }
 
     // Сохраняем в кэш на 1 час
-    $mcache->cache_value('news_' . $newsid, $arr, 3600);
+    $redisCache->set('news_' . $newsid, $arr, 3600);
 } else {
-    $arr = $mem_get_news;
+    $arr = $cachedNews;
 }
 
 // Подготовка данных к отображению

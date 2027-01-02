@@ -15,6 +15,8 @@ function subscriptionButton(int $torrentId, bool $subscribed): void
 
 function subscribetable(mysqli_result $rows, int $sort, string $direction): void
 {
+    $_SESSION['subscription_token'] ??= bin2hex(random_bytes(32));
+    $moderator = get_user_class() >= UC_MODERATOR;
     $headers = [3 => 'Комментарии', 5 => 'Размер', 7 => 'Сиды', 8 => 'Пиры', 9 => 'Автор'];
     ?>
     <form method="post" action="/sub.php">
@@ -37,7 +39,7 @@ function subscribetable(mysqli_result $rows, int $sort, string $direction): void
                 <tr>
                     <td>
                         <?php if ($row['image1']): ?>
-                            <img src="<?= htmlspecialchars($row['image1']) ?>" alt="" width="42" loading="lazy" style="float:left;margin-right:10px">
+                            <img src="<?= htmlspecialchars($row['image1']) ?>" alt="" width="42" loading="lazy" decoding="async" style="float:left;margin-right:10px">
                         <?php endif ?>
                         <a href="/details/id<?= (int)$row['id'] ?>"><b><?= $name ?></b></a><br>
                         <small><a href="/browse/cat<?= $category ?>"><?= cat_name($category, true) ?></a>
@@ -49,7 +51,7 @@ function subscribetable(mysqli_result $rows, int $sort, string $direction): void
                     <td><?= (int)$row['comments'] ?></td>
                     <td style="white-space:nowrap"><?= mksize($row['size']) ?></td>
                     <td><?= (int)$row['seeders'] ?></td>
-                    <td><?= (int)$row['leechers'] ?><?= get_user_class() >= UC_MODERATOR ? ' (' . (int)$row['times_completed'] . ')' : '' ?></td>
+                    <td><?= (int)$row['leechers'] ?><?= $moderator ? ' (' . (int)$row['times_completed'] . ')' : '' ?></td>
                     <td>
                         <?php if ($row['owner_name']): ?>
                             <a href="/user/id<?= (int)$row['owner'] ?>"><?= get_user_class_color($row['owner_class'], htmlspecialchars($row['owner_name'])) ?></a>

@@ -4,7 +4,7 @@ ini_set('memory_limit','512M');
 require "include/bittorrent.php";
 dbconn();
 loggedinorreturn();
-global $mcache;
+global $redisCache;
 require_once __DIR__ . '/include/profile_photo.php';
 
 function bark($text) {
@@ -56,9 +56,8 @@ if ($act == "add") {
             if (is_file($previous)) unlink($previous);
         }
     }
-    $mcache->delete_value('user_details_' . $id);
-    $mcache->delete_value('users_' . $id);
-    $mcache->delete_value('photo');
+    $redisCache->delete('user_details_' . $id, 'users_' . $id);
+    $redisCache->delete('photo');
     header("Location: my.php");
     exit();
 
@@ -66,8 +65,7 @@ if ($act == "add") {
 // Удаление фотографии
 ////////////////////////////////////////////////////////////
 } elseif ($act == "del") {
-    $mcache->delete_value('users_' . $CURUSER['id']);
-    $mcache->delete_value('photo');
+    $redisCache->delete('users_' . $CURUSER['id'], 'photo');
 
     $sql = sql_query("SELECT photo FROM users WHERE id=" . sqlesc($CURUSER['id'])) or sqlerr(__FILE__, __LINE__);
     $arr = mysqli_fetch_array($sql);
@@ -94,7 +92,7 @@ if ($act == "add") {
 ////////////////////////////////////////////////////////////
 } elseif ($act == "deladmin") {
     $id = (int)$_GET["id"];
-    $mcache->delete_value('users_' . $id);
+    $redisCache->delete('users_' . $id);
 
     if (get_user_class() < UC_MODERATOR) {
         die('WTF ?');

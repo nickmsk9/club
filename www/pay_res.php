@@ -1,6 +1,6 @@
 <?php
 require "include/bittorrent.php";
-global $mcache;
+global $redisCache;
 dbconn();
 if (getip() !== '217.65.9.86') {
     die("hacking attempt!");
@@ -69,7 +69,7 @@ send_mime_mail('AnimeClub Mail Robot',
                'KOI8-R', // кодировка, в которой будет отправлено письмо
                'Осуществлен платеж ',
                $body,true);
- $mcache->delete_value('users_'.$user_id);
+ $redisCache->delete('users_'.$user_id);
  echo 'YES';
  } else {
  

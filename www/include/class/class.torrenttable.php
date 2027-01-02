@@ -5,24 +5,17 @@ if(!defined('IN_TRACKER'))
 
   function torrenttable($res, $variant = "index") {
 		global $pic_base_url, $CURUSER, $use_ttl, $ttl_days, $lang, $addtags, $category,
-             $DEFAULTBASEURL, $cat_name, $seourl, $mysqli, $mcache;
-        // Prevent undefined index warnings for GET parameters
-        $_GET['sort'] = $_GET['sort'] ?? '';
-        $_GET['type'] = $_GET['type'] ?? '';
-        $_GET['d']    = $_GET['d'] ?? '';
-        // Default to list view (table) if no browse mode specified
-        // Initialize view and pagination variables
-        $_COOKIE['browsemode'] = $_COOKIE['browsemode'] ?? '';
-        $link3 = $link4 = $link5 = $link7 = $link8 = $link9 = $link10 = '';
-        $peerlink = false;
+             $DEFAULTBASEURL, $cat_name, $seourl, $redisCache;
+        if (!is_array($res)) return 0;
+        $mode = $_COOKIE['browsemode'] ?? '';
+        $moderator = get_user_class() >= UC_MODERATOR;
 print("<tr>\n");
-if (isset($_COOKIE['browsemode']) && $_COOKIE['browsemode'] === 'thumbs')
+if ($mode === 'thumbs')
 {
   $perrow = 4; // Количество картинок в ряду
   print "<script language=\"JavaScript\" src=\"".$DEFAULTBASEURL."/js/overlib.js\" type=\"text/javascript\"></script>";
 
   $i = 0;
-	if(is_array($res))
 	foreach($res as $row)
   {
 
@@ -38,21 +31,15 @@ if (isset($_COOKIE['browsemode']) && $_COOKIE['browsemode'] === 'thumbs')
       }
   }
 }
- elseif (isset($_COOKIE['browsemode']) && $_COOKIE['browsemode'] === 'full') {
-
- 	if(is_array($res))
-	foreach($res as $row)
-  {
-		global $mcache;
-		$id = $row['id'];
-		$cacheKey = 'torrent_desc' . $id;
-		$descr = $mcache->get_value($cacheKey);
-		if ($descr === false) {
-			$descr = format_comment($row['descr'] ?? '');
-			$mcache->cache_value($cacheKey, $descr, 3600);
-		}
-		$descr = explode("<u><b>Техданные:</b></u>", $descr);
-		$descr = $descr[0];
+ elseif ($mode === 'full') {
+    $descriptions = [];
+    foreach ($res as $row) {
+        $descriptions['torrent_desc' . $row['id']] = $row['descr'] ?? '';
+    }
+    $descriptions = $redisCache->rememberMany($descriptions, 'format_comment', 3600);
+    foreach ($res as $row) {
+        $id = $row['id'];
+        $descr = explode('<u><b>Техданные:</b></u>', $descriptions['torrent_desc' . $id], 2)[0];
 		$torname = $row["name"];   
         $uprow = (isset($row["owner_name"]) ? ("<a href=".$DEFAULTBASEURL."/user/id" . $row["owner"] . ">" . get_user_class_color($row["owner_class"], htmlspecialchars_uni($row["owner_name"])) . "</a>") : "<i>Скоро сделаем и будет видно :)</i>");   
         
@@ -60,8 +47,9 @@ if (isset($_COOKIE['browsemode']) && $_COOKIE['browsemode'] === 'thumbs')
         echo "<table width=\"100%\" class=\"main\" id=\"no_border\" cellspacing=\"0\" cellpadding=\"10\">";  
         echo "<h2><a href=\"details/id".$row["id"]."-".friendly_title($torname)."\" alt=\"".$row["name"]."\" title=\"Скачать аниме ".$row["name"]." бесплатно\">".$torname."</a></h2>";  
 		echo "<td>";
-		if ($row["image1"] != "") 
-		$img1 = "<img style='border:0;' src='".$DEFAULTBASEURL."/timthumb.php?src=".$row["image1"]."&w=230&zc=1&q=90' width='230px' alt='".$row['name']."'/>"; 
+		$img1 = '';
+        if (!empty($row['image1']))
+		$img1 = "<img loading='lazy' style='border:0;' src='".$DEFAULTBASEURL."/timthumb.php?src=".rawurlencode($row["image1"])."&w=230&zc=1&q=90' width='230px' alt='".htmlspecialchars($row['name'], ENT_QUOTES)."'/>";
 		
             echo "<div style=\"margin: 3px 5px; float: right;\">$img1";  
         echo "<br><br><div id=\"rows\" style=\"border: 1px dashed #ddd;  background: #f7f7f7; margin: 0 0 5px 0; padding: 3px;\">  
@@ -81,100 +69,12 @@ if (isset($_COOKIE['browsemode']) && $_COOKIE['browsemode'] === 'thumbs')
 }
 else
 {
-        // Initialize oldlink for building query strings
-        $oldlink = '';
 ?>
 
 <script type="text/javascript" src="<?=$DEFAULTBASEURL?>/js/wz_tooltip.js"></script>
 <?php
-// sorting by MarkoStamcar
-
-$count_get = 0;
-
-foreach ($_GET as $get_name => $get_value) {
-
-$get_name = mysqli_real_escape_string($mysqli, strip_tags(str_replace(array("\"","'"), array("", ""), $get_name)));
-
-$get_value = mysqli_real_escape_string($mysqli, strip_tags(str_replace(array("\"","'"), array("", ""), $get_value)));
-
-if ($get_name != "sort" && $get_name != "type") {
-if ($count_get > 0) {
-$oldlink = $oldlink . "&" . $get_name . "=" . $get_value;
-} else {
-$oldlink = $oldlink . $get_name . "=" . $get_value;
-}
-$count_get++;
-}
-
-}
-
-if ($count_get > 0) {
-$oldlink = $oldlink . "&";
-}
-
-if ($_GET['sort'] == "3") {
-if ($_GET['type'] == "desc") {
-$link3 = "asc";
-} else {
-$link3 = "desc";
-}
-}
-
-if ($_GET['sort'] == "4") {
-if ($_GET['type'] == "desc") {
-$link4 = "asc";
-} else {
-$link4 = "desc";
-}
-}
-
-if ($_GET['sort'] == "5") {
-if ($_GET['type'] == "desc") {
-$link5 = "asc";
-} else {
-$link5 = "desc";
-}
-}
-
-if ($_GET['sort'] == "7") {
-if ($_GET['type'] == "desc") {
-$link7 = "asc";
-} else {
-$link7 = "desc";
-}
-}
-
-if ($_GET['sort'] == "8") {
-if ($_GET['type'] == "desc") {
-$link8 = "asc";
-} else {
-$link8 = "desc";
-}
-}
-
-if ($_GET['sort'] == "9") {
-if ($_GET['type'] == "desc") {
-$link9 = "asc";
-} else {
-$link9 = "desc";
-}
-}
-
-if ($_GET['sort'] == "10") {
-if ($_GET['type'] == "desc") {
-$link10 = "asc";
-} else {
-$link10 = "desc";
-}
-}
-
-if ($link3 == "") { $link3 = "desc"; }
-if ($link4 == "") { $link4 = "desc"; }
-if ($link5 == "") { $link5 = "desc"; }
-if ($link7 == "") { $link7 = "desc"; }
-if ($link8 == "") { $link8 = "desc"; }
-if ($link9 == "") { $link9 = "desc"; }
-if ($link10 == "") { $link10 = "desc"; }
+$oldlink = htmlspecialchars(tableSortQuery());
+[$link3, $link4, $link5, $link7, $link8, $link9, $link10] = tableSortDirections();
 
 ?>
 <td  align="center"><img src="<?=$DEFAULTBASEURL?>/pic/browse/genre.gif" alt="<?=$lang['type'];?>" border="0px"/></td>
@@ -200,75 +100,26 @@ if ($variant == "index" )
 print("</noindex></tr>\n");
 
 print("<tbody>");
-// Инициализация переменной для хранения предыдущей даты
 $prevdate = '';
+$offset = (int)((($CURUSER['timezone'] ?? 0) + ($CURUSER['dst'] ?? 0)) * 60);
+$groupByDate = empty($_GET['sort']) && empty($_GET['d']);
+$months = ['Января','Февраля','Марта','Апреля','Мая','Июня','Июля','Августа','Сентября','Октября','Ноября','Декабря'];
+$days = ['Воскресенье','Понедельник','Вторник','Среду','Четверг','Пятницу','Субботу'];
 
-	if(is_array($res))
-	foreach($res as $row)
-	{
-		
-/** Make some date variables **/
-// Получаем часовой пояс и летнее время, если пользователь не авторизован — используем 0
-$timezone = isset($CURUSER['timezone']) ? $CURUSER['timezone'] : 0;
-$dst      = isset($CURUSER['dst'])      ? $CURUSER['dst']      : 0;
-$day_added = $row['added'] + ($timezone + $dst) * 60;
-$thisdate  = gmdate('Y-m-d', $day_added);
+foreach ($res as $row) {
+    if ($groupByDate) {
+        $timestamp = (int)$row['added'] + $offset;
+        $date = gmdate('Y-m-d', $timestamp);
+        if ($date !== $prevdate) {
+            $prevdate = $date;
+            $day = $days[gmdate('w', $timestamp)];
+            $month = $months[gmdate('n', $timestamp) - 1];
+            echo '<tr><td colspan="15" id="no_border"><p align="justify"><b>Торренты за ',
+                $day, ' ', gmdate('d', $timestamp), ' ', $month, '</b></p></td></tr>';
+        }
+    }
 
-/** If date already exist, disable $cleandate varible **/
-if($thisdate==$prevdate){
-$cleandate = '';
-
-/** If date does not exist, make some varibles **/
-}else{
-// Используем ранее вычисленные $timezone и $dst для корректного смещения
-$day_header = gmdate('l d M', $row['added'] + ($timezone + $dst) * 60);
-$day_added = '<p align="justify"><b>Торренты за ' . $day_header . '</b></p>';
-$cleandate = "<tr><td colspan=15 id=no_border><b>$day_added</b></td></tr>\n";
-}
-/** Prevent that "torrents added..." wont appear again with the same date **/
-$prevdate = $thisdate;
-
-$man = array(
-    'Jan' => 'Января',
-    'Feb' => 'Февраля',
-    'Mar' => 'Марта',
-    'Apr' => 'Апреля',
-    'May' => 'Мая',
-    'Jun' => 'Июня',
-    'Jul' => 'Июля',
-    'Aug' => 'Августа',
-    'Sep' => 'Сентября',
-    'Oct' => 'Октября',
-    'Nov' => 'Ноября',
-    'Dec' => 'Декабря'
-);
-
-foreach($man as $eng => $rus){
-    $cleandate = str_replace($eng, $rus,$cleandate);
-}
-
-$dag = array(
-    'Mon' => 'Понедельник',
-    'Tues' => 'Вторник',
-    'Wednes' => 'Среду',
-    'Thurs' => 'Четверг',
-    'Fri' => 'Пятницу',
-    'Satur' => 'Субботу',
-    'Sun' => 'Воскресенье'
-);
-
-foreach($dag as $eng => $rus){
-    $cleandate = str_replace($eng.'day', $rus.'',$cleandate);
-}
-/** If torrents not listed by added date **/
-if(!$_GET['sort'] && !$_GET['d']){
-   echo $cleandate."\n";
-}
-
-
-
-
-if ($row["modded"] == "no" && get_user_class() < UC_MODERATOR && $row["owner"] != $CURUSER["id"])
+if ($row["modded"] == "no" && !$moderator && $row["owner"] != ($CURUSER["id"] ?? 0))
             print "";
         else {
 		$id = $row["id"];
@@ -283,18 +134,16 @@ if ($row["modded"] == "no" && get_user_class() < UC_MODERATOR && $row["owner"] !
 		
 			
 		print("</td>\n");
-        if($row["image1"])
-        {
-          $img_tor = $row["image1"];
-        } 
-		$dispname = $row["name"];
+        $img_tor = empty($row['image1']) ? '' : rawurlencode($row['image1']);
+        $dispname = $row['name'];
+        $slug = friendly_title($dispname);
 
                 print("<td colspan=\"10\" align=\"left\"><a " .($img_tor ? "onmouseover=\"Tip('<img  src=".$DEFAULTBASEURL."/timthumb.php?src=".$img_tor."&w=230&zc=1&q=90 width=230px>', 300, 600, PADDING, 1, 'red', 'red');\" onmouseout=\"UnTip();\" " : ""). "  href=\"details/");
 			        unset($img_tor);  
 
-		print("id$id-".friendly_title($dispname));
+		print("id$id-$slug");
 
-		print("\"><b>$dispname</b></a> \n");
+		print("\"><b>" . htmlspecialchars_uni($dispname) . "</b></a> \n");
 					
 print("</td></tr><tr>");
 
@@ -314,7 +163,7 @@ print('<noindex><font size="1" color="#bc5349"> Тэги: '.addtags($row["tags"]
 		if (!$row["comments"])
 			print("<td align=\"center\">" . $row["comments"] . "</td>\n");
 		else {
-				print("<td align=\"center\"><b><a href=\"./details/id$id-".friendly_title($dispname)."&amp;page=0\">" . $row["comments"] . "</a></b></td>\n");
+				print("<td align=\"center\"><b><a href=\"./details/id$id-$slug&amp;page=0\">" . $row["comments"] . "</a></b></td>\n");
 		}
 
 		print("<td align=\"center\">" . str_replace(" ", "&nbsp;", mksize($row["size"])) . "</td>\n");
@@ -340,7 +189,7 @@ print('<noindex><font size="1" color="#bc5349"> Тэги: '.addtags($row["tags"]
 		if ($row["leechers"]) {
 			if ($variant == "index")
 				print("<b>" .
-				   number_format($row["leechers"]) . ($peerlink ? "" : "") .
+				   number_format($row["leechers"]) .
 				   "</b>\n");
 			else
 				print("<b><span class=\"" . linkcolor($row["leechers"]) . "\" >" .
@@ -348,7 +197,7 @@ print('<noindex><font size="1" color="#bc5349"> Тэги: '.addtags($row["tags"]
 		}
 		else
 			print("0\n");
-if (get_user_class() >= UC_MODERATOR)
+if ($moderator)
 		print("&nbsp;(".$row["times_completed"].")");
 		
 		print("</td>");
@@ -365,6 +214,6 @@ if (get_user_class() >= UC_MODERATOR)
 	print("</tbody>");
 
 }
-	return is_array($res) ? count($res) : 0;
+	return count($res);
 }
 ?>

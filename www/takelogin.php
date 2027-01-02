@@ -38,7 +38,7 @@ $row = $stmt->get_result()->fetch_assoc();
 if (!$row) {
     bark("Вы не зарегистрированы в системе.");
 }
-$mcache->delete_value('users_' . $row['id']);
+$redisCache->delete('users_' . $row['id']);
 
 // 5. Проверка частоты логина
 sql_query("UPDATE users SET last_login=NOW() WHERE id = {$row['id']} LIMIT 1");

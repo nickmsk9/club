@@ -10,8 +10,8 @@
 //
 // START SETTINGS //
 $cache_lifetime = 30;
-require_once dirname(__DIR__, 2) . '/include/class/class.mcache.php';
-$cache = new CACHE();
+require_once dirname(__DIR__, 2) . '/include/class/class.redis_cache.php';
+$cache = new RedisCache();
 $users_messages = 0; // Show messages from users in block...
 $anime_show_type = 2;
 // END SETTINGS //
@@ -26,7 +26,7 @@ header("Pragma: nocache");
 header("Content-Type: text/xml; charset=windows-1251");
 
 
-$entry = $cache->get_value('radio:rib');
+$entry = $cache->get('radio:rib');
 if (is_array($entry)) {
     $error = $entry['error'];
     $data = $entry['data'];
@@ -106,7 +106,7 @@ if (is_array($entry)) {
 		$data = '<div style="text-align: center; font-style: italic;">Connection failed..retrying...</div>';
 	}
 
-    $cache->cache_value('radio:rib', ['data' => $data, 'error' => $error], $cache_lifetime);
+    $cache->set('radio:rib', ['data' => $data, 'error' => $error], $cache_lifetime);
 }
 
 

@@ -178,8 +178,7 @@ EOD;
 sql_query("UPDATE users SET " . implode(",", $updateset) . " WHERE id = " . $CURUSER["id"]) or sqlerr(__FILE__,__LINE__);
 forgetBlocks('online', 'today:' . date('Ymd'), 'birthdays:' . date('md'));
 
-$mcache->delete_value('user_details_'.$CURUSER['id']);
-$mcache->delete_value('users_'.$CURUSER['id']);
+$redisCache->delete('user_details_'.$CURUSER['id'], 'users_'.$CURUSER['id']);
 
 // Clear user cache after update
 if (isset($cache)) {

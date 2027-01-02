@@ -1,7 +1,7 @@
 <?php
 
 require "include/bittorrent.php";
-global $mcache;
+global $redisCache;
 
 dbconn(false);
 
@@ -16,7 +16,7 @@ if (is_valid_id($remove)) {
     $first = long2ip($ip["first"]);
     $last = long2ip($ip["last"]);
     sql_query("DELETE FROM bans WHERE id=$remove") or sqlerr(__FILE__, __LINE__);
-    $mcache->delete_value('bans');
+    $redisCache->delete('bans');
     write_log("Бан IP адреса номер $remove (" . ($first == $last ? $fisrt : "адреса с $first по $last") . ") был убран пользователем $CURUSER[username].", "", "bans");
 }
 
@@ -33,7 +33,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST" && get_user_class() >= UC_MODERATOR) {
     $comment = sqlesc($comment);
     $added = sqlesc(get_date_time());
     sql_query("INSERT INTO bans (added, addedby, first, last, comment) VALUES($added, $CURUSER[id], $first, $last,$comment)") or sqlerr(__FILE__, __LINE__);
-    $mcache->delete_value('bans');
+    $redisCache->delete('bans');
     write_log("IP адреса от " . long2ip($first) . " до " . long2ip($last) . " были забанены пользователем $CURUSER[username].", "", "bans");
     header("Location: $DEFAULTBASEURL$_SERVER[REQUEST_URI]");
     die;

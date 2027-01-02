@@ -1,13 +1,13 @@
 <?php
 require_once("include/bittorrent.php");
-GLOBAL $mcache;
+GLOBAL $redisCache;
 dbconn();
 loggedinorreturn();
 
 header ("Content-Type: text/html; charset=" . $lang['language_charset']);
 $torrent = (int)$_POST["torrent"];
 
-$mcache->delete_value('torrent_'.$torrent);
+$redisCache->delete('torrent_'.$torrent);
 
 if (empty($torrent))
     die("Операция невозможна");

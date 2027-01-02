@@ -1,6 +1,6 @@
 <?php
 include "include/bittorrent.php";
-global $mcache;
+global $redisCache;
 dbconn();
 gzip();
 loggedinorreturn();

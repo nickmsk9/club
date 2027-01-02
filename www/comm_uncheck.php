@@ -1,6 +1,6 @@
 <?php
 require_once("include/bittorrent.php");
-GLOBAL $mcache;
+GLOBAL $redisCache;
 dbconn();
 
 loggedinorreturn();
@@ -11,7 +11,7 @@ $torrent = (int) $_POST["torrent"];
 if (empty($torrent))
     die("Операция невозможна");
 
-$mcache->delete_value('torrent_'.$torrent);
+$redisCache->delete('torrent_'.$torrent);
 @sql_query("UPDATE torrents SET checkcomm = 'no' WHERE id = ".sqlesc($torrent)) or sqlerr(__FILE__,__LINE__);
 print "<b>вот и не буду</b>";
 

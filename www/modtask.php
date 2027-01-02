@@ -1,6 +1,6 @@
 <?php
 require "include/bittorrent.php";
-global $mcache, $CURUSER, $lang;
+global $redisCache, $CURUSER, $lang;
 
 dbconn(false);
 loggedinorreturn();
@@ -37,7 +37,7 @@ if ($action === "edituser") {
     }
     if (!empty($_POST['deluser'])) {
         if (!classAllows('remove')) puke($lang['access_denied']);
-        $mcache->delete_value('users_' . $userid);
+        $redisCache->delete('users_' . $userid);
         $username = $arr["username"];
         sql_query("DELETE FROM users WHERE id = $userid AND class=$curclass") or sqlerr(__FILE__, __LINE__);
         if ($mysqli->affected_rows !== 1) puke("Пользователь или его класс изменились.");
@@ -76,7 +76,7 @@ if ($action === "edituser") {
     if (!classAllows('users')) {
         if ($updateset) {
             sql_query("UPDATE users SET " . implode(', ', $updateset) . " WHERE id=$userid AND class=$curclass") or sqlerr(__FILE__, __LINE__);
-            $mcache->delete_value('users_' . $userid);
+            $redisCache->delete('users_' . $userid);
         }
         header("Location: /user/id$userid");
         exit;
@@ -167,7 +167,7 @@ if ($action === "edituser") {
         sql_query("UPDATE users SET downloaded = downloaded + $delta WHERE id = $userid") or sqlerr(__FILE__, __LINE__);
     }
 
-    $mcache->delete_value('users_' . $userid);
+    $redisCache->delete('users_' . $userid);
 
     $returnto = htmlentities($_POST["returnto"] ?? '');
     header("Location: $DEFAULTBASEURL/$returnto");

@@ -11,7 +11,7 @@ function bark($msg) {
     exit;
 }
 
-global $BASEURL, $tracker_lang, $mcache;
+global $BASEURL, $tracker_lang, $redisCache;
 
 #### ДАННЫЕ --> ####
 $id = (int)$_GET["id"];
@@ -20,7 +20,7 @@ if (!is_valid_id($id))
     bark($tracker_lang['invalid_id']);
 
 // Try to get user data from cache
-$user = $mcache->get_value('user_details_'.$id);
+$user = $redisCache->get('user_details_'.$id);
 
 if ($user === false) {
     // Cache miss or Redis not available, fetch from database
@@ -29,7 +29,7 @@ if ($user === false) {
     
     if ($user) {
         // Cache user data with random expiration between 5-10 minutes
-        $mcache->cache_value('user_details_'.$id, $user, rand(300, 600));
+        $redisCache->set('user_details_'.$id, $user, rand(300, 600));
     }
 }
 
@@ -126,13 +126,13 @@ if ($user['birthday'] != "0000-00-00") {
 }
 
    // Try to get country data from Redis
-$countryarr = $mcache->get_value('country_'.$user['country']);
+$countryarr = $redisCache->get('country_'.$user['country']);
 if ($countryarr === false) {
     $country_res = sql_query("SELECT name, flagpic FROM countries WHERE id = ".sqlesc($user['country'])." LIMIT 1") or sqlerr(__FILE__, __LINE__);
     $countryarr = mysqli_fetch_assoc($country_res);
     if ($countryarr) {
         // Cache country data indefinitely (until manually cleared)
-        $mcache->cache_value('country_'.$user['country'], $countryarr, 0);
+        $redisCache->set('country_'.$user['country'], $countryarr, 0);
     }
 }
     if (!empty($countryarr['flagpic']) && !empty($countryarr['name'])) {

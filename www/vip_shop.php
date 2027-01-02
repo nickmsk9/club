@@ -4,9 +4,9 @@ dbconn();
 loggedinorreturn();
 stdhead("Магазин Бонусов / Донейт ");
 
-global $mcache, $CURUSER;
+global $redisCache, $CURUSER;
 $userid = is_array($CURUSER['id']) ? 0 : (int)$CURUSER['id'];
-$mcache->delete_value('users_' . $userid);
+$redisCache->delete('users_' . $userid);
 
 $currentdate = date("Y-m");
 $title_who = array();

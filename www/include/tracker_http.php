@@ -22,7 +22,7 @@ try {
     } else {
         $q = trackerRequest($_GET);
     }
-    $cache = new CACHE();
+    $cache = new RedisCache();
     if ($redis = $cache->connection()) {
         try {
             $bucket = 'tracker:rate:'.hash('sha256', $ip).':'.intdiv(time(), 60);

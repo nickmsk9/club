@@ -9,36 +9,46 @@ final class SiteCache
 {
     private static array $ttl = [];
     private static array $pending = [];
+    private static array $created = [];
 
     public static function check(string $key, int $ttl): bool
     {
-        global $mcache;
+        global $redisCache;
         self::$ttl[$key] = $ttl;
-        unset(self::$pending[$key]);
+        unset(self::$pending[$key], self::$created[$key]);
         if (($_GET['no_cache'] ?? '') == 1) {
             return false;
         }
-        $entry = $mcache->get_value('site:' . $key);
-        if (!is_array($entry) || ($entry['created'] ?? 0) <= time() - $ttl) {
+        $entry = $redisCache->get('site:' . $key);
+        if (!is_array($entry) || !array_key_exists('data', $entry) || ($entry['created'] ?? 0) <= time() - $ttl) {
             return false;
         }
+        self::$created[$key] = $entry['created'];
         self::$pending[$key] = $entry;
         return true;
     }
 
     public static function read(string $key)
     {
-        global $mcache;
-        $entry = self::$pending[$key] ?? $mcache->get_value('site:' . $key);
+        global $redisCache;
+        $entry = self::$pending[$key] ?? $redisCache->get('site:' . $key);
         unset(self::$pending[$key]);
         return $entry['data'] ?? false;
     }
 
     public static function write(string $key, $data): void
     {
-        global $mcache;
+        global $redisCache;
         unset(self::$pending[$key]);
-        $mcache->cache_value('site:' . $key, ['created' => time(), 'data' => $data], self::$ttl[$key] ?? 600);
+        self::$created[$key] = time();
+        $redisCache->set('site:' . $key, ['created' => self::$created[$key], 'data' => $data], self::$ttl[$key] ?? 600);
+    }
+
+    public static function left(string $key, int $ttl): int
+    {
+        global $redisCache;
+        $created = self::$created[$key] ?? ($redisCache->get('site:' . $key)['created'] ?? 0);
+        return max(0, $created + $ttl - time());
     }
 }
 
@@ -55,7 +65,5 @@ function cache_write($file, $data) {
 }
 
 function cache_left($file, $time) {
-    global $mcache;
-    $entry = $mcache->get_value('site:' . $file);
-    return $entry ? max(0, $entry['created'] + $time - time()) : 0;
+    return SiteCache::left($file, $time);
 }

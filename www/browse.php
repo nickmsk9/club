@@ -1,6 +1,6 @@
 <?php
 require_once("include/bittorrent.php");
-global $getlang, $addtags, $mcache;
+global $getlang, $addtags, $redisCache;
 gzip();
 dbconn(false);
 parked();
@@ -184,13 +184,13 @@ if ($wherecatin)
 if ($where != "")
         $where = "WHERE $where";
 
-$mem_get_browse = $mcache->get_value('browse_'.md5($where));
-if ($mem_get_browse === false) {
-$res = sql_query("SELECT COUNT(*) FROM torrents $where ") or sqlerr(__FILE__, __LINE__);
-$row = mysqli_fetch_array($res);
-$date = $row;
-$mcache->cache_value('browse_'.md5($where), $date, rand(100 , 1000 ));	  } else
-$row = $mem_get_browse;
+$countKey = 'browse_' . md5($where);
+$row = $redisCache->get($countKey);
+if ($row === false) {
+    $res = sql_query("SELECT COUNT(*) FROM torrents $where") or sqlerr(__FILE__, __LINE__);
+    $row = mysqli_fetch_row($res);
+    $redisCache->set($countKey, $row, rand(100, 1000));
+}
 $count = $row[0];
 $num_torrents = $count;
 

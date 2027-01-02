@@ -7,18 +7,18 @@ dbconn(false);
 $CURUSER = $CURUSER ?? null;
 $lang = $lang ?? null;
 $guest_download = $guest_download ?? null;
-$mcache = $mcache ?? null;
+$redisCache = $redisCache ?? null;
 $DEFAULTBASEURL = $DEFAULTBASEURL ?? null;
 $DEFAULTBASEURL = $DEFAULTBASEURL ?? null;
-global $CURUSER, $lang, $guest_download, $mcache, $DEFAULTBASEURL;
+global $CURUSER, $lang, $guest_download, $redisCache, $DEFAULTBASEURL;
 $p = $unp = $p1 = $tags = $keepget = $img1 = '';
 $id = (int)$_GET["id"];
-$mem_get_d = $mcache->get_value('torrent_'.$id);
-if ($mem_get_d === false) {
-     $res = sql_query("SELECT torrents.*, ".time()." - torrents.last_action AS lastseed FROM torrents WHERE torrents.id = $id") or sqlerr(__FILE__, __LINE__);
-     $row = mysqli_fetch_array($res);
-     $date = $row;
-    $mcache->cache_value('torrent_'.$id, $date, 0); } else  $row = $mem_get_d;
+$row = $redisCache->get('torrent_' . $id);
+if ($row === false) {
+    $res = sql_query("SELECT torrents.*, ".time()." - torrents.last_action AS lastseed FROM torrents WHERE torrents.id = $id") or sqlerr(__FILE__, __LINE__);
+    $row = mysqli_fetch_assoc($res);
+    if ($row) $redisCache->set('torrent_' . $id, $row);
+}
 
 sql_query("UPDATE LOW_PRIORITY torrents SET views = views + 1 WHERE id = $id");
 $owned = 0;
@@ -187,10 +187,10 @@ if ($CURUSER){
             begin_frame(htmlspecialchars($row["name"]));
 
 
-		if (false === ($descr = $mcache->get_value('torrent_desc'.$id)))
+		if (false === ($descr = $redisCache->get('torrent_desc'.$id)))
 		{
 		$descr = format_comment($row["descr"]);
-		$mcache->cache_value('torrent_desc'.$id, $descr, rand(1000 , 3000 ));
+		$redisCache->set('torrent_desc'.$id, $descr, rand(1000 , 3000 ));
 		} 
 		/*
 		if (empty($row['descr_parsed']) || md5($row['descr']) != $row['descr_hash']) {
@@ -358,14 +358,14 @@ echo "<script type=\"text/javascript\" src=\"{$DEFAULTBASEURL}/js/comments.js\">
 
 begin_main_frame();
 
-if (false === ($count = $mcache->get_value('comment_count' . $id))) {
+if (false === ($count = $redisCache->get('comment_count' . $id))) {
     $res1 = sql_query("SELECT COUNT(*) FROM comments WHERE torrent = $id");
     if (!$res1) {
         error_log("SQL ERROR: " . mysqli_error($GLOBALS["mysqli"]) . " | FILE: " . __FILE__ . " | LINE: " . __LINE__);
     }
     $row1 = mysqli_fetch_array($res1);
     $count = $row1[0];
-    $mcache->cache_value('comment_count' . $id, $count, rand(1000, 3000));
+    $redisCache->set('comment_count' . $id, $count, rand(1000, 3000));
 }
 
 $limited = 7;
@@ -394,22 +394,7 @@ if (!$count) {
         error_log("SQL ERROR (comments list): " . mysqli_error($GLOBALS["mysqli"]) . " | FILE: " . __FILE__ . " | LINE: " . __LINE__);
     }
 
-    $allrows = [];
-    while ($subrow = mysqli_fetch_array($subres)) {
-        // Расчёт рейтинга пользователя с защитой от деления на ноль и неинициализированных значений
-        $uploaded = isset($subrow["uploaded"]) ? (float)$subrow["uploaded"] : 0;
-        $downloaded = isset($subrow["downloaded"]) ? (float)$subrow["downloaded"] : 0;
-        if ($downloaded > 0) {
-            $ratio = number_format($uploaded / $downloaded, 2);
-        } elseif ($uploaded > 0) {
-            $ratio = "Inf.";
-        } else {
-            $ratio = "---";
-        }
-        // Можно добавить $ratio в $subrow, если нужно отображать
-        $subrow['ratio'] = $ratio;
-        $allrows[] = $subrow;
-    }
+    $allrows = $subres ? $subres->fetch_all(MYSQLI_ASSOC) : [];
 
     print("<table class='main' cellspacing='0' cellpadding='5' width='100%' border='0'>");
     print("<tr><td class='colhead' align='center'><div style='float:left'> :: Список комментариев</div></td></tr>");

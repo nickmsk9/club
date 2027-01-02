@@ -30,7 +30,7 @@ if ($action == 'delete')
   sql_query("DELETE FROM news WHERE id=$newsid") or sqlerr(__FILE__, __LINE__);
     forgetBlocks('news');
     chatNotify(['urn:club:chat:news']);
-    $mcache->delete_value('news_' . $newsid);
+    $redisCache->delete('news_' . $newsid);
   global $mysqli;
 	if (mysqli_affected_rows($mysqli) === 1)
 	{
@@ -110,7 +110,7 @@ if ($action == 'edit')
     sql_query("UPDATE news SET body=$body, subject=$subject WHERE id=$newsid") or sqlerr(__FILE__, __LINE__);
     forgetBlocks('news');
     chatNotify(['urn:club:chat:news']);
-    $mcache->delete_value('news_' . $newsid);
+    $redisCache->delete('news_' . $newsid);
 
     $returnto = htmlentities($_POST['returnto']);
 

@@ -3,7 +3,7 @@ require_once("include/bittorrent.php");
 dbconn();
 loggedinorreturn();
 
-global $mcache, $mysqli, $lang, $CURUSER;
+global $redisCache, $mysqli, $lang, $CURUSER;
 
 
 
@@ -11,8 +11,7 @@ $id = (int)$_GET["id"];
 if (!$id)
 	die();
 	
-$mcache->delete_value('torrent_'.$id);
-$mcache->delete_value('torrent_desc'.$id);
+$redisCache->delete('torrent_'.$id, 'torrent_desc'.$id);
 $res = $mysqli->query("SELECT * FROM torrents WHERE id = $id");
 if (!$res) {
     stderr("Ошибка", "Ошибка базы данных: " . $mysqli->error);

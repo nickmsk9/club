@@ -15,7 +15,13 @@ final class RedisChat
             throw new RedisException('Cannot read chat');
         }
         $cutoff = time() - self::TTL;
-        return array_filter($items, static fn($item) => $item['time'] > $cutoff);
+        $messages = [];
+        foreach ($items as $item) {
+            if (is_array($item) && isset($item['id'], $item['time']) && $item['time'] > $cutoff) {
+                $messages[] = $item;
+            }
+        }
+        return $messages;
     }
 
     public function add(array $message): void
@@ -32,6 +38,7 @@ final class RedisChat
 
     public function delete(int $id, int $time): bool
     {
+        if ($id <= 0 || $time <= time() - self::TTL) return false;
         foreach ($this->messages() as $item) {
             if ((int)$item['id'] === $id && (int)$item['time'] === $time) {
                 return $this->redis->lRem(self::KEY, $item, 1) === 1;
