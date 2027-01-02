@@ -5,7 +5,7 @@ const RADIO_CONFIG = RADIO_DIR . 'station.json';
 function radioSettings(): array
 {
     if (!is_file(RADIO_CONFIG)) {
-        return ['name'=>'Аниме Радио', 'mode'=>'playlist', 'stream'=>'', 'fallback'=>true,
+        return ['name'=>'Аниме Радио', 'mode'=>'live', 'stream'=>'https://ice5.somafm.com/groovesalad-128-mp3', 'fallback'=>true,
             'volume'=>60, 'tracks'=>[], 'revision'=>'initial', 'start'=>0];
     }
     return json_decode(file_get_contents(RADIO_CONFIG), true, 16, JSON_THROW_ON_ERROR);

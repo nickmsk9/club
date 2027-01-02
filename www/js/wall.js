@@ -1,65 +1,54 @@
-jQuery(document).ready(function() 
-{
-var webcamtotal=2; // Min 2 Max 6 Recommended 
-// Update Status
-jQuery(".update_button").click(function() 
-{
-var updateval = jQuery("#update").val();
+jQuery(function ($) {
+    const submit = document.getElementById('update_button');
+    const text = document.getElementById('update');
+    const progress = $('#flash');
+    let posting = false;
 
-var uploadvalues=jQuery("#uploadvalues").val();
+    $(submit).click(function () {
+        if (uploading || posting) return false;
+        if (!text.value.trim()) {
+            text.focus();
+            return false;
+        }
+        posting = submit.disabled = true;
+        progress.text('Отправка…').show();
+        $.ajax({
+            type: 'POST',
+            url: 'message_ajax.php',
+            data: {update: text.value, uploads: uploads.value},
+            success(html) {
+                if (!html.trim()) {
+                    progress.text('Сообщение не добавлено. Проверьте, нет ли повтора.');
+                    return;
+                }
+                closeCamera();
+                progress.hide();
+                $('#content').prepend(html);
+                text.value = uploads.value = '';
+                text.focus();
+                $('#preview, #webcam_preview').empty();
+                $('#photoimg').val('');
+                $('#imageupload').hide();
+            },
+            error() {
+                progress.text('Не удалось отправить сообщение');
+            },
+            complete() {
+                posting = submit.disabled = false;
+            }
+        });
+        return false;
+    });
 
-var X=jQuery('.preview').attr('id');
-var Y=jQuery('.webcam_preview').attr('id');
-if(X)
-var Z= X+','+uploadvalues;
-else if(Y)
-var Z= uploadvalues;
-else
-var Z=0;
-var dataString = 'update='+ updateval+'&uploads='+Z;
-if(jQuery.trim(updateval).length==0)
-{
-alert("Please Enter Some Text");
-}
-else
-{
-jQuery("#flash").show();
-jQuery("#flash").fadeIn(400).html('Loading Update...');
-jQuery.ajax({
-type: "POST",
-url: "message_ajax.php",
-data: dataString,
-cache: false,
-success: function(html)
-{
-jQuery("#webcam_container").slideUp('fast');
-jQuery("#flash").fadeOut('slow');
-jQuery("#content").prepend(html);
-jQuery("#update").val('');	
-jQuery("#update").focus();
-jQuery('#preview').html('');
-jQuery('#webcam_preview').html('');
-jQuery('#uploadvalues').val('');
-jQuery('#photoimg').val('');
-
-
-  }
- });
- jQuery("#preview").html();
-jQuery('#imageupload').slideUp('fast');
-}
-return false;
-	});
-	
 //Commment Submit
 
-jQuery('.comment_button').live("click",function() 
+jQuery('.comment_button').live("click",function()
 {
 
 var ID = jQuery(this).attr("id");
 
 var comment= jQuery("#ctextarea"+ID).val();
-var dataString = 'comment='+ comment + '&msg_id=' + ID;
+var dataString = {comment: comment, msg_id: ID};
 
 if(jQuery.trim(comment).length==0)
 {
@@ -81,36 +70,17 @@ jQuery("#ctextarea"+ID).focus();
 }
 return false;
 });
-// commentopen 
-jQuery('.commentopen').live("click",function() 
+// commentopen
+jQuery('.commentopen').live("click",function()
 {
 var ID = jQuery(this).attr("id");
 jQuery("#commentbox"+ID).slideToggle('fast');
 return false;
-});	
-
-
-//WebCam 6 clicks
-jQuery(".camclick").live("click",function() 
-{
-var X=jQuery("#webcam_count").val();
-if(X)
-var i=X;
-else
-var i=1;
-var j=parseInt(i)+1; 
-jQuery("#webcam_count").val(j);
-
-if(j>webcamtotal)
-{
-jQuery(this).hide();
-jQuery("#webcam_count").val(1);
-}
-
 });
 
+
 // delete comment
-jQuery('.stcommentdelete').live("click",function() 
+jQuery('.stcommentdelete').live("click",function()
 {
 var ID = jQuery(this).attr("id");
 var dataString = 'com_id='+ ID;
@@ -135,41 +105,8 @@ return false;
 });
 
 
-// Camera image
-jQuery('#camera').live("click",function() 
-{
-jQuery('#webcam_container').slideUp('fast');
-jQuery('#imageupload').slideToggle('fast');
-return false;
-});
-
-//Web Camera image
-jQuery('#webcam_button').live("click",function() 
-{
-jQuery(".camclick").show();
-jQuery('#imageupload').slideUp('fast');
-jQuery('#webcam_container').slideToggle('fast');
-return false;
-});
-
-// Uploading Image
-
-jQuery('#photoimg').live('change', function()			
-{ 
-var values=jQuery("#uploadvalues").val();
-jQuery("#previeww").html('<img src="icons/loader.gif"/>');
-jQuery("#imageform").ajaxForm({target: '#preview'  }).submit();
-
-var X=jQuery('.preview').attr('id');
-var Z= X+','+values;
-if(Z!='undefined,')
-jQuery("#uploadvalues").val(Z);
-
-});
-
-
 // delete update
-jQuery('.stdelete').live("click",function() 
+jQuery('.stdelete').live("click",function()
 {
 var ID = jQuery(this).attr("id");
 var dataString = 'msg_id='+ ID;
@@ -192,14 +129,14 @@ success: function(html){
 return false;
 });
 // View all comments
-jQuery(".view_comments").live("click",function()  
+jQuery(".view_comments").live("click",function()
 {
 var ID = jQuery(this).attr("id");
 
 jQuery.ajax({
 type: "POST",
 url: "view_ajax.php",
-data: "msg_id="+ ID, 
+data: "msg_id="+ ID,
 cache: false,
 success: function(html){
 jQuery("#commentload"+ID).html(html);
@@ -209,7 +146,7 @@ return false;
 });
 // Load More
 
-jQuery('.more').live("click",function() 
+jQuery('.more').live("click",function()
 {
 
 var ID = jQuery(this).attr("id");
@@ -218,7 +155,7 @@ if(ID)
 jQuery.ajax({
 type: "POST",
 url: "moreupdates_ajax.php",
-data: "lastid="+ ID, 
+data: "lastid="+ ID,
 cache: false,
 beforeSend: function(){ jQuery("#more"+ID).html('<img src="icons/ajaxloader.gif" />'); },
 success: function(html){
@@ -235,118 +172,109 @@ jQuery("#more").html('The End');// no results
 return false;
 });
 
-// Web Cam-----------------------
-var pos = 0, ctx = null, saveCB, image = [];
-var canvas = document.createElement("canvas");
-canvas.setAttribute('width', 320);
-canvas.setAttribute('height', 240);
-if (canvas.toDataURL) 
-{
-ctx = canvas.getContext("2d");
-image = ctx.getImageData(0, 0, 320, 240);
-saveCB = function(data) 
-{
-var col = data.split(";");
-var img = image;
-for(var i = 0; i < 320; i++) {
-var tmp = parseInt(col[i]);
-img.data[pos + 0] = (tmp >> 16) & 0xff;
-img.data[pos + 1] = (tmp >> 8) & 0xff;
-img.data[pos + 2] = tmp & 0xff;
-img.data[pos + 3] = 0xff;
-pos+= 4;
-}
-if (pos >= 4 * 320 * 240)
- {
-ctx.putImageData(img, 0, 0);
-jQuery.post("webcam_image_ajax.php", {type: "data", image: canvas.toDataURL("image/png")},
-function(data)
- {
- 
- if(jQuery.trim(data) != "false")
-{
-var dataString = 'webcam='+ 1;
-jQuery.ajax({
-type: "POST",
-url: "webcam_imageload_ajax.php",
-data: dataString,
-cache: false,
-success: function(html){
-var values=jQuery("#uploadvalues").val();
-jQuery("#webcam_preview").prepend(html);
-var X=jQuery('.webcam_preview').attr('id');
-var Z= X+','+values;
-if(Z!='undefined,')
-jQuery("#uploadvalues").val(Z);
- }
- });
- }
- else
-{
-  jQuery("#webcam").html('<div id="camera_error"><b>Camera Not Found</b><br/>Please turn your camera on or make sure that it <br/>is not in use by another application</div>');
-jQuery("#webcam_status").html("<span style='color:#cc0000'>Camera not found please reload this page.</span>");
-jQuery("#webcam_takesnap").hide();
-	return false;
-}
- });
-pos = 0;
- }
-  else {
-saveCB = function(data) {
-image.push(data);
-pos+= 4 * 320;
- if (pos >= 4 * 320 * 240)
- {
-jQuery.post("webcam_image_ajax.php", {type: "pixel", image: image.join('|')},
-function(data)
- {
- 
-var dataString = 'webcam='+ 1;
-jQuery.ajax({
-type: "POST",
-url: "webcam_imageload_ajax.php",
-data: dataString,
-cache: false,
-success: function(html){
-var values=jQuery("#uploadvalues").val();
-jQuery("#webcam_preview").prepend(html);
-var X=jQuery('.webcam_preview').attr('id');
-var Z= X+','+values;
-if(Z!='undefined,')
-jQuery("#uploadvalues").val(Z);
- }
- });
- 
- });
- pos = 0;
- }
- };
- }
- };
- } 
+const panel = document.getElementById('webcam_container');
+const video = document.createElement('video');
+video.width = 320;
+video.height = 240;
+video.muted = video.playsInline = true;
+document.getElementById('webcam').appendChild(video);
+const snap = panel.querySelector('.camclick');
+const status = document.getElementById('webcam_status');
+const uploads = document.getElementById('uploadvalues');
+let generation = 0;
+let opened = false;
+let uploading = false;
 
-
-jQuery("#webcam").webcam({
-width: 320,
-height: 240,
-mode: "callback",
- swffile: "js/jscam_canvas_only.swf",
-onSave: saveCB,
-onCapture: function () 
-{
-webcam.save();
- },
-debug: function (type, string) {
- jQuery("#webcam_status").html(type + ": " + string);
+function closeCamera() {
+    generation++;
+    opened = false;
+    snap.disabled = true;
+    if (video.srcObject) video.srcObject.getTracks().forEach(track => track.stop());
+    video.srcObject = null;
+    panel.style.display = 'none';
 }
 
+window.addEventListener('pagehide', closeCamera);
+document.addEventListener('visibilitychange', () => {
+    if (document.hidden && opened) closeCamera();
 });
-//-------------------
+
+jQuery('#camera').click(function () {
+    closeCamera();
+    jQuery('#imageupload').slideToggle('fast');
+    return false;
 });
- /**
-Taking snap
-**/
-function takeSnap(){
-//console.log(webcam.getCameraList());
-webcam.capture();
- }
+
+document.getElementById('webcam_button').onclick = async function (event) {
+    event.preventDefault();
+    if (panel.style.display === 'block') return closeCamera();
+    const current = ++generation;
+    opened = true;
+    jQuery('#imageupload').hide();
+    panel.style.display = 'block';
+    status.textContent = 'Разрешите доступ к камере';
+    try {
+        const stream = await navigator.mediaDevices.getUserMedia({video: {width: 320, height: 240}});
+        if (current !== generation) return stream.getTracks().forEach(track => track.stop());
+        video.srcObject = stream;
+        await video.play();
+        if (current !== generation) return;
+        status.textContent = '';
+        snap.disabled = panel.querySelectorAll('.webcam_preview').length >= 2;
+        if (snap.disabled) status.textContent = 'Прикреплено два снимка';
+    } catch {
+        if (current !== generation) return;
+        closeCamera();
+        panel.style.display = 'block';
+        status.textContent = 'Камера недоступна. Проверьте HTTPS и разрешение браузера.';
+    }
+};
+
+async function upload(url, body, camera) {
+    if (uploading || posting) return;
+    uploading = true;
+    const target = document.getElementById(camera ? 'webcam_preview' : 'preview');
+    const buttons = document.querySelectorAll('.update_button, #photoimg');
+    buttons.forEach(button => button.disabled = true);
+    try {
+        const response = await fetch(url, {method: 'POST', body});
+        if (!response.ok) throw new Error();
+        let image;
+        if (camera) {
+            const result = await response.json();
+            image = new Image();
+            image.src = result.src;
+            image.id = result.id;
+            image.className = 'webcam_preview';
+        } else {
+            const doc = new DOMParser().parseFromString(await response.text(), 'text/html');
+            image = doc.querySelector('img.preview');
+        }
+        if (!image || !/^\d+$/.test(image.id)) throw new Error();
+        target.prepend(image);
+        uploads.value = [image.id, uploads.value].filter(Boolean).join(',');
+        if (camera && target.childElementCount >= 2) {
+            snap.disabled = true;
+            status.textContent = 'Прикреплено два снимка';
+        }
+    } catch {
+        alert('Не удалось загрузить изображение');
+    } finally {
+        uploading = false;
+        buttons.forEach(button => button.disabled = false);
+    }
+}
+
+snap.onclick = function () {
+    if (uploading || posting || video.readyState < 2 || panel.querySelectorAll('.webcam_preview').length >= 2) return;
+    const canvas = document.createElement('canvas');
+    canvas.width = 320;
+    canvas.height = 240;
+    canvas.getContext('2d').drawImage(video, 0, 0, 320, 240);
+    upload('webcam_image_ajax.php', new URLSearchParams({image: canvas.toDataURL()}), true);
+};
+
+document.getElementById('photoimg').onchange = function () {
+    if (this.files.length) upload(this.form.action, new FormData(this.form), false);
+};
+});

@@ -17,7 +17,7 @@ $_SESSION['radio_token'] ??= bin2hex(random_bytes(32));
 </style>
 <section id="radio-admin">
 <h2>Аниме Радио</h2>
-<p><a href="/radio/index.html">Слушать эфир</a></p>
+<p><a href="/radio/index.html">Открыть плеер радио</a></p>
 <form id="radio-form">
 <fieldset>
 <div class="settings">
@@ -28,6 +28,7 @@ $_SESSION['radio_token'] ??= bin2hex(random_bytes(32));
 <label>Прямая ссылка на поток MP3 или AAC<input type="url" name="stream" placeholder="https://" pattern="https://.+"></label>
 <label>Громкость по умолчанию, %<input type="number" min="0" max="100" name="volume" required></label>
 </div>
+<p>Чтобы слушать по ссылке, выберите «Прямой эфир». В режиме плейлиста звучат только загруженные треки.</p>
 <p><label><input type="checkbox" name="fallback"> Включать плейлист при обрыве эфира</label></p>
 <h3>Плейлист</h3>
 <div id="radio-list"></div>

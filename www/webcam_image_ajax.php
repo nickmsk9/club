@@ -1,61 +1,27 @@
 <?php
 require_once 'include/bittorrent.php';
-
 dbconn();
 loggedinorreturn();
-if (!is_string($_POST["image"] ?? null) || strlen($_POST["image"]) > 1500000) exit("error");
-include_once 'include/Wall_Updates.php';
-$Wall = new Wall_Updates(database());
-$invalid = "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";
-$xyz="       iVBORw0KGgoAAAANSUhEUgAAAUAAAADwCAYAAABxLb1rAAADJUlEQVR4nO3UMQEAAAiAMPuX1hgebAm4mAWImu8AgC8GCGQZIJBlgECWAQJZBghkGSCQZYBAlgECWQYIZBkgkGWAQJYBAlkGCGQZIJBlgECWAQJZBghkGSCQZYBAlgECWQYIZBkgkGWAQJYBAlkGCGQZIJBlgECWAQJZBghkGSCQZYBAlgECWQYIZBkgkGWAQJYBAlkGCGQZIJBlgECWAQJZBghkGSCQZYBAlgECWQYIZBkgkGWAQJYBAlkGCGQZIJBlgECWAQJZBghkGSCQZYBAlgECWQYIZBkgkGWAQJYBAlkGCGQZIJBlgECWAQJZBghkGSCQZYBAlgECWQYIZBkgkGWAQJYBAlkGCGQZIJBlgECWAQJZBghkGSCQZYBAlgECWQYIZBkgkGWAQJYBAlkGCGQZIJBlgECWAQJZBghkGSCQZYBAlgECWQYIZBkgkGWAQJYBAlkGCGQZIJBlgECWAQJZBghkGSCQZYBAlgECWQYIZBkgkGWAQJYBAlkGCGQZIJBlgECWAQJZBghkGSCQZYBAlgECWQYIZBkgkGWAQJYBAlkGCGQZIJBlgECWAQJZBghkGSCQZYBAlgECWQYIZBkgkGWAQJYBAlkGCGQZIJBlgECWAQJZBghkGSCQZYBAlgECWQYIZBkgkGWAQJYBAlkGCGQZIJBlgECWAQJZBghkGSCQZYBAlgECWQYIZBkgkGWAQJYBAlkGCGQZIJBlgECWAQJZBghkGSCQZYBAlgECWQYIZBkgkGWAQJYBAlkGCGQZIJBlgECWAQJZBghkGSCQZYBAlgECWQYIZBkgkGWAQJYBAlkGCGQZIJBlgECWAQJZBghkGSCQZYBAlgECWQYIZBkgkGWAQJYBAlkGCGQZIJBlgECWAQJZBghkGSCQZYBAlgECWQYIZBkgkGWAQJYBAlkGCGQZIJBlgECWAQJZBghkGSCQZYBAlgECWQYIZBkgkGWAQJYBAlkGCGQZIJBlgECWAQJZBghkGSCQZYBAlgECWQYIZBkgkGWAQJYBAlkGCGQZIJBlgECWAQJZBghkGSCQZYBAlgECWQYIZBkgkHVa/ZYGT9KYyQAAAABJRU5ErkJggg==";
-                  //iVBORw0KGgoAAAANSUhEUgAAAUAAAADwCAYAAABxLb1rAAAgAElEQVR4nHR913bb2Lbs%2FsM7xj1ntxWZg0gxEwADwADmnMQcAGZSycpZsrv7nP%2Bq%2B7CwFu3e4z7MYYFikG2oUHNWzcK%2F%2Fl7W8T%2BrBv53fYa%2Fl0382DTxvqjix7yGz2kF78s8PlYFvC%2FzeF%2Fm8TnL4XOWww8li69JBj8mZXwMC3gblvA2LOF1UMTroIiPYQbvgzQ%2BJgV8TAp4VzN4Gct4H6Tx1k%2FhZZD5rR7HcTxNEngbJPHaT%2BCpl8JzP42nvoTnQQwfvQTeu3G8tRN4acVw15Fx15Hx3BZJdWQ8tOJ4bqTw3Ejho5XFRyuL%2B46I27MIbmphXFcEfG%2BG8L0Zwk0tjNt6BE%2FVCF7qIr43YriuS3iqxvBUjeG2HsF1RcBlVcB1PYzrKoebuoDrehSX1TCuKkFcVzlsa3Fsa3FcFRO4LMRxlw%2FjLh%2FGZVHCZVHCtsJhUw5iWfNjVQ
-if (($_POST['type'] ?? null) == "pixel") 
-{
-	$image = $_POST['image'];
-	$filter_image = str_replace("data:image/png;base64,", "", $image);
-    // input is in format 1,2,3...|1,2,3...|...
-	if($filter_image == $invalid)
-		{
-			$im = "";
-			echo "false";
-		}
-	else
-	{
-		$im = imagecreatetruecolor(320, 240);
-		foreach (explode("|", $_POST['image']) as $y => $csv) {
-			foreach (explode(";", $csv) as $x => $color) {
-				imagesetpixel($im, $x, $y, $color);
-			}
-		}
-	}
-} else {
-    // input is in format: data:image/png;base64,...
-	$image = $_POST['image'];
-	$filter_image = str_replace("data:image/png;base64,", "", $image);
-	if($filter_image == $invalid)
-		{
-			$im = "";
-			echo "false";
-		}
-	else
-		{
-        if (!str_starts_with($image, 'data:image/png;base64,')) exit('error');
-        $bytes = base64_decode(substr($image, 22), true);
-        $info = $bytes ? @getimagesizefromstring($bytes) : false;
-        if (!$info || $info[2] !== IMAGETYPE_PNG || $info[0] * $info[1] > 4000000) exit('error');
-        $im = @imagecreatefromstring($bytes);
-    }
-}
-if($im)
-	{
-$filename=bin2hex(random_bytes(16)).".jpg";
+require_once 'include/Wall_Updates.php';
 
-
-imagejpeg($im);
-imagejpeg($im, $_SERVER['DOCUMENT_ROOT']."/uploads/".$filename);
-$data=$Wall->uploadImage($CURUSER["id"],$filename);
-echo "/uploads/".$filename;
-} else {
-die('error');
+$image = $_POST['image'] ?? null;
+if (!is_string($image) || strlen($image) > 1500000 || !str_starts_with($image, 'data:image/png;base64,')) {
+    http_response_code(400);
+    exit;
 }
-?>
+$bytes = base64_decode(substr($image, 22), true);
+$info = $bytes ? @getimagesizefromstring($bytes) : false;
+if (!$info || $info[2] !== IMAGETYPE_PNG || $info[0] !== 320 || $info[1] !== 240 || !($im = @imagecreatefromstring($bytes))) {
+    http_response_code(400);
+    exit;
+}
+$filename = bin2hex(random_bytes(16)) . '.jpg';
+$directory = __DIR__ . '/uploads';
+if ((!is_dir($directory) && !@mkdir($directory, 0755) && !is_dir($directory))
+    || !imagejpeg($im, $directory . '/' . $filename)) {
+    http_response_code(500);
+    exit;
+}
+$id = (new Wall_Updates(database()))->uploadImage($CURUSER['id'], $filename);
+header('Content-Type: application/json');
+echo json_encode(['id' => $id, 'src' => '/uploads/' . $filename]);

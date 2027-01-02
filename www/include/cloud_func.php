@@ -38,52 +38,6 @@ function cloud($small, $big, $colour = false) {
     return $data;
 }
 
-// Flash-облако (старый SWF способ, сейчас редко используется)
-function flash_cloud($width, $height, $small, $big) {
-    $divname = 'tagcloud';
-    $soname = 'settings';
-    $movie = '/swf/tagcloud.swf';
-    $path = '/js/';
-    $options = [
-        'bgcolor' => 'FFFFFF',
-        'trans' => 'true',
-        'tcolor' => '000000',
-        'tcolor2' => '111111',
-        'hicolor' => '222222',
-        'speed' => '100',
-        'distr' => 'true',
-        'mode' => 'tags'
-    ];
-
-    ob_start();
-    echo cloud($small, $big);
-    $tags = urlencode(str_replace("&nbsp;", " ", ob_get_clean()));
-
-    $flashtag = '<script type="text/javascript" src="'.$path.'swfobject.js"></script>';
-    $flashtag .= '<div id="'.$divname.'"><p style="display:none;">' . urldecode($tags) . '</p></div>';
-    $flashtag .= '<script type="text/javascript">';
-    $flashtag .= 'var rnumber = Math.floor(Math.random()*9999999);';
-    $flashtag .= 'var '.$soname.' = new SWFObject("'.$movie.'?r="+rnumber, "tagcloudflash", "'.$width.'", "'.$height.'", "9", "#'.$options['bgcolor'].'");';
-
-    if ($options['trans'] == 'true') {
-        $flashtag .= $soname.'.addParam("wmode", "transparent");';
-    }
-
-    $flashtag .= $soname.'.addParam("allowScriptAccess", "always");';
-    $flashtag .= $soname.'.addVariable("tcolor", "0x'.$options['tcolor'].'");';
-    $flashtag .= $soname.'.addVariable("tcolor2", "0x'.($options['tcolor2'] == "" ? $options['tcolor'] : $options['tcolor2']).'");';
-    $flashtag .= $soname.'.addVariable("hicolor", "0x'.($options['hicolor'] == "" ? $options['tcolor'] : $options['hicolor']).'");';
-    $flashtag .= $soname.'.addVariable("tspeed", "'.$options['speed'].'");';
-    $flashtag .= $soname.'.addVariable("distr", "'.$options['distr'].'");';
-    $flashtag .= $soname.'.addVariable("mode", "'.$options['mode'].'");';
-    $flashtag .= $soname.'.addVariable("tagcloud", "'.urlencode('<tags>') . $tags . urlencode('</tags>').'");';
-    $flashtag .= $soname.'.write("'.$divname.'");';
-    $flashtag .= '</script>';
-
-    return $flashtag;
-}
-
-// Простое HTML-облако
 function simple_cloud($small, $big) {
     $data = '<style>
         #tag_cloud a {padding : 3px;text-decoration: none;font-family : verdana;font-weight: normal;}

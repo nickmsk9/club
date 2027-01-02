@@ -1602,7 +1602,7 @@ CREATE TABLE `stylesheets` (
 
 INSERT INTO `stylesheets` (`id`, `uri`, `name`) VALUES
 (3, 'Anime', 'Anime'),
-(6, 'Experemental', 'Experemental');
+(6, 'night', 'Night');
 
 -- --------------------------------------------------------
 

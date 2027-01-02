@@ -14,10 +14,9 @@ begin_main_frame();
 ?>
 
 <link href="css/wall.css" rel="stylesheet" type="text/css">
-<script type="text/javascript" src="js/jquery.wallform.js"></script>
-<script type="text/javascript" src="js/jquery.webcam.js"></script>
+
 <script type="text/javascript" src="js/jquery.color.js"></script>
-<script type="text/javascript" src="js/wall.js"></script>
+<script type="text/javascript" src="js/wall.js?v=<?= filemtime(__DIR__ . '/js/wall.js') ?>"></script>
 
 
 
@@ -37,8 +36,8 @@ begin_main_frame();
 <div id='webcam_status'></div>
 <div id='webcam_takesnap'>
 
-<input type="button" value=" Чпок! " onclick="return takeSnap();" class="camclick button"/>
-<input type="hidden" id="webcam_count" />
+<input type="button" value=" Чпок! " disabled class="camclick button"/>
+
 </div>
 </div>
 <div  id="imageupload" class="border">

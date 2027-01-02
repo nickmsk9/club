@@ -438,9 +438,8 @@ function format_comment($text, $strip_html = true) {
 	// Linebreaks
 	$s = nl2br($s);
 
-    $s = preg_replace(
-       "/\[flash=([0-9]+),([0-9]+)\]([^()<>\s]+?)\[\/flash\]/i",
-       "<object width=\"\\1\" height=\"\\2\"><param name=\"movie\" type='application/x-shockwave-flash' value=\"\\3\"><embed width=\"\\1\" height=\"\\2\" src=\\3></embed></object>", $s);
+    $s = preg_replace('~\[flash=\d+,\d+\].*?\[/flash\]~is', '', $s);
+
 
 	
   //[spoiler]Text[/spoiler]
@@ -453,20 +452,21 @@ $s = preg_replace("#\[spoiler=\s*((\s|.)+?)\s*\]#si",
 
 $s = str_replace("[/spoiler]","</div></div>",$s);
 
-/////////////////////////////////Tag [youtube][/youtube] 
-while (preg_match("/\[youtube\]((\s|.)+?)\[\/youtube\]/i", $s)) {
-$s = str_replace("watch?v=","v/", $s);
-$s = preg_replace ("/\[youtube\]((\s|.)+?)\[\/youtube\]/i", "<object width='640' height='505'><param name=movie value='\\1&hl=ru&fs=1&'></param><param name='allowFullScreen' value='true'></param><param name='allowscriptaccess' value='always'></param><embed src='\\1&hl=ru&fs=1&' type='application/x-shockwave-flash' allowscriptaccess='always' allowfullscreen='true' width='640' height='505'></embed></object>", $s);
-}
-///////////////////////////////////end tag youtube  
-
-/////////////////////////////////Tag [rutube][/rutube] 
-while (preg_match("/\[rutube\]((\s|.)+?)\[\/rutube\]/i", $s)) {
-$s = preg_replace("/http:\/\/rutube.ru\/tracks\/([0-9]+)\.html\?v\=/","http://video.rutube.ru/", $s);
-$s = preg_replace ("/\[rutube\]((\s|.)+?)\[\/rutube\]/i", "<object width='640' height='505'><param name=movie value='\\1'></param><param name='allowFullScreen' value='true'></param><param name='allowscriptaccess' value='always'></param><embed src='\\1' type='application/x-shockwave-flash' allowscriptaccess='always' allowfullscreen='true' width='640' height='505'></embed></object>", $s);
-}
-///////////////////////////////////end tag rutube  
-
+    $s = preg_replace_callback('~\[(youtube|rutube)\]([^<>\s]+)\[/\1\]~i', static function ($match) {
+        $url = html_entity_decode($match[2], ENT_QUOTES, 'UTF-8');
+        if (strtolower($match[1]) === 'youtube') {
+            if (!preg_match('~^(?:https?://)?(?:(?:(?:www|m)\.)?youtube\.com/(?:watch\?(?:[^#]*&)?v=|v/|embed/|shorts/)|youtu\.be/)([\w-]{11})(?:[?&#/]|$)~i', $url, $id)) {
+                return $match[2];
+            }
+            $src = 'https://www.youtube-nocookie.com/embed/' . $id[1];
+        } else {
+            if (!preg_match('~^(?:https?://)?(?:(?:www\.)?rutube\.ru/(?:video/|play/embed/|tracks/\d+\.html\?v=)|video\.rutube\.ru/)([\w-]+)(?:[?&#/]|$)~i', $url, $id)) {
+                return $match[2];
+            }
+            $src = 'https://rutube.ru/play/embed/' . $id[1];
+        }
+        return '<iframe loading="lazy" width="640" height="360" style="max-width:100%" title="Видео" src="' . $src . '" allowfullscreen></iframe>';
+    }, $s);
 
 $enter = 0;
     while ((preg_match("#\[quote\](.*?)\[/quote\]#si", $s))&&( $enter < 99))
@@ -722,13 +722,11 @@ function logRequestEvent(string $event): void
     function loadJS($dir, $filename) {
         global $DEFAULTBASEURL;
 
-        // Check if $filename is array of js files then go through this array and load them
-        if(is_array($filename)) {
-            foreach($filename as $file) {
-                echo '<script type="text/javascript" src="'.$DEFAULTBASEURL.'/'.$dir.$file.'"></script>'."\n";
-            }
-        } else {
-            echo '<script type="text/javascript" src="'.$DEFAULTBASEURL.'/'.$dir.$filename.'"></script>';
+        foreach ((array) $filename as $file) {
+            $path = $dir . $file;
+            $version = filemtime(ROOT_PATH . $path);
+            $defer = $path === 'js/resizer.js' ? ' defer' : '';
+            echo '<script' . $defer . ' src="' . $DEFAULTBASEURL . '/' . $path . '?v=' . $version . '"></script>' . "\n";
         }
     }
 if (!function_exists('compressCSS')) {

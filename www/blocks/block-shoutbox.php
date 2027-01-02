@@ -8,7 +8,7 @@ if (!defined('BLOCK_FILE')) {
 global $CURUSER; // Текущий пользователь (используется, например, в js для прав)
 ?>
 <!-- Подключаем внешние JS и стили -->
-<script src="js/chat_mem.js?v=20260329-3" type="text/javascript"></script>
+<script src="js/chat_mem.js?v=<?= filemtime(ROOT_PATH . 'js/chat_mem.js') ?>" type="text/javascript"></script>
 <link rel="stylesheet" href="css/chat.css?v=20260329-1" type="text/css">
 <script type="text/javascript">
     function openSmiles(type) {

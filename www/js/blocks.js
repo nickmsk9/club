@@ -11,8 +11,12 @@
         return states;
     }
 
+    function serialize(states) {
+        return Array.from(states, ([id, prefix]) => prefix + id).join('.');
+    }
+
     function write(name, states) {
-        const value = Array.from(states, ([id, prefix]) => prefix + id).join('.');
+        const value = serialize(states);
         document.cookie = name + '=' + value + '; Path=/; Max-Age=31536000; SameSite=Lax'
             + (location.protocol === 'https:' ? '; Secure' : '');
     }
@@ -63,6 +67,7 @@
         if (!icons.length) return;
         const name = icons[0].dataset.blockCookie;
         const states = read(name);
+        const original = serialize(states);
         for (const icon of icons) {
             const id = icon.id.slice(4);
             const body = document.getElementById('sb' + id);
@@ -72,7 +77,7 @@
             else if (body.style.display === 'none') states.set(id, '');
             else states.delete(id);
         }
-        if (document.cookie.split('; ').some(pair => pair.startsWith(name + '=')) || states.size) {
+        if (original !== serialize(states)) {
             write(name, states);
         }
         if (document.cookie.includes('hb=')) {

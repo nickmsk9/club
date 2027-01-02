@@ -326,7 +326,7 @@ begin_main_frame();
 <fieldset style="border-color:#C2EFC2;"><legend><span style="font-size:17px;"><b><?= $lang['b_search'] ?></b></legend>
 <div align="center" style="position:relative;">
 <p class="download">
-<script src="<?= $DEFAULTBASEURL ?>/js/suggest.js" type="text/javascript"></script>
+<script src="<?= $DEFAULTBASEURL ?>/js/suggest.js?v=<?= filemtime(ROOT_PATH . 'js/suggest.js') ?>" type="text/javascript"></script>
 <input id="suggestinput" name="search" type="text" size="60" x-webkit-speech="" speech="" onwebkitspeechchange="" data-jq-watermark="processed"/>
 <?= $lang['b_in'] ?>
 <select name="incldead">

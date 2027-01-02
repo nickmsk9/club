@@ -14,6 +14,7 @@ global $CURUSER;
     <button type="button" data-view="news">Объявления</button>
   <?php endif ?>
     <button type="button" id="club-radio-play" aria-label="Включить радио" aria-pressed="false" disabled>▶ Радио</button>
+    <input type="range" id="club-radio-volume" min="0" max="100" aria-label="Громкость радио" title="Громкость радио">
     <audio id="club-radio-audio" preload="none"></audio>
     <span id="club-radio-status" role="status" class="radio-status"></span>
   <?php if (!empty($CURUSER['id'])): ?>

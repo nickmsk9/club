@@ -7,7 +7,7 @@ global $CURUSER;
 ?>
 <script src="js/j.send.js" type="text/javascript"></script>
 
-<script src="js/chat_mem.js" type="text/javascript"></script>
+<script src="js/chat_mem.js?v=<?= filemtime(ROOT_PATH . 'js/chat_mem.js') ?>" type="text/javascript"></script>
 
 <script language=javascript>
 function winop()

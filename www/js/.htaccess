@@ -1,0 +1,6 @@
+<IfModule mod_headers.c>
+    <FilesMatch "\.js$">
+        Header set Cache-Control "public, max-age=3600"
+        Header set Cache-Control "public, max-age=2592000, immutable" "expr=%{QUERY_STRING} =~ /^v=[0-9]+$/"
+    </FilesMatch>
+</IfModule>

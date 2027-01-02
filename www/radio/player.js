@@ -3,7 +3,7 @@ const byId = id => document.getElementById(id);
 const embedded = Boolean(byId('club-radio-play'));
 const audio = byId(embedded ? 'club-radio-audio' : 'audio');
 const play = byId(embedded ? 'club-radio-play' : 'play');
-const volume = byId('volume');
+const volume = byId(embedded ? 'club-radio-volume' : 'volume');
 const statusLine = byId(embedded ? 'club-radio-status' : 'status');
 const retry = embedded ? null : byId('retry');
 let station, clockOffset = 0, waiting, reconnect;
@@ -32,18 +32,15 @@ function showStatus(text) {
 }
 
 function setVolume(value) {
-    if (embedded) {
-        audio.volume = Math.min(1, Math.max(0, Number(value) / 100));
-        return;
-    }
     volume.value = value;
     audio.volume = volume.value / 100;
     audio.muted = +volume.value === 0;
+    if (embedded) return;
     byId('level').value = volume.value + '%';
     byId('mute').textContent = audio.muted ? '🔇' : '🔊';
     byId('mute').setAttribute('aria-label', audio.muted ? 'Включить звук' : 'Выключить звук');
 }
-if (!embedded) volume.oninput = () => {
+volume.oninput = () => {
     setVolume(volume.value);
     try { localStorage.setItem('anime-radio-volume', volume.value); } catch {}
 };
@@ -231,12 +228,5 @@ if (!embedded) setInterval(() => {
 
 if (embedded) {
     document.addEventListener('club-radio-updated', refresh);
-    document.addEventListener('click', event => {
-        const link = event.target.closest('a[href="/radio/index.html"]');
-        if (!link || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
-        event.preventDefault();
-        if (!requested && !play.disabled) play.click();
-        play.focus();
-    });
 }
 })();

@@ -62,11 +62,11 @@ jQuery(function () {
         });
     });
 
+    let timer;
+    document.addEventListener('visibilitychange', readMessages);
     function readMessages() {
-        if (isReading) {
-            setTimeout(readMessages, chatParams.refresh * 2000);
-            return;
-        }
+        clearTimeout(timer);
+        if (document.hidden || isReading) return;
 
         isReading = true;
         jQuery("#loading-chat").html(loading);
@@ -82,7 +82,7 @@ jQuery(function () {
             complete: function () {
                 jQuery("#loading-chat").empty();
                 isReading = false;
-                setTimeout(readMessages, chatParams.refresh * 2000);
+                if (!document.hidden) timer = setTimeout(readMessages, chatParams.refresh * 2000);
             }
         });
     }
@@ -225,5 +225,5 @@ jQuery(document).ready(function() {
 //В элемент с id=date выводим текущую дату в красивом формате
    jQuery('#date').text(currentDay + ' ' + currentDate + ' ' + currentMonth + ' ' + currentYear + 'г');
    clock(); //вызываем функцию времени
-   window.setInterval(clock, 1000); //вызываем функцию clock() каждую секунду
+   window.setInterval(() => { if (!document.hidden) clock(); }, 1000); //вызываем функцию clock() каждую секунду
 });
